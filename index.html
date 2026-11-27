@@ -323,6 +323,39 @@ async function mapReduce(text,d){const parts=[];for(let i=0;i<text.length;i+=900
   notes.push(await askRetry([{role:"system",content:BASE},{role:"user",content:"استخرج من هذا الجزء كل: المواضيع، القرارات، المهام (مين/إيه/امتى)، الأرقام والأسماء المذكورة. نقاط مختصرة ودقيقة، بدون إضافة:\n\n"+parts[i]}],null,{signal:ctl&&ctl.signal})); await sleep(1500)}
  return "ده ملخص الأجزاء المستخرجة من نص طويل، اكتب منه الرد المطلوب:\n\n"+notes.map((n,i)=>`[جزء ${i+1}]\n${n}`).join("\n\n")}
 // ---------- image + video generation
+
+const LM=[
+[/قلعة صلاح الدين|القلعه|القلعة|citadel|محمد علي|جامع محمد علي/i,"Saladin Citadel of Cairo: a medieval hilltop fortress with thick tan limestone walls and round defensive towers, and inside it the Mosque of Muhammad Ali with one big central dome surrounded by smaller semi-domes and two very tall slender pencil-shaped Ottoman minarets, Mokattam hill behind"],
+[/برج القاهرة|cairo tower/i,"Cairo Tower: a very tall slender tower made of lattice-patterned concrete shaped like a lotus flower, narrowing at the middle and widening into a round observation top with a small spire, on Gezira island by the Nile"],
+[/الأهرامات|الاهرامات|الهرم|اهرامات|بيراميد|pyramid|الجيزة/i,"Giza pyramids: three large smooth-sided stone pyramids of different sizes in a row (Khufu the largest), on a sandy desert plateau under a clear sky"],
+[/أبو الهول|ابو الهول|sphinx/i,"the Great Sphinx of Giza: a huge limestone statue with a lion's body and a human head wearing a royal headdress, lying down facing east, with a pyramid behind"],
+[/خان الخليلي|خان الخليلى|khan el.?khalili|الحسين/i,"Khan el-Khalili bazaar: narrow old Cairo alley with ornate Mamluk stone arches, hanging colorful brass lanterns, crowded shops with copper and souvenirs, Islamic wooden mashrabiya windows"],
+[/حديقة الأزهر|الازهر بارك|azhar park/i,"Al-Azhar Park: green hilltop park with palm trees, fountains and water channels, with the Cairo skyline and minarets and the Citadel in the distance"],
+[/جامع الأزهر|الجامع الأزهر|al.?azhar mosque/i,"Al-Azhar Mosque: a historic Fatimid mosque with several tall stone minarets of different styles and a large courtyard with arches"],
+[/السلطان حسن|الرفاعي|sultan hassan/i,"Sultan Hassan Mosque: a massive Mamluk stone mosque with a very tall wall, a huge recessed pointed-arch entrance portal and a tall minaret, facing the Al-Rifai Mosque"],
+[/النيل|فلوكة|فلوكه|مراكب|nile|felucca/i,"the Nile river with white felucca sailboats with tall triangular sails, calm water, palm trees on the bank"],
+[/المتحف المصري|متحف التحرير/i,"the Egyptian Museum in Tahrir: a pink-red neoclassical building with a symmetrical facade, arched windows and a front garden"],
+[/المتحف المصري الكبير|المتحف الكبير|grand egyptian museum/i,"Grand Egyptian Museum: a very wide modern building with a translucent triangular-patterned alabaster facade, near the pyramids, with a huge atrium"],
+[/كوبري قصر النيل|قصر النيل|أسود قصر النيل/i,"Qasr El Nil Bridge with four large bronze lion statues at its ends over the Nile in Cairo"],
+[/دار الأوبرا|الأوبرا|opera house/i,"Cairo Opera House: a modern Islamic-style complex with domes and arches in the Gezira Exhibition Grounds"],
+[/مكتبة الإسكندرية|مكتبة الاسكندرية|bibliotheca/i,"Bibliotheca Alexandrina: a circular building with a huge tilted disc-shaped roof sloping to the ground, and a tall curved granite wall carved with letters in many alphabets, by the Mediterranean sea"],
+[/قلعة قايتباي|قايتباي|qaitbay/i,"Qaitbay Citadel in Alexandria: a square sand-colored stone fort with a tall central keep and round corner towers, on the edge of the Mediterranean sea with waves hitting the rocks"],
+[/الاسكندرية|الإسكندرية|الكورنيش|alexandria/i,"Alexandria corniche: a long curved seafront road along the blue Mediterranean sea with old European-style buildings"],
+[/أبو سمبل|ابو سمبل|abu simbel/i,"Abu Simbel temple: four huge seated statues of Ramesses II carved into a sandstone rock face, with a small entrance door between them"],
+[/الكرنك|معبد الكرنك|karnak/i,"Karnak Temple: giant stone columns with carved hieroglyphs in the Hypostyle Hall, huge pylons and obelisks, in Luxor"],
+[/الأقصر|الاقصر|معبد الاقصر|luxor/i,"Luxor Temple: an ancient stone temple with a tall pylon entrance, a towering obelisk and colossal statues of Ramesses II, beside the Nile"],
+[/معبد فيلة|فيلة|philae/i,"Philae Temple: an ancient Egyptian temple on an island surrounded by calm blue water in Aswan"],
+[/أسوان|اسوان|aswan/i,"Aswan: the Nile with granite rocks and white feluccas, golden sand dunes on the west bank"],
+[/الكنيسة المعلقة|المعلقة/i,"the Hanging Church in Old Cairo: a church with two bell towers built above an old Roman fortress gate, white stone facade with crosses"],
+[/ابن طولون|ابن طولون|ibn tulun/i,"Mosque of Ibn Tulun: a huge ancient mosque of plain sand-colored brick with a unique minaret with an outside spiral staircase and a large open courtyard"],
+[/شارع المعز|المعز|muizz/i,"Al-Muizz Street: a historic Cairo street lined with Mamluk and Fatimid stone buildings, tall minarets, carved facades and arched windows, with lanterns"],
+[/قصر البارون|البارون|baron empain/i,"Baron Empain Palace in Heliopolis: a white palace inspired by a Hindu temple with carved elephants, statues and a tower"],
+[/ميدان التحرير|التحرير/i,"Tahrir Square in Cairo: a large round square with a central garden, the pink Egyptian Museum and busy traffic"],
+[/قهوة|قهوه|مقهى|شيشة|أهوة|احوة/i,"a traditional Egyptian coffee house (ahwa) with wooden bentwood chairs, small round tables, tea glasses and shisha water pipes"],
+[/الهرم الأكبر|خوفو/i,"the Great Pyramid of Khufu, the largest pyramid, made of huge limestone blocks"]
+];
+function addLandmarks(en,p){const found=[];for(const [re,d] of LM){if(re.test(p)&&!found.includes(d)&&found.length<3)found.push(d)}
+ if(!found.length)return en;return en.replace(/[.\s]+$/,"")+". Accurate real-world appearance of what is named: "+found.join("; ")+"."}
 async function toEnglish(p,kind){kind=kind||"image";if(/^[\x00-\x7F]+$/.test(p)&&p.length>60)return p;
  const sys=kind==="video"?"You write prompts for a text-to-video model. Translate the user's idea (Egyptian Arabic) into ONE detailed English prompt: subject, action, setting, lighting, camera movement. Keep every item the user named. If the user said cartoon/animation (كرتون/كرتوني/انيميشن/رسوم متحركة), the prompt MUST start with: 3D animated cartoon style like a Pixar movie, colorful, stylized characters, NOT realistic, NOT live action, NOT a photo. If no style is given, use a natural cinematic look. No brand names or real people. Output only the prompt."
  :"You write prompts for a text-to-image model. The user writes Egyptian Arabic. Translate the idea into ONE detailed English prompt (40-70 words). Rules: (1) Mention EVERY landmark/object the user named explicitly by its English name (Cairo Tower, Saladin Citadel of Cairo with its mosque of Muhammad Ali, Nile river with felucca boats, Giza pyramids, etc.) and place them together in one scene. (2) Keep the style the user asked for; if they said cartoon (كرتونية) use: flat colorful 2D cartoon illustration, bold outlines, vector style, NOT realistic, NOT photo. If no style given, use clean high quality digital illustration. (3) No text or logos in the picture. Output only the prompt, nothing else.";
@@ -337,7 +370,7 @@ async function gradioQ(base,fn,data,signal){const sh=Math.random().toString(36).
 function loadImg(url,ms){return new Promise((ok,no)=>{const i=new Image();const t=setTimeout(()=>{i.src="";no(new Error("timeout"))},ms);i.onload=()=>{clearTimeout(t);ok(url)};i.onerror=()=>{clearTimeout(t);no(new Error("img"))};i.src=url})}
 async function genImage(prompt,c){const d=bubble("a","برسم الصورة... 🎨 (ممكن توصل لدقيقة)");
  try{
-  const en=await toEnglish(prompt);let src=null;const errs=[];
+  const en=addLandmarks(await toEnglish(prompt),prompt);let src=null;const errs=[];
   const seed=()=>Math.floor(Math.random()*1e6);
   const pol=(m)=>"https://image.pollinations.ai/prompt/"+encodeURIComponent(en)+"?width=768&height=768&nologo=true"+(m?"&model="+m:"")+"&seed="+seed();
   const flux=async()=>{setA(d,"برسم الصورة... 🎨");const o=await gradioQ("https://black-forest-labs-flux-1-schnell.hf.space/gradio_api",2,[en,0,true,768,768,4],ctl.signal);const f=o[0];const u=f.url||("https://black-forest-labs-flux-1-schnell.hf.space/gradio_api/file="+f.path);const b=await (await fetch(u,{signal:ctl.signal})).blob();return await new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(b)})};
@@ -372,7 +405,7 @@ function kenBurns(src,secs){return new Promise((ok,no)=>{const im=new Image();im
  rec.start(250);draw()}catch(e){no(e)}};im.onerror=()=>no(new Error("img"));im.src=src})}
 async function motionFallback(prompt,c,d){
  setA(d,"حصة الفيديو المجانية خلصت، فهعملك صورة كرتونية وأحرّكها... 🎞️");
- const en=await toEnglish(prompt.replace(/فيديو/g,"صورة"),"image");
+ const en=addLandmarks(await toEnglish(prompt.replace(/فيديو/g,"صورة"),"image"),prompt);
  const r=await post(CF+"/image",{prompt:en},ctl.signal);const b=await r.blob();
  const src=await new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(b)});
  const vb=await kenBurns(src,6);const url=URL.createObjectURL(vb);
@@ -386,7 +419,7 @@ async function genVideo(prompt,imgFull,c){const d=bubble("a","بجهّز الف�
   const sec=Math.min(5,Math.max(2,parseInt((prompt.match(/(\d)\s*(ثواني|ثانية|ثانيه|sec|s\b)/)||[])[1])||4));
   const land=/أفقي|افقي|landscape|عريض/.test(prompt);
   const cart=/كرتون|انيميشن|أنيميشن|رسوم متحركة|animat|cartoon/i.test(prompt);
-  let en=(await toEnglish(prompt,"video")).slice(0,600);if(cart&&!/cartoon|animated/i.test(en))en="3D animated cartoon style like a Pixar movie, NOT realistic, NOT live action. "+en;
+  let en=addLandmarks((await toEnglish(prompt,"video")).slice(0,520),prompt).slice(0,900);if(cart&&!/cartoon|animated/i.test(en))en="3D animated cartoon style like a Pixar movie, NOT realistic, NOT live action. "+en;
   setA(d,"بجهّز الفيديو... 🎬 (بيحتاج دقيقة تقريباً)");
   const img=imgFull?await uploadGradio(imgFull):null;
   const sh=Math.random().toString(36).slice(2,12);
