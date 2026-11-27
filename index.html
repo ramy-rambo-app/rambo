@@ -377,7 +377,14 @@ async function genImage(prompt,c){const d=bubble("a","برسم الصورة... �
   const ovh=async()=>{setA(d,"بجرب مصدر تاني... 🎨");const r=await post(OVH+"/images/generations",{model:"stable-diffusion-xl-base-v10",prompt:en,n:1,response_format:"b64_json"},ctl.signal);const j=await r.json();return "data:image/png;base64,"+j.data[0].b64_json};
   const pl=async()=>{let u=null;for(const m of ["flux",""]){if(u)break;try{setA(d,"بجرب مصدر تالت... 🎨");u=await loadImg(pol(m),70000)}catch(e){}}if(!u)throw 0;return u};
   const cf=async()=>{setA(d,"برسم الصورة... 🎨");const r=await post(CF+"/image",{prompt:en},ctl.signal);const b=await r.blob();return await new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(b)})};
-  for(const fn of [cf,flux,ovh,pl]){if(src)break;try{src=await fn()}catch(e){if(ctl.signal.aborted)throw e;errs.push(1)}}
+  const horde=async()=>{setA(d,"بجرب مصدر مجاني تاني (ممكن ياخد دقيقة)... 🎨");
+   const H="https://stablehorde.net/api/v2/generate/",hd={"apikey":"0000000000","Content-Type":"application/json","Client-Agent":"rambo:1:ramy"};
+   const j=await (await fetch(H+"async",{method:"POST",headers:hd,signal:ctl.signal,body:JSON.stringify({prompt:en.slice(0,900),params:{width:512,height:512,steps:25,n:1,sampler_name:"k_euler_a",cfg_scale:7},nsfw:false,censor_nsfw:true,models:["SDXL 1.0","stable_diffusion"],r2:false,shared:false})})).json();
+   if(!j.id)throw 0;const t0=Date.now();
+   for(;;){if(Date.now()-t0>90000)throw 0;await sleep(3500);const k=await (await fetch(H+"check/"+j.id,{signal:ctl.signal})).json();if(k.faulted)throw 0;if(k.done)break}
+   const r=await (await fetch(H+"status/"+j.id,{signal:ctl.signal})).json();const im=r.generations&&r.generations[0]&&r.generations[0].img;if(!im)throw 0;
+   return im.startsWith("http")?im:"data:image/webp;base64,"+im};
+  for(const fn of [cf,flux,horde,ovh,pl]){if(src)break;try{src=await fn()}catch(e){if(ctl.signal.aborted)throw e;errs.push(1)}}
   if(!src)throw new Error("all");
   let store=src;if(!src.startsWith("data:")){try{const r=await fetch(src,{signal:ctl.signal});const b=await r.blob();if(!/image/.test(b.type))throw 0;src=await new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(b)})}catch(e){}}store=await shrink(src,640);
   d.textContent="";d.appendChild(mediaEl({type:"image",url:store}));
@@ -452,7 +459,11 @@ $("bMic").onclick=()=>{const R=window.SpeechRecognition||window.webkitSpeechReco
  SR.onend=()=>{dict=false;$("bMic").classList.remove("rec")};SR.onerror=()=>{dict=false;$("bMic").classList.remove("rec");hint("الميكروفون محتاج إذن من Safari")};
  try{SR.start();dict=true;$("bMic").classList.add("rec")}catch(e){}};
 // ---------- meeting audio -> whisper
-async function transcribe(blob,name){const fd=new FormData();fd.append("file",blob,name||"a.m4a");fd.append("model","whisper-large-v3");fd.append("response_format","json");
+async function transcribe(blob,name){
+ if(blob.size<=6*1024*1024){for(let k=0;k<2;k++){try{
+  const b64=await new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result).split(",")[1]);fr.onerror=no;fr.readAsDataURL(blob)});
+  const r=await post(CF+"/stt",{audio:b64,language:"ar"});const j=await r.json();if(j.text&&j.text.trim())return j.text;break}catch(e){if(k==1)break;await sleep(2500)}}}
+ const fd=new FormData();fd.append("file",blob,name||"a.m4a");fd.append("model","whisper-large-v3");fd.append("response_format","json");
  for(let i=0;i<5;i++){try{const r=await fetch(OVH+"/audio/transcriptions",{method:"POST",body:fd});if(r.ok)return (await r.json()).text||"";if(r.status===429||r.status>=500){await sleep(12000);continue}throw new Error("HTTP "+r.status)}catch(e){if(i==4)throw e;await sleep(6000)}}return ""}
 async function transcribeBig(file){ // OVH limit is per request; split big files by bytes is unsafe for m4a, so warn above 24MB
  if(file.size>24*1024*1024)throw new Error("الملف أكبر من 24 ميجا. قسّمه لأجزاء أقل (مثلاً ساعة لكل جزء) أو سجّله من داخل رامبو.");
