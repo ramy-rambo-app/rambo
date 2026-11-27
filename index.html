@@ -114,6 +114,7 @@ textarea.big{height:90px}
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
+const CF="https://rambo-ai2.ramy-1986-2030.workers.dev";
 const OVH="https://oai.endpoints.kepler.ai.cloud.ovh.net/v1";
 const POL="https://text.pollinations.ai/openai";
 const VSPACE="https://lightricks-ltx-2-5.hf.space/gradio_api";
@@ -200,6 +201,14 @@ async function ask(messages,onDelta,opts){opts=opts||{};
  const last=messages[messages.length-1];const lt=typeof last.content==="string"?last.content:"";
  const list=modelList(lt,opts.vision).map(m=>[OVH,m]);if(!opts.vision)list.push([POL,"openai"]);
  let err;
+ if(!opts.vision&&(!window.__cfDown||Date.now()-window.__cfDown>120000)){try{
+  hint("بفكر...");const key=(mode==="deep"?"think":(lt.length<140?"fast":"strong"));
+  const r=await post(CF+"/chat",{model:key,messages,temperature:opts.temp??0.5},opts.signal);
+  const rd=r.body.getReader(),dec=new TextDecoder();let buf="",acc="";
+  for(;;){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
+   while((i=buf.indexOf("\n"))>=0){const ln=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!ln.startsWith("data:"))continue;const d=ln.slice(5).trim();if(d==="[DONE]")continue;try{const c=JSON.parse(d).t;if(c){acc+=c;onDelta&&onDelta(clean(acc))}}catch(e){}}}
+  const out=clean(acc);if(out){hint("");return out}
+ }catch(e){if(opts.signal&&opts.signal.aborted)throw new Error("stopped");if(/HTTP (429|4\d\d)/.test(e.message)||1){window.__cfDown=Date.now()}}}
  for(const [base,model] of list){
   if(opts.signal&&opts.signal.aborted)throw new Error("stopped");
   try{
@@ -296,7 +305,10 @@ async function mapReduce(text,d){const parts=[];for(let i=0;i<text.length;i+=900
   notes.push(await askRetry([{role:"system",content:BASE},{role:"user",content:"استخرج من هذا الجزء كل: المواضيع، القرارات، المهام (مين/إيه/امتى)، الأرقام والأسماء المذكورة. نقاط مختصرة ودقيقة، بدون إضافة:\n\n"+parts[i]}],null,{signal:ctl&&ctl.signal})); await sleep(1500)}
  return "ده ملخص الأجزاء المستخرجة من نص طويل، اكتب منه الرد المطلوب:\n\n"+notes.map((n,i)=>`[جزء ${i+1}]\n${n}`).join("\n\n")}
 // ---------- image + video generation
-async function toEnglish(p){if(/^[\x00-\x7F]+$/.test(p))return p;try{return await askRetry([{role:"system",content:"Translate and expand the user's idea into one vivid English image/video generation prompt (subject, setting, lighting, camera). No logos, no real people, no brand names. Output only the prompt."},{role:"user",content:p}],null,{temp:.7,signal:ctl&&ctl.signal})}catch(e){return p}}
+async function toEnglish(p,kind){kind=kind||"image";if(/^[\x00-\x7F]+$/.test(p)&&p.length>60)return p;
+ const sys=kind==="video"?"You write prompts for a text-to-video model. Translate the user's idea (Egyptian Arabic) into ONE detailed English prompt: subject, action, setting, lighting, camera movement. Keep every item the user named. No brand names or real people. Output only the prompt."
+ :"You write prompts for a text-to-image model. The user writes Egyptian Arabic. Translate the idea into ONE detailed English prompt (40-70 words). Rules: (1) Mention EVERY landmark/object the user named explicitly by its English name (Cairo Tower, Saladin Citadel of Cairo with its mosque of Muhammad Ali, Nile river with felucca boats, Giza pyramids, etc.) and place them together in one scene. (2) Keep the style the user asked for; if they said cartoon (كرتونية) use: flat colorful 2D cartoon illustration, bold outlines, vector style, NOT realistic, NOT photo. If no style given, use clean high quality digital illustration. (3) No text or logos in the picture. Output only the prompt, nothing else.";
+ try{return (await askRetry([{role:"system",content:sys},{role:"user",content:p}],null,{temp:.4,signal:ctl&&ctl.signal})).trim().replace(/^["']|["']$/g,"")}catch(e){return p}}
 async function gradioQ(base,fn,data,signal){const sh=Math.random().toString(36).slice(2,12);
  await (await post(base+"/queue/join",{data,fn_index:fn,session_hash:sh},signal)).json();
  const r=await fetch(base+"/queue/data?session_hash="+sh,{signal});const rd=r.body.getReader(),dec=new TextDecoder();let buf="";
@@ -310,17 +322,18 @@ async function genImage(prompt,c){const d=bubble("a","برسم الصورة... �
   const en=await toEnglish(prompt);let src=null;const errs=[];
   const seed=()=>Math.floor(Math.random()*1e6);
   const pol=(m)=>"https://image.pollinations.ai/prompt/"+encodeURIComponent(en)+"?width=768&height=768&nologo=true"+(m?"&model="+m:"")+"&seed="+seed();
-  // 1) Pollinations through an <img> tag (works on iOS, no CORS)
-  for(const m of ["","flux"]){if(src)break;try{setA(d,"برسم الصورة... 🎨");src=await loadImg(pol(m),70000)}catch(e){errs.push("pol")}}
-  if(src&&!ctl.signal.aborted){/* keep url, shrink later if possible */}
-  if(!src){try{setA(d,"بجرب مصدر تاني... 🎨");const o=await gradioQ("https://black-forest-labs-flux-1-schnell.hf.space/gradio_api",2,[en,0,true,768,768,4],ctl.signal);const f=o[0];const u=f.url||("https://black-forest-labs-flux-1-schnell.hf.space/gradio_api/file="+f.path);const b=await (await fetch(u,{signal:ctl.signal})).blob();src=await new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(b)})}catch(e){if(ctl.signal.aborted)throw e;errs.push("flux")}}
-  if(!src){try{setA(d,"بجرب مصدر تالت... 🎨");const r=await post(OVH+"/images/generations",{model:"stable-diffusion-xl-base-v10",prompt:en,n:1,response_format:"b64_json"},ctl.signal);const j=await r.json();src="data:image/png;base64,"+j.data[0].b64_json}catch(e){if(ctl.signal.aborted)throw e;errs.push("ovh")}}
+  const flux=async()=>{setA(d,"برسم الصورة... 🎨");const o=await gradioQ("https://black-forest-labs-flux-1-schnell.hf.space/gradio_api",2,[en,0,true,768,768,4],ctl.signal);const f=o[0];const u=f.url||("https://black-forest-labs-flux-1-schnell.hf.space/gradio_api/file="+f.path);const b=await (await fetch(u,{signal:ctl.signal})).blob();return await new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(b)})};
+  const ovh=async()=>{setA(d,"بجرب مصدر تاني... 🎨");const r=await post(OVH+"/images/generations",{model:"stable-diffusion-xl-base-v10",prompt:en,n:1,response_format:"b64_json"},ctl.signal);const j=await r.json();return "data:image/png;base64,"+j.data[0].b64_json};
+  const pl=async()=>{let u=null;for(const m of ["flux",""]){if(u)break;try{setA(d,"بجرب مصدر تالت... 🎨");u=await loadImg(pol(m),70000)}catch(e){}}if(!u)throw 0;return u};
+  const cf=async()=>{setA(d,"برسم الصورة... 🎨");const r=await post(CF+"/image",{prompt:en},ctl.signal);const b=await r.blob();return await new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(b)})};
+  for(const fn of [cf,flux,ovh,pl]){if(src)break;try{src=await fn()}catch(e){if(ctl.signal.aborted)throw e;errs.push(1)}}
   if(!src)throw new Error("all");
   let store=src;if(!src.startsWith("data:")){try{const r=await fetch(src,{signal:ctl.signal});const b=await r.blob();if(!/image/.test(b.type))throw 0;src=await new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(b)})}catch(e){}}store=await shrink(src,640);
   d.textContent="";d.appendChild(mediaEl({type:"image",url:store}));
   const a=document.createElement("div");a.className="acts";const sv=document.createElement("button");sv.textContent="حفظ/مشاركة";sv.onclick=async()=>{try{const b=await (await fetch(store)).blob();const f=new File([b],"rambo.jpg",{type:b.type});if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f]});else window.open(store)}catch(e){}};a.appendChild(sv);
-  const rg=document.createElement("button");rg.textContent="🔄 ارسم تاني";rg.onclick=()=>{if(busy)return;lastPicPrompt=prompt;send("ارسمها تاني")};a.appendChild(rg);d.appendChild(a);
-  c.m.push({r:"assistant",c:"[صورة] "+prompt,media:{type:"image",url:store},prompt:prompt});save();
+  const ed=document.createElement("button");ed.textContent="✏️ عدّل الوصف";ed.onclick=()=>{$("in").value="ارسم "+en;$("in").focus()};a.appendChild(ed);
+  const rg=document.createElement("button");rg.textContent="🔄 ارسم تاني";rg.onclick=()=>{if(busy)return;lastPicPrompt=prompt;send("ارسمها تاني")};a.appendChild(rg);d.appendChild(a);const cap=document.createElement("div");cap.className="src";cap.style.cssText="direction:ltr;font-size:11px;opacity:.6;margin-top:6px";cap.textContent=en;d.appendChild(cap);
+  c.m.push({r:"assistant",c:"[صورة] "+prompt,media:{type:"image",url:store},prompt:en});save();
  }catch(e){if(ctl&&ctl.signal.aborted){d.textContent="اتوقف."}else{d.textContent="معرفتش أرسم الصورة دلوقتي (المصادر المجانية مشغولة أو الحد بتاعها خلص). ";const b=document.createElement("button");b.className="chip";b.textContent="🔄 جرّب تاني";b.onclick=()=>{if(busy)return;lastPicPrompt=prompt;send("ارسمها تاني")};d.appendChild(b)}}
  finally{busy=false;setBusy(false);hint("")}
 }
@@ -329,7 +342,7 @@ async function genVideo(prompt,imgFull,c){const d=bubble("a","بجهّز الف�
  try{
   const sec=Math.min(5,Math.max(2,parseInt((prompt.match(/(\d)\s*(ثواني|ثانية|ثانيه|sec|s\b)/)||[])[1])||4));
   const land=/أفقي|افقي|landscape|عريض/.test(prompt);
-  const en=(await toEnglish(prompt)).slice(0,600);
+  const en=(await toEnglish(prompt,"video")).slice(0,600);
   setA(d,"بجهّز الفيديو... 🎬 (بيحتاج دقيقة تقريباً)");
   const img=imgFull?await uploadGradio(imgFull):null;
   const sh=Math.random().toString(36).slice(2,12);
