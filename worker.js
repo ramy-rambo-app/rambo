@@ -1,6 +1,6 @@
 const ALLOW = ["https://ramy-rambo-app.github.io", "http://localhost", "null"];
 const TEXT_MODELS = {
-  fast: "@cf/google/gemma-3-12b-it",
+  fast: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
   strong: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
   think: "@cf/openai/gpt-oss-120b",
   qwen: "@cf/qwen/qwen3-30b-a3b-fp8"
@@ -54,7 +54,7 @@ export default {
               let j; try { j = JSON.parse(p); } catch (e) { continue; }
               let t = j.response;
               if (t == null && j.choices && j.choices[0]) { const d = j.choices[0].delta || {}; t = d.content; }
-              if (t) ctl.enqueue(enc.encode("data: " + JSON.stringify({ t }) + "\n\n"));
+              if (t != null && t !== "") ctl.enqueue(enc.encode("data: " + JSON.stringify({ t: String(t) }) + "\n\n"));
             }
           }
         });
@@ -66,8 +66,23 @@ export default {
         return json(req, { text: r.text || "" });
       }
       if (url.pathname === "/vision") {
-        const r = await env.AI.run("@cf/meta/llama-3.2-11b-vision-instruct", { messages: body.messages, max_tokens: 1024 });
-        return json(req, { text: r.response || "" });
+        const msgs = body.messages || [];
+        const lastm = msgs[msgs.length - 1] || {};
+        let q = "", img = "";
+        if (Array.isArray(lastm.content)) { for (const c of lastm.content) { if (c.type === "text") q += c.text + " "; if (c.type === "image_url") img = (c.image_url && c.image_url.url) || ""; } } else q = String(lastm.content || "");
+        const errs = [];
+        try {
+          const r = await env.AI.run("@cf/mistralai/mistral-small-3.1-24b-instruct", { messages: msgs, max_tokens: 1024 });
+          const t = r.response || (r.choices && r.choices[0] && r.choices[0].message && r.choices[0].message.content) || "";
+          if (t) return json(req, { text: t, model: "mistral" });
+        } catch (e) { errs.push(String(e.message || e).slice(0, 120)); }
+        try {
+          const bytes = b64ToBytes(img.replace(/^data:[^,]*,/, ""));
+          const r = await env.AI.run("@cf/llava-hf/llava-1.5-7b-hf", { image: Array.from(bytes), prompt: q || "Describe this image in detail.", max_tokens: 800 });
+          const t = r.description || r.response || "";
+          if (t) return json(req, { text: t, model: "llava" });
+        } catch (e) { errs.push(String(e.message || e).slice(0, 120)); }
+        return json(req, { error: errs.join(" | ") }, 500);
       }
       return json(req, { error: "not found" }, 404);
     } catch (e) {
