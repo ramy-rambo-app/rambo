@@ -465,14 +465,95 @@ async function transcribe(blob,name){
   const r=await post(CF+"/stt",{audio:b64,language:"ar"});const j=await r.json();if(j.text&&j.text.trim())return j.text;break}catch(e){if(k==1)break;await sleep(2500)}}}
  const fd=new FormData();fd.append("file",blob,name||"a.m4a");fd.append("model","whisper-large-v3");fd.append("response_format","json");
  for(let i=0;i<5;i++){try{const r=await fetch(OVH+"/audio/transcriptions",{method:"POST",body:fd});if(r.ok)return (await r.json()).text||"";if(r.status===429||r.status>=500){await sleep(12000);continue}throw new Error("HTTP "+r.status)}catch(e){if(i==4)throw e;await sleep(6000)}}return ""}
+// ---------- long audio: split m4a (AAC) into ADTS chunks without decoding
+async function mp4Index(file){
+ const u32=(v,o)=>v.getUint32(o),rd=async(a,b)=>new DataView(await file.slice(a,b).arrayBuffer());
+ let pos=0,moov=null;
+ while(pos<file.size){const h=await rd(pos,Math.min(pos+16,file.size));let sz=u32(h,0);const tp=String.fromCharCode(h.getUint8(4),h.getUint8(5),h.getUint8(6),h.getUint8(7));let hl=8;
+  if(sz===1){sz=Number(h.getBigUint64(8));hl=16}else if(sz===0)sz=file.size-pos;
+  if(tp==="moov"){moov=await rd(pos+hl,pos+sz);break}
+  if(sz<8)break;pos+=sz}
+ if(!moov)throw new Error("nomoov");
+ const T=(v,o)=>String.fromCharCode(v.getUint8(o),v.getUint8(o+1),v.getUint8(o+2),v.getUint8(o+3));
+ const kids=(v,s,e)=>{const r=[];let p=s;while(p+8<=e){let z=u32(v,p);if(z<8)break;r.push({t:T(v,p+4),s:p+8,e:Math.min(e,p+z)});p+=z}return r};
+ const find=(v,s,e,path)=>{let cur=[{s,e}];for(const n of path){const nx=[];for(const c of cur)for(const k of kids(v,c.s,c.e))if(k.t===n)nx.push(k);cur=nx}return cur};
+ let aud=null;
+ for(const tr of find(moov,0,moov.byteLength,["trak"])){const hd=find(moov,tr.s,tr.e,["mdia","hdlr"])[0];if(hd&&T(moov,hd.s+8)==="soun"){aud=tr;break}}
+ if(!aud)throw new Error("noaudio");
+ const stbl=find(moov,aud.s,aud.e,["mdia","minf","stbl"])[0];
+ const stsd=find(moov,stbl.s,stbl.e,["stsd"])[0],stsz=find(moov,stbl.s,stbl.e,["stsz"])[0],stsc=find(moov,stbl.s,stbl.e,["stsc"])[0];
+ let stco=find(moov,stbl.s,stbl.e,["stco"])[0],big=false;if(!stco){stco=find(moov,stbl.s,stbl.e,["co64"])[0];big=true}
+ if(!stsd||!stsz||!stsc||!stco)throw new Error("notable");
+ let asc=null;{const b=new Uint8Array(moov.buffer,moov.byteOffset+stsd.s,stsd.e-stsd.s);for(let i=0;i+4<b.length;i++){if(b[i]===0x65&&b[i+1]===0x73&&b[i+2]===0x64&&b[i+3]===0x73){let j=i+8;
+   for(;j<b.length-2;j++){if(b[j]===0x05){let k=j+1;while(b[k]&0x80)k++;k++;asc=[b[k],b[k+1]];break}}break}}}
+ if(!asc)throw new Error("noasc");
+ const ot=asc[0]>>3,fi=((asc[0]&7)<<1)|(asc[1]>>7),ch=(asc[1]>>3)&15;
+ const sr=[96000,88200,64000,48000,44100,32000,24000,22050,16000,12000,11025,8000,7350][fi]||44100;
+ const ssz=u32(moov,stsz.s+4),cnt=u32(moov,stsz.s+8),sizes=new Array(cnt);
+ for(let i=0;i<cnt;i++)sizes[i]=ssz?ssz:u32(moov,stsz.s+12+i*4);
+ const nsc=u32(moov,stsc.s+4),sc=[];for(let i=0;i<nsc;i++)sc.push([u32(moov,stsc.s+8+i*12),u32(moov,stsc.s+12+i*12)]);
+ const nco=u32(moov,stco.s+4),offs=[];
+ for(let i=0;i<nco;i++)offs.push(big?Number(moov.getBigUint64(stco.s+8+i*8)):u32(moov,stco.s+8+i*4));
+ const samples=[];let si=0;
+ for(let c=0;c<nco&&si<cnt;c++){let per=sc[0][1];for(const x of sc){if(x[0]<=c+1)per=x[1]}let o=offs[c];for(let k=0;k<per&&si<cnt;k++){samples.push([o,sizes[si]]);o+=sizes[si];si++}}
+ return {samples,ot,fi,ch,sr};
+}
+function adts(ix,len){const h=new Uint8Array(7),fl=len+7;h[0]=0xFF;h[1]=0xF1;h[2]=((ix.ot-1)<<6)|(ix.fi<<2)|(ix.ch>>2);h[3]=((ix.ch&3)<<6)|(fl>>11);h[4]=(fl>>3)&255;h[5]=((fl&7)<<5)|0x1F;h[6]=0xFC;return h}
+async function aacChunk(file,ix,a,b){const sm=ix.samples.slice(a,b),s0=sm[0][0];let e=0;for(const x of sm)e=Math.max(e,x[0]+x[1]);
+ const buf=new Uint8Array(await file.slice(s0,e).arrayBuffer());const parts=[];for(const [o,z] of sm){parts.push(adts(ix,z));parts.push(buf.subarray(o-s0,o-s0+z))}
+ return new Blob(parts,{type:"audio/aac"})}
+const sleepMs=ms=>new Promise(r=>setTimeout(r,ms));
+async function transcribeLong(file,onProg,secs){
+ secs=secs||240;
+ const key="rambo.tr."+file.name+"."+file.size+"."+file.lastModified;let done={};try{done=JSON.parse(localStorage.getItem(key)||"{}")}catch(e){}
+ let chunks=[];
+ if(/\.(m4a|mp4|mov|qta)$/i.test(file.name)||/mp4|m4a|quicktime/i.test(file.type)){
+  try{const ix=await mp4Index(file),per=Math.round(secs*ix.sr/1024);for(let a=0;a<ix.samples.length;a+=per)chunks.push((a=>()=>aacChunk(file,ix,a,Math.min(ix.samples.length,a+per)))(a))}catch(e){chunks=[]}}
+ if(!chunks.length){
+  if(file.size<=6*1024*1024)chunks=[()=>file];
+  else if(/mp3|mpeg|\.mp3$|\.aac$|audio\/aac/i.test(file.type+file.name)){const sz=4*1024*1024;for(let a=0;a<file.size;a+=sz)chunks.push((a=>()=>file.slice(a,a+sz,file.type||"audio/mpeg"))(a))}
+  else throw new Error("الملف ده صيغته مش مدعومة للتقسيم. ارفعه بصيغة m4a (تسجيلات Voice Memos) أو mp3.")}
+ const N=chunks.length,out=new Array(N);let next=0,fin=0,fail=0;
+ const one=async i=>{if(done[i]!=null){out[i]=done[i];fin++;onProg&&onProg(fin,N);return}
+  const b=await chunks[i]();let t=null;
+  for(let k=0;k<4&&t==null;k++){try{t=await transcribe(b,"part"+i+(b.type==="audio/aac"?".aac":".m4a"))}catch(e){await sleepMs(6000*(k+1))}}
+  if(t==null){fail++;out[i]="[جزء "+(i+1)+" مفقود]"}else{out[i]=t;done[i]=t;try{localStorage.setItem(key,JSON.stringify(done))}catch(e){}}
+  fin++;onProg&&onProg(fin,N)};
+ const worker=async()=>{while(next<N){const i=next++;await one(i)}};
+ await Promise.all([worker(),worker()]);
+ if(!fail)try{localStorage.removeItem(key)}catch(e){}
+ return {text:out.join("\n"),fail,N}}
+
+// ---------- keep screen on + saved segments
+let WL=null;
+async function wlOn(){try{if(navigator.wakeLock&&!WL){WL=await navigator.wakeLock.request("screen");WL.addEventListener("release",()=>{WL=null})}}catch(e){}}
+function wlOff(){try{WL&&WL.release()}catch(e){}WL=null}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&typeof REC!=="undefined"&&REC){wlOn();REC.resume&&REC.resume()}});
+function idb(){return new Promise((ok,no)=>{const r=indexedDB.open("rambo-rec",1);r.onupgradeneeded=()=>r.result.createObjectStore("seg",{keyPath:"id"});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+async function idbPut(o){try{const d=await idb();await new Promise((ok,no)=>{const t=d.transaction("seg","readwrite");t.objectStore("seg").put(o);t.oncomplete=ok;t.onerror=no})}catch(e){}}
+async function idbAll(){try{const d=await idb();return await new Promise((ok,no)=>{const q=d.transaction("seg").objectStore("seg").getAll();q.onsuccess=()=>ok(q.result);q.onerror=no})}catch(e){return[]}}
+async function idbDelS(sid){try{const all=await idbAll();const d=await idb();const t=d.transaction("seg","readwrite");all.filter(x=>x.sid===sid).forEach(x=>t.objectStore("seg").delete(x.id))}catch(e){}}
+async function recoverRec(){if(REC||busy)return;const all=await idbAll();if(!all.length)return;
+ const sid=all.map(x=>x.sid).sort().pop(),segs=all.filter(x=>x.sid===sid).sort((a,b)=>a.n-b.n);
+ const c=cur();const d=bubble("a","لقيت تسجيل اجتماع متحفظ على الموبايل ("+segs.length+" جزء) ولسه ماخدش تقرير. تحب أكمّل التفريغ والتقرير؟");
+ const b1=document.createElement("button");b1.className="ib";b1.textContent="كمّل التفريغ";const b2=document.createElement("button");b2.className="ib";b2.textContent="امسحه";
+ b2.onclick=async()=>{await idbDelS(sid);d.textContent="اتمسح."};
+ b1.onclick=async()=>{if(busy)return;busy=true;await wlOn();try{const tx=[];for(let i=0;i<segs.length;i++){setA(d,"بفرّغ الجزء "+(i+1)+" من "+segs.length+"...");let t=segs[i].txt;if(t==null){for(let k=0;k<3&&t==null;k++){try{t=await transcribe(segs[i].blob,"seg"+i+(segs[i].blob.type.includes("webm")?".webm":".m4a"))}catch(e){await sleep(6000)}}}
+   tx.push(t==null?"[جزء "+(i+1)+" مفقود]":t);if(t!=null)idbPut(Object.assign({},segs[i],{txt:t}))}
+   wlOff();const t=tx.join("\n");d.textContent="";busy=false;c.m.length||(c.t="اجتماع (مسترجع)");c.m.push({r:"user",c:"🎙️ تسجيل اجتماع مسترجع"});if(!t.includes("[جزء")&&t.trim())idbDelS(sid);await afterTranscript(t,d,c)}catch(e){wlOff();busy=false;d.textContent="معرفتش أكمّل: "+(e.message||e)}};
+ d.appendChild(document.createElement("br"));d.append(b1,b2)}
 async function transcribeBig(file){ // OVH limit is per request; split big files by bytes is unsafe for m4a, so warn above 24MB
  if(file.size>24*1024*1024)throw new Error("الملف أكبر من 24 ميجا. قسّمه لأجزاء أقل (مثلاً ساعة لكل جزء) أو سجّله من داخل رامبو.");
  return transcribe(file,file.name)}
 $("fAud").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f||busy)return;busy=true;const c=cur();c.m.length||(c.t="تفريغ: "+f.name.slice(0,30));
- c.m.push({r:"user",c:"📂 تسجيل: "+f.name});render();const d=bubble("a","بفرّغ التسجيل لنص... ممكن ياخد كام دقيقة.");
- try{const t=await transcribeBig(f);if(!t.trim())throw new Error("مفيش كلام واضح في التسجيل");d.textContent="";busy=false;await afterTranscript(t,d,c)}
- catch(er){d.textContent="معرفتش أفرّغ التسجيل: "+(er.message||er);busy=false}};
-async function afterTranscript(t,d,c){c.m.push({r:"assistant",c:"📄 التفريغ:\n"+t});save();d.textContent="📄 التفريغ:\n"+t;acts(d,t);
+ c.m.push({r:"user",c:"📂 تسجيل: "+f.name+" ("+Math.max(1,Math.round(f.size/1048576))+" ميجا)"});render();const d=bubble("a","بجهّز الملف وأقسّمه...");
+ await wlOn();
+ try{const r=await transcribeLong(f,(a,n)=>setA(d,"بفرّغ التسجيل... "+a+" من "+n+" ("+Math.round(a*100/n)+"%) 🎙️ سيب الشاشة شغالة ومتقفلش التطبيق. لو وقف، اختار نفس الملف تاني وهيكمل من حيث وقف."),240);
+  wlOff();const t=r.text;if(!t.replace(/\[جزء \d+ مفقود\]/g,"").trim())throw new Error("مفيش كلام واضح في التسجيل");
+  d.textContent="";busy=false;if(r.fail)hint("⚠️ "+r.fail+" جزء مفقود. اختار نفس الملف تاني لإكمالهم.");
+  await afterTranscript(t,d,c)}
+ catch(er){wlOff();d.textContent="معرفتش أفرّغ التسجيل: "+(er.message||er);busy=false}};
+async function afterTranscript(t,d,c){c.m.push({r:"assistant",c:"📄 التفريغ:\n"+t});save();d.textContent="📄 التفريغ:\n"+t;acts(d,t);{const fb=document.createElement("button");fb.textContent="📄 ملف التفريغ";fb.onclick=()=>{const f=new File([t],"transcript.txt",{type:"text/plain"});if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f]}).catch(()=>{});else{const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download="transcript.txt";a.click()}};const ac=d.querySelector(".acts");ac&&ac.appendChild(fb)}
  await send("اعمل ملخص تنفيذي وتقرير تفصيلي للاجتماع ده:\n\n"+t,null,{mode:"meet"})}
 let recBlobs=[],REC=null,MR=null,recParts=[],recTxt=[],recTimer=null,recStart=0,stream=null;
 function mime(){for(const m of ["audio/mp4","audio/webm;codecs=opus","audio/webm"])if(window.MediaRecorder&&MediaRecorder.isTypeSupported(m))return m;return ""}
@@ -480,22 +561,23 @@ async function toggleRec(){
  if(REC){REC.stop2();return}
  if(!window.MediaRecorder){hint("التسجيل مش مدعوم هنا. سجّل بتطبيق Voice Memos وارفعه من 📂");return}
  try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){hint("لازم تدي Safari إذن الميكروفون");return}
- showRecBar(true);
- recTxt=[];recBlobs=[];recStart=Date.now();let seg=0,pend=[],stopping=false;
+ await wlOn();showRecBar(true);
+ recTxt=[];recBlobs=[];recStart=Date.now();let seg=0,pend=[],stopping=false;const sid="m"+Date.now();
  const mt=mime();
- const startSeg=()=>{const m=new MediaRecorder(stream,mt?{mimeType:mt,audioBitsPerSecond:32000}:{audioBitsPerSecond:32000});const ch=[];
-  m.ondataavailable=e=>e.data.size&&ch.push(e.data);
-  m.onstop=()=>{const b=new Blob(ch,{type:m.mimeType||mt||"audio/mp4"});const ext=(b.type.includes("webm")?"webm":"m4a");const n=++seg;recBlobs.push(b);
-   pend.push((async()=>{for(let i=0;i<3;i++){try{recTxt[n]=await transcribe(b,"seg"+n+"."+ext);return}catch(e){await sleep(8000)}}recTxt[n]="[جزء مفقود]"})());
+ const startSeg=()=>{const m=new MediaRecorder(stream,mt?{mimeType:mt,audioBitsPerSecond:32000}:{audioBitsPerSecond:32000});const ch=[];const n0=seg+1;
+  m.ondataavailable=e=>{if(e.data.size){ch.push(e.data);idbPut({id:sid+"_"+n0,sid,n:n0,blob:new Blob(ch,{type:m.mimeType||mt||"audio/mp4"}),ts:Date.now()})}};
+  m.onstop=()=>{const b=new Blob(ch,{type:m.mimeType||mt||"audio/mp4"});const ext=(b.type.includes("webm")?"webm":"m4a");const n=++seg;recBlobs.push(b);idbPut({id:sid+"_"+n,sid,n,blob:b,ts:Date.now()});
+   pend.push((async()=>{for(let i=0;i<3;i++){try{recTxt[n]=await transcribe(b,"seg"+n+"."+ext);idbPut({id:sid+"_"+n,sid,n,blob:b,txt:recTxt[n],ts:Date.now()});return}catch(e){await sleep(8000)}}recTxt[n]="[جزء مفقود]"})());
    if(!stopping)startSeg();};
-  m.start();MR=m;};
- REC={stop2:async()=>{stopping=true;clearInterval(recTimer);try{MR.stop()}catch(e){}stream.getTracks().forEach(t=>t.stop());MR=null;REC=null;showRecBar(false);
+  m.start(30000);MR=m;};
+ REC={stop2:async()=>{stopping=true;wlOff();clearInterval(recTimer);try{MR.stop()}catch(e){}stream.getTracks().forEach(t=>t.stop());MR=null;REC=null;showRecBar(false);
    const c=cur();c.m.length||(c.t="اجتماع "+new Date().toLocaleString("ar-EG"));c.m.push({r:"user",c:"🎙️ سجلت اجتماع"});render();const d=bubble("a","بفرّغ التسجيل... استنى لحظات.");
    await sleep(800);await Promise.all(pend);const t=recTxt.filter(Boolean).join("\n");
    if(!t.trim()||t.includes("[جزء مفقود]")){d.textContent="التفريغ التلقائي فشل أو ناقص (السيرفر المجاني مشغول). التسجيل لسه معاك: اضغط الزرار تحت واحفظه، وفرّغه في تطبيق Aiko، وبعدها الصق النص هنا.";const b=document.createElement("button");b.className="ib";b.textContent="حفظ التسجيل";b.onclick=()=>{const fs=recBlobs.map((x,i)=>new File([x],"meeting"+(i+1)+(x.type.includes("webm")?".webm":".m4a"),{type:x.type}));if(navigator.canShare&&navigator.canShare({files:fs}))navigator.share({files:fs}).catch(()=>{});else hint("المتصفح مش بيدعم المشاركة هنا")};d.appendChild(document.createElement("br"));d.appendChild(b);if(!t.trim())return}
-   await afterTranscript(t,d,c)}};
+   if(!t.includes("[جزء مفقود]"))idbDelS(sid);await afterTranscript(t,d,c)},
+  resume:async()=>{if(stopping)return;try{if(!stream||stream.getTracks().some(t=>t.readyState==="ended"))stream=await navigator.mediaDevices.getUserMedia({audio:true});if(!MR||MR.state!=="recording")startSeg()}catch(e){}}};
  startSeg();
- recTimer=setInterval(()=>{const s=Math.floor((Date.now()-recStart)/1000);hint("🔴 بسجّل "+Math.floor(s/60)+":"+String(s%60).padStart(2,"0")+" — سيب الشاشة مفتوحة");
+ recTimer=setInterval(()=>{const s=Math.floor((Date.now()-recStart)/1000);hint("🔴 بسجّل "+Math.floor(s/60)+":"+String(s%60).padStart(2,"0")+(WL?" — ✅ الشاشة هتفضل شغالة، سيب الموبايل على الشاحن":" — ⚠️ قفل الشاشة هيوقف التسجيل، سيب الشاشة مفتوحة"));
   if(MR&&MR.state==="recording"&&s%240===239){MR.stop()} },1000);
 }
 // ---------- ui
@@ -530,6 +612,7 @@ $("cS").onclick=()=>{S.model=$("sModel").value;S.voice=$("sVoice").value;S.lang=
 $("bClr").onclick=()=>{if($("bClr").dataset.s){CH=[];S.cur=null;save();render();$("bClr").dataset.s="";$("bClr").textContent="مسح كل المحادثات";$("shSet").classList.remove("on")}else{$("bClr").dataset.s=1;$("bClr").textContent="اضغط تاني للتأكيد"}};
 addEventListener("offline",()=>hint("مفيش إنترنت. رامبو أونلاين محتاج نت. "));
 modesUI();render();
+setTimeout(()=>{try{recoverRec()}catch(e){}},2500);
 </script>
 </body>
 </html>
