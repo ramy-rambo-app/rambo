@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="رامبو">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0f1115">
+<link rel="apple-touch-icon" href="data:image/png;base64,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">
+<title>رامبو 💪</title>
+<style>
+:root{--bg:#0f1115;--card:#1a1d24;--card2:#232733;--tx:#eef1f6;--mut:#8b93a5;--ac:#ff6a1f;--ac2:#ffb347;--ok:#27c27a;--err:#ff5c5c}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--tx);font-family:-apple-system,"SF Arabic","Segoe UI",Tahoma,sans-serif;font-size:16px}
+#app{display:flex;flex-direction:column;height:100%;height:100dvh;max-width:760px;margin:0 auto}
+header{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;border-bottom:1px solid #2a2f3b}
+header h1{font-size:20px;margin:0;flex:1}
+header h1 span{background:linear-gradient(90deg,var(--ac),var(--ac2));-webkit-background-clip:text;color:transparent}
+.ib{background:var(--card);border:1px solid #2a2f3b;color:var(--tx);border-radius:12px;padding:8px 10px;font-size:15px}
+.ib:active{background:var(--card2)}
+#modes{display:flex;gap:8px;overflow-x:auto;padding:8px 12px;scrollbar-width:none}
+#modes::-webkit-scrollbar{display:none}
+.chip{flex:none;background:var(--card);border:1px solid #2a2f3b;color:var(--tx);border-radius:20px;padding:8px 14px;font-size:14px;white-space:nowrap}
+.chip.on{background:linear-gradient(90deg,var(--ac),var(--ac2));color:#111;border-color:transparent;font-weight:700}
+#log{flex:1;overflow-y:auto;padding:12px;-webkit-overflow-scrolling:touch}
+.m{max-width:92%;margin:0 0 10px;padding:10px 13px;border-radius:16px;line-height:1.6;white-space:pre-wrap;word-wrap:break-word;overflow-wrap:anywhere}
+.u{background:var(--ac);color:#111;margin-inline-start:auto;border-end-start-radius:4px;font-weight:500}
+.a{background:var(--card);border:1px solid #2a2f3b;border-end-end-radius:4px}
+.s{background:transparent;color:var(--mut);font-size:13px;text-align:center;margin-inline:auto}
+.m img{max-width:100%;border-radius:10px;display:block;margin-top:6px}
+.acts{display:flex;gap:6px;margin-top:8px}
+.acts button{background:var(--card2);color:var(--mut);border:0;border-radius:10px;padding:5px 10px;font-size:13px}
+#bar{padding:8px 10px calc(env(safe-area-inset-bottom) + 8px);border-top:1px solid #2a2f3b;background:var(--bg)}
+#row{display:flex;gap:6px;align-items:flex-end}
+textarea{flex:1;background:var(--card);color:var(--tx);border:1px solid #2a2f3b;border-radius:16px;padding:10px 12px;font:inherit;resize:none;max-height:140px;min-height:44px;direction:rtl}
+.rb{width:44px;height:44px;border-radius:50%;border:0;background:var(--card);color:var(--tx);font-size:20px;flex:none;border:1px solid #2a2f3b}
+.rb.send{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#111;font-weight:700;border:0}
+.rb.rec{background:var(--err);animation:p 1s infinite}
+@keyframes p{50%{opacity:.5}}
+#hint{font-size:12px;color:var(--mut);padding:0 4px 6px;min-height:16px}
+.sheet{position:fixed;inset:0;background:#000a;display:none;align-items:flex-end;justify-content:center;z-index:9}
+.sheet.on{display:flex}
+.sheet>div{background:var(--card);width:100%;max-width:760px;max-height:85%;overflow:auto;border-radius:20px 20px 0 0;padding:16px 16px calc(env(safe-area-inset-bottom) + 16px)}
+.sheet h3{margin:0 0 10px}
+.li{display:flex;gap:8px;align-items:center;padding:10px;border-bottom:1px solid #2a2f3b}
+.li b{flex:1;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+select{width:100%;background:var(--card2);color:var(--tx);border:1px solid #2a2f3b;border-radius:10px;padding:10px;font:inherit;margin-bottom:10px}
+label{font-size:13px;color:var(--mut)}
+.big{width:100%;background:var(--card2);color:var(--tx);border:1px solid #2a2f3b;border-radius:12px;padding:12px;font:inherit;margin-top:8px}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <button class="ib" id="bMenu">☰</button>
+    <h1><span>رامبو</span> 💪</h1>
+    <button class="ib" id="bNew">+ جديدة</button>
+    <button class="ib" id="bSet">⚙️</button>
+  </header>
+  <div id="modes"></div>
+  <div id="log"></div>
+  <div id="bar">
+    <div id="hint"></div>
+    <div id="row">
+      <button class="rb" id="bImg" title="صورة">📷</button>
+      <button class="rb" id="bMic" title="إملاء">🎤</button>
+      <textarea id="in" rows="1" placeholder="اكتب لرامبو..."></textarea>
+      <button class="rb send" id="bSend">➤</button>
+    </div>
+  </div>
+</div>
+<input type="file" id="fImg" accept="image/*" hidden>
+<input type="file" id="fAud" accept="audio/*,video/*,.m4a,.mp3,.wav,.mp4,.aac,.ogg" hidden>
+
+<div class="sheet" id="shHist"><div><h3>المحادثات</h3><div id="hist"></div><button class="big" id="cH">إغلاق</button></div></div>
+<div class="sheet" id="shSet"><div>
+  <h3>الإعدادات</h3>
+  <label>مستوى الذكاء</label>
+  <select id="sModel">
+    <option value="auto">تلقائي (سريع ومتوازن)</option>
+    <option value="strong">أقوى (أبطأ شوية، للتفكير والتحليل)</option>
+    <option value="egy">لهجة مصرية أخف</option>
+  </select>
+  <label>صوت الرد</label>
+  <select id="sVoice"><option value="0">أقرأ الرد بصوت عالي: لا</option><option value="1">أقرأ الرد بصوت عالي: أيوه</option></select>
+  <label>لغة الإملاء</label>
+  <select id="sLang"><option value="ar-EG">عربي (مصر)</option><option value="en-US">English</option></select>
+  <button class="big" id="bClr">مسح كل المحادثات</button>
+  <button class="big" id="cS">تم</button>
+</div></div>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const OVH="https://oai.endpoints.kepler.ai.cloud.ovh.net/v1";
+const POL="https://text.pollinations.ai/openai";
+const MODELS={
+  auto:["gpt-oss-120b","Meta-Llama-3_3-70B-Instruct","Mistral-Small-3.2-24B-Instruct-2506"],
+  strong:["Qwen3.5-397B-A17B","gpt-oss-120b","Meta-Llama-3_3-70B-Instruct"],
+  egy:["Meta-Llama-3_3-70B-Instruct","gpt-oss-120b"]
+};
+const VISION="Qwen2.5-VL-72B-Instruct";
+const BASE=`أنت "رامبو"، المساعد الشخصي لرامي (رامي البهي) في مصر. اتكلم بالعامية المصرية البسيطة والودودة، وغيّر للإنجليزي أو الفصحى لو طُلب منك أو لو السؤال بلغة تانية. كن عملي ومباشر ودقيق. لو مش متأكد من معلومة قول كده صراحة ومتألفش. الأرقام والتواريخ والأسماء اللي مش في كلام المستخدم متضيفهاش من عندك. ما تقولش إنك ChatGPT أو أي شركة؛ أنت رامبو.`;
+const MODES={
+ chat:{n:"💬 شات",p:BASE},
+ meet:{n:"🎙️ تقرير اجتماع",p:BASE+`\nالمهمة: المستخدم هيديك نص اجتماع (تفريغ). اكتب: (1) ملخص تنفيذي من 5 نقاط على الأكثر. (2) تقرير تفصيلي مرتب بعناوين: المواضيع، القرارات، المهام (مين/إيه/امتى لو ذُكر)، النقاط المفتوحة. لا تضيف أي معلومة مش في النص. لو النص بلغة أجنبية اكتب التقرير بالعربي وبعده نسخة بنفس لغة الاجتماع.`},
+ sum:{n:"📝 تلخيص",p:BASE+"\nالمهمة: لخّص النص اللي هيتبعت بشكل مركز: سطر الخلاصة، ثم نقاط رئيسية. لا تضيف معلومات من برّه النص."},
+ tr:{n:"🌍 ترجمة",p:BASE+"\nالمهمة: ترجم. لو النص عربي ترجمه للإنجليزية، ولو بأي لغة تانية ترجمه للعربي الواضح. اكتب الترجمة فقط بدون شرح، إلا لو المستخدم طلب لغة معينة."},
+ plan:{n:"🗓️ خطة يوم",p:BASE+"\nالمهمة: رتب يوم المستخدم من اللي هيكتبه (مهام ومواعيد وطاقة). جدول زمني واقعي، مع أولويات وفواصل راحة، وسؤال واحد لو ناقصك معلومة أساسية."},
+ msg:{n:"✉️ صياغة رسالة",p:BASE+"\nالمهمة: اكتب رسالة جاهزة للإرسال حسب طلب المستخدم (واتساب/إيميل/رسمي). اديه نسختين: قصيرة ومفصلة. التزم بالحقائق اللي ذكرها بس."},
+ study:{n:"📚 شرح ومذاكرة",p:BASE+"\nالمهمة: اشرح بخطوات بسيطة ومثال، وبعدها 3 أسئلة تدريب بإجاباتها. مناسب لطالب إعدادي لو لم يُذكر غير كده."},
+ pic:{n:"🖼️ صورة",p:""}
+};
+let S=JSON.parse(localStorage.getItem("rambo.s")||'{"model":"auto","voice":"0","lang":"ar-EG","cur":null}');
+let CH=JSON.parse(localStorage.getItem("rambo.c")||"[]");
+let mode="chat",busy=false,pendingImg=null;
+const save=()=>{try{localStorage.setItem("rambo.s",JSON.stringify(S));localStorage.setItem("rambo.c",JSON.stringify(CH.slice(0,40)))}catch(e){}};
+const cur=()=>{let c=CH.find(x=>x.id===S.cur);if(!c){c={id:Date.now().toString(36),t:"محادثة جديدة",m:[]};CH.unshift(c);S.cur=c.id;save()}return c};
+const hint=t=>$("hint").textContent=t||"";
+function bubble(role,text,img){const d=document.createElement("div");d.className="m "+role;d.textContent=text;if(img){const i=document.createElement("img");i.src=img;d.appendChild(i)}$("log").appendChild(d);$("log").scrollTop=1e9;return d}
+function acts(d,text){const a=document.createElement("div");a.className="acts";
+ const cp=document.createElement("button");cp.textContent="نسخ";cp.onclick=async()=>{try{await navigator.clipboard.writeText(text);cp.textContent="اتنسخ ✓"}catch(e){cp.textContent="مش قادر"}};
+ const sh=document.createElement("button");sh.textContent="مشاركة";sh.onclick=()=>{if(navigator.share)navigator.share({text}).catch(()=>{});else cp.click()};
+ const sp=document.createElement("button");sp.textContent="🔊";sp.onclick=()=>speak(text);
+ a.append(cp,sh,sp);d.appendChild(a)}
+function speak(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.slice(0,1500));u.lang="ar-EG";speechSynthesis.speak(u)}catch(e){}}
+function render(){$("log").innerHTML="";const c=cur();if(!c.m.length)bubble("s","أهلاً يا رامي 👋 اختار نوع المهمة من فوق، واكتب أو اتكلم أو ابعت صورة أو تسجيل.");
+ c.m.forEach(m=>{const d=bubble(m.r==="user"?"u":"a",typeof m.c==="string"?m.c:m.t||"",m.img);if(m.r!=="user")acts(d,m.c)});}
+function modesUI(){$("modes").innerHTML="";for(const k in MODES){const b=document.createElement("button");b.className="chip"+(k===mode?" on":"");b.textContent=MODES[k].n;b.onclick=()=>{mode=k;modesUI();hint({meet:"الصق نص الاجتماع، أو اضغط 📂 تحت لرفع تسجيل، أو ⏺️ للتسجيل المباشر",pic:"اوصف الصورة اللي عايزها",tr:"اكتب أو الصق النص"}[k]||"");if(k==="meet")meetTools();};$("modes").appendChild(b)}
+ const up=document.createElement("button");up.className="chip";up.textContent="📂 تفريغ تسجيل";up.onclick=()=>{mode="meet";modesUI();$("fAud").click()};$("modes").appendChild(up);
+ const rc=document.createElement("button");rc.className="chip";rc.id="chipRec";rc.textContent="⏺️ سجّل اجتماع";rc.onclick=toggleRec;$("modes").appendChild(rc)}
+function meetTools(){}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function post(url,body,tries){let last;for(let i=0;i<(tries||1);i++){try{const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});if(r.ok)return r;last=new Error("HTTP "+r.status+" "+(await r.text()).slice(0,160))}catch(e){last=e}await sleep(1500)}throw last}
+function clean(t){return (t||"").replace(/<think>[\s\S]*?<\/think>/g,"").replace(/^#{1,6}\s*/gm,"").replace(/\*\*/g,"").trim()}
+// chat with fallback across free keyless backends. onDelta gets accumulated text.
+async function ask(messages,onDelta,opts){opts=opts||{};
+ const list=opts.vision?[[OVH,VISION]]:MODELS[S.model||"auto"].map(m=>[OVH,m]);
+ if(!opts.vision)list.push([POL,"openai"]);
+ let err;
+ for(const [base,model] of list){
+  try{
+   hint("بفكر... ("+model.replace(/-Instruct.*/,"")+")");
+   const url=base===OVH?OVH+"/chat/completions":POL;
+   const r=await post(url,{model,messages,stream:true,temperature:opts.temp??0.6},1);
+   const rd=r.body.getReader(),dec=new TextDecoder();let buf="",acc="",got=false;
+   for(;;){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});
+    let i;while((i=buf.indexOf("\n"))>=0){const ln=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!ln.startsWith("data:"))continue;const d=ln.slice(5).trim();if(d==="[DONE]")continue;
+     try{const j=JSON.parse(d);const c=j.choices&&j.choices[0]&&j.choices[0].delta&&j.choices[0].delta.content;if(c){acc+=c;got=true;onDelta&&onDelta(clean(acc))}}catch(e){}}}
+   const out=clean(acc);if(out){hint("");return out}
+   throw new Error("empty")
+  }catch(e){err=e}
+ }
+ throw err||new Error("failed");
+}
+async function askRetry(messages,onDelta,opts){for(let i=0;i<3;i++){try{return await ask(messages,onDelta,opts)}catch(e){if(i==2)throw e;hint("السيرفر المجاني مشغول، بحاول تاني...");await sleep(8000)}}}
+function history(c){const sys={role:"system",content:MODES[mode].p||BASE};const tail=c.m.slice(-12).map(m=>({role:m.r,content:m.c}));return [sys,...tail]}
+async function send(text,imgData){
+ if(busy)return;text=(text||"").trim();if(!text&&!imgData)return;
+ const c=cur();busy=true;$("bSend").disabled=true;
+ if(c.m.length===0)c.t=text.slice(0,40)||"صورة";
+ if(mode==="pic"){c.m.push({r:"user",c:text});render();return genImage(text,c)}
+ c.m.push({r:"user",c:text||"اوصفلي الصورة دي",img:imgData?imgData.thumb:undefined});render();
+ const d=bubble("a","...");
+ try{
+  let msgs=history(c);
+  if(imgData){msgs=[msgs[0],{role:"user",content:[{type:"text",text:text||"اوصف الصورة دي واستخرج أي نص فيها بالعربي."},{type:"image_url",image_url:{url:imgData.full}}]}]}
+  else if(mode==="meet"&&text.length>14000)text=await mapReduce(text,d,msgs[0]),msgs[msgs.length-1]={role:"user",content:text};
+  const out=await askRetry(msgs,t=>{d.textContent=t;$("log").scrollTop=1e9},{vision:!!imgData});
+  d.textContent=out;acts(d,out);c.m.push({r:"assistant",c:out});save();if(S.voice==="1")speak(out);
+ }catch(e){d.textContent="مقدرتش أوصل للسيرفر المجاني دلوقتي ("+String(e.message||e).slice(0,80)+"). جرّب كمان دقيقة. لو من غير إنترنت: استخدم PocketPal على الموبايل.";d.style.borderColor="var(--err)"}
+ finally{busy=false;$("bSend").disabled=false;hint("");c.m=c.m.filter(m=>m.c!==undefined);save()}
+}
+async function mapReduce(text,d,sys){const parts=[];for(let i=0;i<text.length;i+=9000)parts.push(text.slice(i,i+9000));const notes=[];
+ for(let i=0;i<parts.length;i++){d.textContent=`الاجتماع طويل، بقرا الجزء ${i+1} من ${parts.length}...`;
+  notes.push(await askRetry([{role:"system",content:BASE},{role:"user",content:"استخرج من هذا الجزء من اجتماع كل: المواضيع، القرارات، المهام (مين/إيه/امتى)، الأرقام والأسماء المذكورة. نقاط مختصرة ودقيقة، بدون إضافة:\n\n"+parts[i]}])); await sleep(1500)}
+ return "ده ملخص الأجزاء المستخرجة من اجتماع طويل، اكتب منه التقرير المطلوب:\n\n"+notes.map((n,i)=>`[جزء ${i+1}]\n${n}`).join("\n\n")}
+async function genImage(prompt,c){const d=bubble("a","برسم...");
+ try{
+  let src;
+  try{const en=await askRetry([{role:"system",content:"Translate and expand the user's idea into one vivid English image-generation prompt. No IP, no real people, no logos. Output only the prompt."},{role:"user",content:prompt}],null,{temp:.7});
+   const r=await post(OVH+"/images/generations",{model:"stable-diffusion-xl-base-v10",prompt:en,n:1,response_format:"b64_json"},2);const j=await r.json();src="data:image/png;base64,"+j.data[0].b64_json}
+  catch(e){src="https://image.pollinations.ai/prompt/"+encodeURIComponent(prompt)+"?width=768&height=768&nologo=true"}
+  d.textContent="";const i=document.createElement("img");i.src=src;d.appendChild(i);
+  c.m.push({r:"assistant",c:"[صورة] "+prompt});save();
+ }catch(e){d.textContent="معرفتش أرسم دلوقتي، جرّب كمان شوية."}
+ finally{busy=false;$("bSend").disabled=false;hint("")}
+}
+// ---------- image attach
+$("bImg").onclick=()=>$("fImg").click();
+$("fImg").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
+ const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=URL.createObjectURL(f)});
+ const sc=(m)=>{const k=Math.min(1,m/Math.max(img.width,img.height));const c=document.createElement("canvas");c.width=img.width*k;c.height=img.height*k;c.getContext("2d").drawImage(img,0,0,c.width,c.height);return c.toDataURL("image/jpeg",.8)};
+ const full=sc(1400),thumb=sc(300);
+ const t=$("in").value;$("in").value="";mode==="pic"&&(mode="chat",modesUI());send(t,{full,thumb})};
+// ---------- dictation
+let SR=null,dict=false,dtxt="";
+$("bMic").onclick=()=>{const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R){hint("الإملاء مش متاح هنا. استخدم زرار الميكروفون في كيبورد الآيفون.");return}
+ if(dict){SR&&SR.stop();return}
+ SR=new R();SR.lang=S.lang||"ar-EG";SR.interimResults=true;SR.continuous=true;const base=$("in").value;
+ SR.onresult=e=>{let t="";for(const r of e.results)t+=r[0].transcript;$("in").value=(base?base+" ":"")+t;autosize()};
+ SR.onend=()=>{dict=false;$("bMic").classList.remove("rec")};SR.onerror=()=>{dict=false;$("bMic").classList.remove("rec");hint("الميكروفون محتاج إذن من Safari")};
+ try{SR.start();dict=true;$("bMic").classList.add("rec")}catch(e){}};
+// ---------- meeting audio -> whisper
+async function transcribe(blob,name){const fd=new FormData();fd.append("file",blob,name||"a.m4a");fd.append("model","whisper-large-v3");fd.append("response_format","json");
+ for(let i=0;i<5;i++){try{const r=await fetch(OVH+"/audio/transcriptions",{method:"POST",body:fd});if(r.ok)return (await r.json()).text||"";if(r.status===429||r.status>=500){await sleep(12000);continue}throw new Error("HTTP "+r.status)}catch(e){if(i==4)throw e;await sleep(6000)}}return ""}
+async function transcribeBig(file){ // OVH limit is per request; split big files by bytes is unsafe for m4a, so warn above 24MB
+ if(file.size>24*1024*1024)throw new Error("الملف أكبر من 24 ميجا. قسّمه لأجزاء أقل (مثلاً ساعة لكل جزء) أو سجّله من داخل رامبو.");
+ return transcribe(file,file.name)}
+$("fAud").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f||busy)return;busy=true;const c=cur();c.m.length||(c.t="تفريغ: "+f.name.slice(0,30));
+ c.m.push({r:"user",c:"📂 تسجيل: "+f.name});render();const d=bubble("a","بفرّغ التسجيل لنص... ممكن ياخد كام دقيقة.");
+ try{const t=await transcribeBig(f);if(!t.trim())throw new Error("مفيش كلام واضح في التسجيل");d.textContent="";busy=false;await afterTranscript(t,d,c)}
+ catch(er){d.textContent="معرفتش أفرّغ التسجيل: "+(er.message||er);busy=false}};
+async function afterTranscript(t,d,c){c.m.push({r:"assistant",c:"📄 التفريغ:\n"+t});save();d.textContent="📄 التفريغ:\n"+t;acts(d,t);
+ mode="meet";modesUI();await send("اعمل ملخص تنفيذي وتقرير تفصيلي للاجتماع ده:\n\n"+t)}
+let recBlobs=[],REC=null,MR=null,recParts=[],recTxt=[],recTimer=null,recStart=0,stream=null;
+function mime(){for(const m of ["audio/mp4","audio/webm;codecs=opus","audio/webm"])if(window.MediaRecorder&&MediaRecorder.isTypeSupported(m))return m;return ""}
+async function toggleRec(){
+ if(REC){REC.stop2();return}
+ if(!window.MediaRecorder){hint("التسجيل مش مدعوم هنا. سجّل بتطبيق Voice Memos وارفعه من 📂");return}
+ try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){hint("لازم تدي Safari إذن الميكروفون");return}
+ mode="meet";modesUI();$("chipRec").textContent="⏹️ وقّف وطلّع التقرير";$("chipRec").classList.add("on");
+ recTxt=[];recBlobs=[];recStart=Date.now();let seg=0,pend=[],stopping=false;
+ const mt=mime();
+ const startSeg=()=>{const m=new MediaRecorder(stream,mt?{mimeType:mt,audioBitsPerSecond:32000}:{audioBitsPerSecond:32000});const ch=[];
+  m.ondataavailable=e=>e.data.size&&ch.push(e.data);
+  m.onstop=()=>{const b=new Blob(ch,{type:m.mimeType||mt||"audio/mp4"});const ext=(b.type.includes("webm")?"webm":"m4a");const n=++seg;recBlobs.push(b);
+   pend.push((async()=>{for(let i=0;i<3;i++){try{recTxt[n]=await transcribe(b,"seg"+n+"."+ext);return}catch(e){await sleep(8000)}}recTxt[n]="[جزء مفقود]"})());
+   if(!stopping)startSeg();};
+  m.start();MR=m;};
+ REC={stop2:async()=>{stopping=true;clearInterval(recTimer);try{MR.stop()}catch(e){}stream.getTracks().forEach(t=>t.stop());MR=null;REC=null;$("chipRec").textContent="⏺️ سجّل اجتماع";modesUI();
+   const c=cur();c.m.length||(c.t="اجتماع "+new Date().toLocaleString("ar-EG"));c.m.push({r:"user",c:"🎙️ سجلت اجتماع"});render();const d=bubble("a","بفرّغ التسجيل... استنى لحظات.");
+   await sleep(800);await Promise.all(pend);const t=recTxt.filter(Boolean).join("\n");
+   if(!t.trim()||t.includes("[جزء مفقود]")){d.textContent="التفريغ التلقائي فشل أو ناقص (السيرفر المجاني مشغول). التسجيل لسه معاك: اضغط الزرار تحت واحفظه، وفرّغه في تطبيق Aiko، وبعدها الصق النص هنا.";const b=document.createElement("button");b.className="ib";b.textContent="حفظ التسجيل";b.onclick=()=>{const fs=recBlobs.map((x,i)=>new File([x],"meeting"+(i+1)+(x.type.includes("webm")?".webm":".m4a"),{type:x.type}));if(navigator.canShare&&navigator.canShare({files:fs}))navigator.share({files:fs}).catch(()=>{});else hint("المتصفح مش بيدعم المشاركة هنا")};d.appendChild(document.createElement("br"));d.appendChild(b);if(!t.trim())return}
+   await afterTranscript(t,d,c)}};
+ startSeg();
+ recTimer=setInterval(()=>{const s=Math.floor((Date.now()-recStart)/1000);hint("🔴 بسجّل "+Math.floor(s/60)+":"+String(s%60).padStart(2,"0")+" — سيب الشاشة مفتوحة");
+  if(MR&&MR.state==="recording"&&s%240===239){MR.stop()} },1000);
+}
+// ---------- ui
+function autosize(){const t=$("in");t.style.height="auto";t.style.height=Math.min(140,t.scrollHeight)+"px"}
+$("in").oninput=autosize;
+$("bSend").onclick=()=>{const t=$("in").value;$("in").value="";autosize();send(t)};
+$("in").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey&&e.ctrlKey){e.preventDefault();$("bSend").click()}};
+$("bNew").onclick=()=>{S.cur=null;cur();render();save()};
+$("bMenu").onclick=()=>{const h=$("hist");h.innerHTML="";CH.forEach(c=>{const r=document.createElement("div");r.className="li";const b=document.createElement("b");b.textContent=c.t;b.onclick=()=>{S.cur=c.id;save();render();$("shHist").classList.remove("on")};const x=document.createElement("button");x.className="ib";x.textContent="🗑️";x.onclick=()=>{CH=CH.filter(z=>z.id!==c.id);if(S.cur===c.id)S.cur=null;save();$("bMenu").onclick()};r.append(b,x);h.appendChild(r)});if(!CH.length)h.textContent="لا يوجد محادثات";$("shHist").classList.add("on")};
+$("cH").onclick=()=>$("shHist").classList.remove("on");
+$("bSet").onclick=()=>{$("sModel").value=S.model;$("sVoice").value=S.voice;$("sLang").value=S.lang;$("shSet").classList.add("on")};
+$("cS").onclick=()=>{S.model=$("sModel").value;S.voice=$("sVoice").value;S.lang=$("sLang").value;save();$("shSet").classList.remove("on")};
+$("bClr").onclick=()=>{if($("bClr").dataset.s){CH=[];S.cur=null;save();render();$("bClr").dataset.s="";$("bClr").textContent="مسح كل المحادثات";$("shSet").classList.remove("on")}else{$("bClr").dataset.s=1;$("bClr").textContent="اضغط تاني للتأكيد"}};
+addEventListener("offline",()=>hint("مفيش إنترنت. رامبو أونلاين محتاج نت. للأوفلاين استخدم PocketPal."));
+modesUI();render();
+// self test hook (for development only): #selftest
+if(location.hash==="#selftest"){(async()=>{try{const r=await ask([{role:"user",content:"قول أهلا بجملة قصيرة"}]);document.title="OK:"+r.slice(0,40)}catch(e){document.title="ERR:"+e.message}})()}
+</script>
+</body>
+</html>
