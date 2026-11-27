@@ -218,8 +218,8 @@ async function ask(messages,onDelta,opts){opts=opts||{};
  const list=modelList(lt,opts.vision).map(m=>[OVH,m]);if(!opts.vision)list.push([POL,"openai"]);
  let err;
  if(opts.vision){try{hint("بشوف الصورة...");const r=await post(CF+"/vision",{messages},opts.signal);const j=await r.json();const t=clean(j.text||"");if(t){onDelta&&onDelta(t);hint("");return t}}catch(e){if(opts.signal&&opts.signal.aborted)throw new Error("stopped")}}
- if(!opts.vision&&(!window.__cfDown||Date.now()-window.__cfDown>120000)){try{
-  hint("بفكر...");const key=(mode==="deep"?"think":(lt.length<140?"fast":"strong"));
+ if(!opts.vision&&!opts.noCF&&(!window.__cfDown||Date.now()-window.__cfDown>120000)){try{
+  hint("بفكر...");const key=opts.key||(mode==="deep"?"think":(lt.length<140?"fast":"strong"));
   const r=await post(CF+"/chat",{model:key,messages,temperature:opts.temp??0.5},opts.signal);
   const rd=r.body.getReader(),dec=new TextDecoder();let buf="",acc="";
   for(;;){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
@@ -553,6 +553,31 @@ $("fAud").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f||
   d.textContent="";busy=false;if(r.fail)hint("⚠️ "+r.fail+" جزء مفقود. اختار نفس الملف تاني لإكمالهم.");
   await afterTranscript(t,d,c)}
  catch(er){wlOff();d.textContent="معرفتش أفرّغ التسجيل: "+(er.message||er);busy=false}};
+
+async function askOK(sys,user,min){const tries=[{},{key:"think"},{noCF:true},{key:"strong"}];
+ for(const o of tries){try{const r=await askRetry([{role:"system",content:sys},{role:"user",content:user}],null,Object.assign({temp:.3,signal:ctl&&ctl.signal},o));
+  if(r&&r.trim().length>=min&&(r.match(/\n/g)||[]).length>=1)return r.trim()}catch(e){if(/stopped/.test(e.message))throw e}}
+ return null}
+async function meetingReport(text,c){
+ const d=bubble("a","بجهّز تقرير الاجتماع... 📋");const SY="أنت مساعد مصري بيكتب تقارير اجتماعات. اكتب بعربي مبسط وواضح، من غير أي كلمة أجنبية، ومن غير ما تضيف أي معلومة مش في النص.";
+ try{
+  let notes=text;
+  if(text.length>9000){const parts=[];for(let i=0;i<text.length;i+=7000)parts.push(text.slice(i,i+7000));const ns=[];
+   for(let i=0;i<parts.length;i++){setA(d,"بقرا الاجتماع... جزء "+(i+1)+" من "+parts.length+" 📋");
+    const r=await askOK(SY,"ده جزء من نص اجتماع. استخرج منه نقاط مختصرة ودقيقة: المواضيع، القرارات، المهام (مين/إيه/امتى لو اتذكر)، الأرقام والأسماء. سطر لكل نقطة.\n\n"+parts[i],40);ns.push(r||parts[i].slice(0,1500))}
+   notes=ns.map((n,i)=>"[جزء "+(i+1)+"]\n"+n).join("\n\n");
+   if(notes.length>12000){const g=[];for(let i=0;i<notes.length;i+=10000)g.push(notes.slice(i,i+10000));const m=[];for(let i=0;i<g.length;i++){setA(d,"بجمّع النقاط... "+(i+1)+" من "+g.length);m.push(await askOK(SY,"اجمع واختصر النقاط دي من غير ما تضيّع أي قرار أو مهمة أو رقم أو اسم:\n\n"+g[i],40)||g[i].slice(0,3000))}notes=m.join("\n\n")}}
+  setA(d,"بكتب الملخص... ✍️");
+  const sum=await askOK(SY,"اكتب ملخص تنفيذي للاجتماع ده من 5 لـ 8 نقاط، كل نقطة جملة كاملة مفيدة، وكل نقطة في سطر جديد بتبدأ بشرطة.\n\n"+notes,120);
+  setA(d,"بطلّع القرارات... ✅");
+  const dec=await askOK(SY,"اكتب كل القرارات اللي اتاخدت في الاجتماع، نقطة لكل قرار، كل نقطة في سطر جديد بتبدأ بشرطة. لو مفيش قرار صريح، اكتب سطر: مفيش قرارات نهائية واضحة، وبعده سطر بالاتجاه العام للنقاش.\n\n"+notes,40);
+  setA(d,"بطلّع المهام... 📌");
+  const act=await askOK(SY,"اكتب قائمة المهام المطلوبة بعد الاجتماع. كل مهمة في سطر جديد بالشكل: - المسؤول: المهمة (الموعد لو مذكور). لو المسؤول أو الموعد مش مذكور اكتب: غير محدد.\n\n"+notes,40);
+  const miss="(معرفتش أطلّع الجزء ده دلوقتي، السيرفر مشغول. اكتب: اعمل الملخص تاني)";
+  const rep="📋 ملخص تنفيذي\n"+(sum||miss)+"\n\n✅ القرارات\n"+(dec||miss)+"\n\n📌 المهام\n"+(act||miss);
+  c.m.push({r:"assistant",c:rep});save();d.textContent=rep;acts(d,rep);
+ }catch(e){d.textContent=/stopped/.test(e.message)?"اتوقف.":"معرفتش أكمّل التقرير دلوقتي. اكتب: اعمل ملخص تنفيذي للاجتماع ده، وهحاول تاني."}
+}
 const arRatio=x=>{const l=(x.match(/[A-Za-z\u0600-\u06FF\u00C0-\u024F\u0400-\u04FF\u0900-\u097F\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]/g)||[]);const a=(x.match(/[\u0600-\u06FF]/g)||[]);return l.length?a.length/l.length:1};
 async function translateAr(t,onP){const parts=[];let cur="";for(const ln of t.split(/\n+/)){if((cur+ln).length>3500&&cur){parts.push(cur);cur=""}cur+=(cur?"\n":"")+ln}if(cur)parts.push(cur);
  const out=[];for(let i=0;i<parts.length;i++){onP&&onP(i+1,parts.length);
@@ -566,7 +591,7 @@ async function afterTranscript(t,d,c){
  {const ac=d.querySelector(".acts");
   if(ar){const b=document.createElement("button");b.textContent="نسخ العربي بس";b.onclick=async()=>{try{await navigator.clipboard.writeText(ar);b.textContent="اتنسخ ✓"}catch(e){b.textContent="مش قادر"}};ac&&ac.appendChild(b)}
   const fb=document.createElement("button");fb.textContent="📄 ملف";fb.onclick=()=>{const f=new File([shown],"transcript.txt",{type:"text/plain"});if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f]}).catch(()=>{});else{const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download="transcript.txt";a.click()}};ac&&ac.appendChild(fb)}
- await send("اعمل ملخص تنفيذي وتقرير تفصيلي بالعربي للاجتماع ده"+(ar?" (النص ده ترجمة عربية لتسجيل بلغة أجنبية)":"")+":\n\n"+(ar||t),null,{mode:"meet"})}
+ await meetingReport(ar||t,c)}
 let recBlobs=[],REC=null,MR=null,recParts=[],recTxt=[],recTimer=null,recStart=0,stream=null;
 function mime(){for(const m of ["audio/mp4","audio/webm;codecs=opus","audio/webm"])if(window.MediaRecorder&&MediaRecorder.isTypeSupported(m))return m;return ""}
 async function toggleRec(){
