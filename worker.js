@@ -62,7 +62,7 @@ export default {
       }
       if (url.pathname === "/stt") {
         const audio = String(body.audio || "").replace(/^data:[^,]*,/, "");
-        const r = await env.AI.run("@cf/openai/whisper-large-v3-turbo", { audio, language: body.language || "ar" });
+        const r = await env.AI.run("@cf/openai/whisper-large-v3-turbo", (body.language === "auto" ? { audio } : { audio, language: body.language || "ar" }));
         return json(req, { text: r.text || "" });
       }
       if (url.pathname === "/vision") {
