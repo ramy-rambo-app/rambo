@@ -182,11 +182,27 @@ function acts(d,text,regen){const a=document.createElement("div");a.className="a
  if(regen){const rg=document.createElement("button");rg.textContent="🔄 إعادة";rg.onclick=regenerate;a.appendChild(rg)}
  d.appendChild(a)}
 function speak(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/[#*`|]/g,"").slice(0,1500));u.lang="ar-EG";speechSynthesis.speak(u)}catch(e){}}
+
+const vidBlobs={};
+function vidActs(d,url,prompt){
+ const a=document.createElement("div");a.className="acts";
+ const pre=()=>{if(vidBlobs[url])return;vidBlobs[url]="loading";fetch(url).then(r=>r.blob()).then(b=>{vidBlobs[url]=new File([b],"rambo.mp4",{type:"video/mp4"})}).catch(()=>{vidBlobs[url]=null})};pre();
+ const sv=document.createElement("button");sv.textContent="📤 مشاركة الفيديو";
+ sv.onclick=()=>{const f=vidBlobs[url];
+  if(f&&f!=="loading"&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(()=>{});return}
+  if(navigator.share){navigator.share({url,text:"فيديو من رامبو"}).catch(()=>{});return}
+  window.open(url,"_blank")};
+ a.appendChild(sv);
+ const dl=document.createElement("button");dl.textContent="⬇️ تحميل";
+ dl.onclick=()=>{const f=vidBlobs[url];if(f&&f!=="loading"){const u=URL.createObjectURL(f);const l=document.createElement("a");l.href=u;l.download="rambo.mp4";document.body.appendChild(l);l.click();setTimeout(()=>{l.remove()},500);hint("لو متحملش: افتح الفيديو واضغط عليه ضغطة طويلة واختار حفظ")}else{window.open(url,"_blank");hint("اضغط على الفيديو ضغطة طويلة واختار حفظ")}};
+ a.appendChild(dl);
+ const rg=document.createElement("button");rg.textContent="🔄 اعمل تاني";rg.onclick=()=>{if(busy)return;send("اعمل فيديو "+(prompt||""))};a.appendChild(rg);
+ d.appendChild(a)}
 function mediaEl(m){if(m.type==="gone"){const s=document.createElement("div");s.textContent="🖼️ (الصورة اتمسحت من الذاكرة عشان المساحة)";return s}
  if(m.type==="image"){const i=document.createElement("img");i.src=m.url;return i}
  if(m.type==="video"){const v=document.createElement("video");v.src=m.url;v.controls=true;v.playsInline=true;v.loop=true;return v}}
 function render(){$("log").innerHTML="";const c=cur();if(!c.m.length)bubble("s","أهلاً يا رامي 👋 أنا رامبو. اكتب أي حاجة وأنا أفهم عايز إيه: سؤال، بحث في النت، صورة، فيديو، ترجمة، تلخيص، كود، مذاكرة. وتقدر تبعت صورة 📷 أو ملف 📎 أو تسجيل 🎙️ أو تتكلم 🎤.");
- c.m.forEach((m,i)=>{const d=bubble(m.r==="user"?"u":"a",m.media?"":(m.show||(typeof m.c==="string"?m.c:"")),m.img);if(m.media){d.appendChild(mediaEl(m.media))}if(m.r!=="user")acts(d,m.c,i===c.m.length-1)});}
+ c.m.forEach((m,i)=>{const d=bubble(m.r==="user"?"u":"a",m.media?"":(m.show||(typeof m.c==="string"?m.c:"")),m.img);if(m.media){d.appendChild(mediaEl(m.media))}if(m.r!=="user"){if(m.media&&m.media.type==="video")vidActs(d,m.media.url,m.vprompt);else acts(d,m.c,i===c.m.length-1)}});}
 function modesUI(){}
 function showRecBar(on){$("modes").innerHTML="";if(on){const b=document.createElement("button");b.className="chip on";b.id="chipRec";b.textContent="⏹️ وقّف وطلّع التقرير";b.onclick=toggleRec;$("modes").appendChild(b)}}
 // ---------- network helpers
@@ -307,7 +323,7 @@ async function mapReduce(text,d){const parts=[];for(let i=0;i<text.length;i+=900
  return "ده ملخص الأجزاء المستخرجة من نص طويل، اكتب منه الرد المطلوب:\n\n"+notes.map((n,i)=>`[جزء ${i+1}]\n${n}`).join("\n\n")}
 // ---------- image + video generation
 async function toEnglish(p,kind){kind=kind||"image";if(/^[\x00-\x7F]+$/.test(p)&&p.length>60)return p;
- const sys=kind==="video"?"You write prompts for a text-to-video model. Translate the user's idea (Egyptian Arabic) into ONE detailed English prompt: subject, action, setting, lighting, camera movement. Keep every item the user named. No brand names or real people. Output only the prompt."
+ const sys=kind==="video"?"You write prompts for a text-to-video model. Translate the user's idea (Egyptian Arabic) into ONE detailed English prompt: subject, action, setting, lighting, camera movement. Keep every item the user named. If the user said cartoon/animation (كرتون/كرتوني/انيميشن/رسوم متحركة), the prompt MUST start with: 3D animated cartoon style like a Pixar movie, colorful, stylized characters, NOT realistic, NOT live action, NOT a photo. If no style is given, use a natural cinematic look. No brand names or real people. Output only the prompt."
  :"You write prompts for a text-to-image model. The user writes Egyptian Arabic. Translate the idea into ONE detailed English prompt (40-70 words). Rules: (1) Mention EVERY landmark/object the user named explicitly by its English name (Cairo Tower, Saladin Citadel of Cairo with its mosque of Muhammad Ali, Nile river with felucca boats, Giza pyramids, etc.) and place them together in one scene. (2) Keep the style the user asked for; if they said cartoon (كرتونية) use: flat colorful 2D cartoon illustration, bold outlines, vector style, NOT realistic, NOT photo. If no style given, use clean high quality digital illustration. (3) No text or logos in the picture. Output only the prompt, nothing else.";
  try{return (await askRetry([{role:"system",content:sys},{role:"user",content:p}],null,{temp:.4,signal:ctl&&ctl.signal})).trim().replace(/^["']|["']$/g,"")}catch(e){return p}}
 async function gradioQ(base,fn,data,signal){const sh=Math.random().toString(36).slice(2,12);
@@ -339,15 +355,41 @@ async function genImage(prompt,c){const d=bubble("a","برسم الصورة... �
  finally{busy=false;setBusy(false);hint("")}
 }
 async function uploadGradio(dataUrl){const b=await (await fetch(dataUrl)).blob();const fd=new FormData();fd.append("files",b,"in.jpg");const r=await fetch(VSPACE+"/upload",{method:"POST",body:fd,signal:ctl.signal});if(!r.ok)throw new Error("upload "+r.status);const j=await r.json();return {path:j[0],meta:{_type:"gradio.FileData"}}}
+
+function kenBurns(src,secs){return new Promise((ok,no)=>{const im=new Image();im.onload=()=>{try{
+ const W=720,H=720,cv=document.createElement("canvas");cv.width=W;cv.height=H;const g=cv.getContext("2d");
+ const mt=["video/mp4","video/webm;codecs=vp9","video/webm"].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t));
+ if(!mt)return no(new Error("norec"));
+ const st=cv.captureStream(30),rec=new MediaRecorder(st,{mimeType:mt,videoBitsPerSecond:2500000}),ch=[];
+ rec.ondataavailable=e=>{if(e.data&&e.data.size)ch.push(e.data)};
+ rec.onstop=()=>ok(new Blob(ch,{type:mt.split(";")[0]}));
+ const t0=performance.now(),D=secs*1000,dir=Math.random()<.5?1:-1;
+ const draw=()=>{const p=Math.min(1,(performance.now()-t0)/D),e=p*p*(3-2*p),z=1+0.3*e,sw=im.width/z,sh=im.height/z;
+  const cx=(im.width-sw)/2+dir*(im.width-sw)*0.35*(e-.5),cy=(im.height-sh)/2-(im.height-sh)*0.25*(e-.5);
+  g.drawImage(im,Math.max(0,cx),Math.max(0,cy),sw,sh,0,0,W,H);
+  if(p<1)requestAnimationFrame(draw);else setTimeout(()=>rec.stop(),150)};
+ rec.start(250);draw()}catch(e){no(e)}};im.onerror=()=>no(new Error("img"));im.src=src})}
+async function motionFallback(prompt,c,d){
+ setA(d,"حصة الفيديو المجانية خلصت، فهعملك صورة كرتونية وأحرّكها... 🎞️");
+ const en=await toEnglish(prompt.replace(/فيديو/g,"صورة"),"image");
+ const r=await post(CF+"/image",{prompt:en},ctl.signal);const b=await r.blob();
+ const src=await new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(b)});
+ const vb=await kenBurns(src,6);const url=URL.createObjectURL(vb);
+ d.textContent="";const v=mediaEl({type:"video",url});v.muted=true;v.autoplay=true;d.appendChild(v);
+ vidBlobs[url]=new File([vb],vb.type==="video/mp4"?"rambo.mp4":"rambo.webm",{type:vb.type});
+ vidActs(d,url,prompt);
+ const cap=document.createElement("div");cap.className="src";cap.textContent="(ده تحريك لصورة، مش فيديو حقيقي، لأن الحصة اليومية المجانية للفيديو خلصت)";d.appendChild(cap);
+ c.m.push({r:"assistant",c:"[صورة متحركة] "+prompt,media:{type:"image",url:src},prompt:en});save()}
 async function genVideo(prompt,imgFull,c){const d=bubble("a","بجهّز الفيديو... 🎬");
  try{
   const sec=Math.min(5,Math.max(2,parseInt((prompt.match(/(\d)\s*(ثواني|ثانية|ثانيه|sec|s\b)/)||[])[1])||4));
   const land=/أفقي|افقي|landscape|عريض/.test(prompt);
-  const en=(await toEnglish(prompt,"video")).slice(0,600);
+  const cart=/كرتون|انيميشن|أنيميشن|رسوم متحركة|animat|cartoon/i.test(prompt);
+  let en=(await toEnglish(prompt,"video")).slice(0,600);if(cart&&!/cartoon|animated/i.test(en))en="3D animated cartoon style like a Pixar movie, NOT realistic, NOT live action. "+en;
   setA(d,"بجهّز الفيديو... 🎬 (بيحتاج دقيقة تقريباً)");
   const img=imgFull?await uploadGradio(imgFull):null;
   const sh=Math.random().toString(36).slice(2,12);
-  const data=[en+", cinematic, natural motion",img,land?512:896,land?896:512,sec,Math.floor(Math.random()*1e9),"conv",false,true,false];
+  const data=[en+(cart?", smooth cartoon animation, vibrant colors":", cinematic, natural motion"),img,land?512:896,land?896:512,sec,Math.floor(Math.random()*1e9),"conv",false,true,false];
   const j=await post(VSPACE+"/queue/join",{data,fn_index:2,session_hash:sh},ctl.signal);await j.json();
   const r=await fetch(VSPACE+"/queue/data?session_hash="+sh,{signal:ctl.signal});const rd=r.body.getReader(),dec=new TextDecoder();let buf="",url=null,fail=null;
   for(;;){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
@@ -358,9 +400,10 @@ async function genVideo(prompt,imgFull,c){const d=bubble("a","بجهّز الف�
    }}
   if(!url){throw new Error(/quota|GPU/i.test(String(fail))?"quota":(fail||"فشل"))}
   d.textContent="";d.appendChild(mediaEl({type:"video",url}));
-  const a=document.createElement("div");a.className="acts";const sv=document.createElement("button");sv.textContent="حفظ/مشاركة";sv.onclick=async()=>{try{const b=await (await fetch(url)).blob();const f=new File([b],"rambo.mp4",{type:"video/mp4"});if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f]});else window.open(url)}catch(e){window.open(url)}};a.appendChild(sv);d.appendChild(a);
-  c.m.push({r:"assistant",c:"[فيديو] "+prompt,media:{type:"video",url}});save();
+  vidActs(d,url,prompt);
+  c.m.push({r:"assistant",c:"[فيديو] "+prompt,media:{type:"video",url},vprompt:prompt});save();
  }catch(e){
+  if(!/stopped|abort/i.test(e.message)){try{await motionFallback(prompt,c,d);return}catch(e2){}}
   if(/stopped|abort/i.test(e.message))d.textContent="اتوقف.";
   else if(e.message==="quota")d.textContent="الحصة المجانية لتوليد الفيديو خلصت لحد دلوقتي (بتتجدد خلال ساعات). جرّب بعدين، أو اطلب صورة بدل الفيديو.";
   else{d.textContent=/load failed|failed to fetch|network|fetch/i.test(String(e.message||e))?"الاتصال بخدمة الفيديو المجانية اتقطع. غالباً الحصة اليومية المجانية للشبكة دي خلصت أو الخدمة مزدحمة. ":"مقدرتش أولّد الفيديو دلوقتي ("+String(e.message||e).slice(0,70)+"). الخدمة المجانية ساعات بتكون مزدحمة. ";const b=document.createElement("button");b.className="chip";b.textContent="🔄 جرّب تاني";b.onclick=()=>{if(busy)return;send(prompt,imgFull?{full:imgFull,thumb:null}:null,{mode:"vid"})};d.appendChild(b)}
