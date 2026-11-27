@@ -207,7 +207,7 @@ function modesUI(){}
 function showRecBar(on){$("modes").innerHTML="";if(on){const b=document.createElement("button");b.className="chip on";b.id="chipRec";b.textContent="⏹️ وقّف وطلّع التقرير";b.onclick=toggleRec;$("modes").appendChild(b)}}
 // ---------- network helpers
 async function post(url,body,signal){const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal});if(r.ok)return r;throw new Error("HTTP "+r.status+" "+(await r.text()).slice(0,160))}
-function clean(t){return (t||"").replace(/<think>[\s\S]*?<\/think>/g,"").trim()}
+function clean(t){return (t||"").replace(/<think>[\s\S]*?<\/think>/g,"").replace(/\((رامبو ولّد|ملاحظة داخلية)[^)]*\)?/g,"").trim()}
 const noRE={};
 function nowStr(){try{return new Date().toLocaleString("ar-EG",{timeZone:"Africa/Cairo",dateStyle:"full",timeStyle:"short"})}catch(e){return ""}}
 function sysPrompt(extra){return (extra||BASE)+"\nالتاريخ والوقت دلوقتي في القاهرة: "+nowStr()+"."+(S.mem?"\nمعلومات عن المستخدم (من عنده): "+S.mem:"")}
@@ -265,6 +265,7 @@ function detectIntent(t,img,doc){t=(t||"").trim();
  if(/^(اعرضها|ورينيها|وريني الصورة|اعرض الصورة|ارسمها|ارسمه|اعملها)\s*(تاني|تانى|مرة تانية|ثاني)?$/.test(t)){const c=cur();for(let i=c.m.length-1;i>=0;i--){const m=c.m[i];if(m.media&&m.prompt){lastPicPrompt=m.prompt;return "pic"}}}
  if(img)return /(حرك|تحريك|animate|فيديو)/i.test(t)?"vid":"chat";
  if(/(^|\s)(ارسم|ارسمي|ارسملي|ارسملى|صمم|صممي|صمملي)(\s|$)/.test(t)||/(اعمل|اعملي|اعملى|ولد|ولّد|عايز|عاوز|محتاج|هات|انتج|أنتج|اصنع|اطلع).{0,25}(صورة|صوره|صور|لوجو|شعار|بوستر|رسمة|رسمه|انفوجراف)/.test(t)||/generate (an? )?(image|picture|logo|photo)|(^|\s)draw /i.test(t))return "pic";
+ if(/(اعمل|اعملي|اعملى|اعملّي|عايز|عاوز|محتاج|هات).{0,14}(كرتون|كرتوني|انيميشن|أنيميشن|رسوم متحركة).{0,50}(بيتمشي|بيمشي|بيجري|بيلعب|بياكل|بيرقص|بيتحرك|بيسوق|بيضحك|بيتكلم|بيطير|بيسبح)/.test(t))return "vid";
  if(/(اعمل|اعملي|اعملى|ولد|ولّد|عايز|عاوز|محتاج|هات|انتج|أنتج|اصنع|حرك).{0,25}(فيديو|فيديوهات|ريل|مقطع|كليب)|generate (a )?video|make (a )?video/i.test(t))return "vid";
  if(doc&&!t)return "sum";
  if(/^(ترجم|ترجمة|ترجملي|translate)/i.test(t))return "tr";
@@ -291,7 +292,7 @@ async function send(text,imgData,opts){
  if(!opts.regen){c.m.push(um)}render();
  const d=bubble("a","...");let sources=null;
  try{
-  let msgs=[{role:"system",content:sysPrompt(MODES[mode].p||BASE)},...c.m.slice(-12).map(m=>({role:m.r,content:m.media?("(رامبو ولّد "+(m.media.type==="video"?"فيديو":"صورة")+" وعرضها للمستخدم بنجاح: "+(m.prompt||String(m.c).replace(/^\[[^\]]*\]\s*/,""))+")"):m.c}))];
+  let msgs=[{role:"system",content:sysPrompt(MODES[mode].p||BASE)},...c.m.slice(-12).map(m=>m.media?({role:"system",content:"ملاحظة داخلية للسياق فقط، ممنوع تكررها أو تذكرها: المستخدم شاف "+(m.media.type==="video"?"فيديو":"صورة")+" اتعملت عن: "+(m.prompt||m.vprompt||String(m.c).replace(/^\[[^\]]*\]\s*/,""))}):({role:m.r,content:m.c}))];
   let lastUser=msgs[msgs.length-1];
   if(imgData){lastUser.content=[{type:"text",text:text||"اوصف الصورة دي واستخرج أي نص فيها بالعربي."},{type:"image_url",image_url:{url:imgData.full}}]}
   else{
