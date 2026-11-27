@@ -201,6 +201,7 @@ async function ask(messages,onDelta,opts){opts=opts||{};
  const last=messages[messages.length-1];const lt=typeof last.content==="string"?last.content:"";
  const list=modelList(lt,opts.vision).map(m=>[OVH,m]);if(!opts.vision)list.push([POL,"openai"]);
  let err;
+ if(opts.vision){try{hint("بشوف الصورة...");const r=await post(CF+"/vision",{messages},opts.signal);const j=await r.json();const t=clean(j.text||"");if(t){onDelta&&onDelta(t);hint("");return t}}catch(e){if(opts.signal&&opts.signal.aborted)throw new Error("stopped")}}
  if(!opts.vision&&(!window.__cfDown||Date.now()-window.__cfDown>120000)){try{
   hint("بفكر...");const key=(mode==="deep"?"think":(lt.length<140?"fast":"strong"));
   const r=await post(CF+"/chat",{model:key,messages,temperature:opts.temp??0.5},opts.signal);
@@ -295,7 +296,7 @@ async function send(text,imgData,opts){
   acts(d,full,true);c.m.push({r:"assistant",c:full});save();if(S.voice==="1")speak(outF);
  }catch(e){
   if(/stopped/.test(e.message)){d.innerHTML+="<br><span class='src'>(اتوقف)</span>"}
-  else{d.textContent="مقدرتش أوصل للسيرفر المجاني دلوقتي ("+String(e.message||e).slice(0,80)+"). جرّب كمان دقيقة. لو من غير إنترنت: استخدم PocketPal على الموبايل.";d.style.borderColor="var(--err)"}
+  else{d.textContent="السيرفرات المجانية مشغولة شوية دلوقتي 😅 استنى دقيقة وداس إعادة المحاولة، أو ابعت تاني.";d.style.borderColor="var(--err)"}
  }finally{busy=false;setBusy(false);hint("");save()}
 }
 function regenerate(){if(busy)return;const c=cur();while(c.m.length&&c.m[c.m.length-1].r!=="user")c.m.pop();const u=c.m.pop();if(!u)return;send(u.c.split("\n\n--- محتوى")[0]===u.c?u.c:u.c,null,{})}
@@ -439,7 +440,7 @@ $("cH").onclick=()=>$("shHist").classList.remove("on");
 $("bSet").onclick=()=>{$("sModel").value=S.model;$("sVoice").value=S.voice;$("sLang").value=S.lang;$("sMem").value=S.mem||"";$("shSet").classList.add("on")};
 $("cS").onclick=()=>{S.model=$("sModel").value;S.voice=$("sVoice").value;S.lang=$("sLang").value;S.mem=$("sMem").value.slice(0,800);save();$("shSet").classList.remove("on")};
 $("bClr").onclick=()=>{if($("bClr").dataset.s){CH=[];S.cur=null;save();render();$("bClr").dataset.s="";$("bClr").textContent="مسح كل المحادثات";$("shSet").classList.remove("on")}else{$("bClr").dataset.s=1;$("bClr").textContent="اضغط تاني للتأكيد"}};
-addEventListener("offline",()=>hint("مفيش إنترنت. رامبو أونلاين محتاج نت. للأوفلاين استخدم PocketPal."));
+addEventListener("offline",()=>hint("مفيش إنترنت. رامبو أونلاين محتاج نت. "));
 modesUI();render();
 </script>
 </body>
