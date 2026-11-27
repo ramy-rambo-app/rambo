@@ -91,7 +91,7 @@ textarea.big{height:90px}
 <input type="file" id="fDoc" accept=".txt,.md,.csv,.json,.pdf,.html,.xml,.log,text/*,application/pdf" hidden>
 <input type="file" id="fAud" accept="audio/*,video/*,.m4a,.mp3,.wav,.mp4,.aac,.ogg" hidden>
 
-<div class="sheet" id="shMeet"><div><h3>اجتماع / تسجيل</h3><button class="big" id="mRec">⏺️ ابدأ تسجيل اجتماع دلوقتي</button><button class="big" id="mUp">📂 ارفع تسجيل صوتي لتفريغه</button><button class="big" id="mClose">إغلاق</button></div></div>
+<div class="sheet" id="shMeet"><div><h3>اجتماع / تسجيل</h3><label style="display:block;margin:6px 0">لغة الكلام في التسجيل (لو أجنبي هترجمه للعربي)</label><select id="aLang" style="width:100%;padding:12px;border-radius:12px;background:#1b1e2a;color:#fff;border:1px solid #333;font-size:16px;margin-bottom:8px"><option value="auto">تلقائي (يكتشف اللغة)</option><option value="ar">عربي</option><option value="en">English</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="es">Español</option><option value="it">Italiano</option><option value="tr">Türkçe</option><option value="ru">Русский</option><option value="zh">中文</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="hi">हिन्दी</option><option value="pt">Português</option></select><button class="big" id="mRec">⏺️ ابدأ تسجيل اجتماع دلوقتي</button><button class="big" id="mUp">📂 ارفع تسجيل صوتي لتفريغه</button><button class="big" id="mClose">إغلاق</button></div></div>
 <div class="sheet" id="shHist"><div><h3>المحادثات</h3><div id="hist"></div><button class="big" id="cH">إغلاق</button></div></div>
 <div class="sheet" id="shSet"><div>
   <h3>الإعدادات</h3>
@@ -462,8 +462,8 @@ $("bMic").onclick=()=>{const R=window.SpeechRecognition||window.webkitSpeechReco
 async function transcribe(blob,name){
  if(blob.size<=6*1024*1024){for(let k=0;k<2;k++){try{
   const b64=await new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result).split(",")[1]);fr.onerror=no;fr.readAsDataURL(blob)});
-  const r=await post(CF+"/stt",{audio:b64,language:"ar"});const j=await r.json();if(j.text&&j.text.trim())return j.text;break}catch(e){if(k==1)break;await sleep(2500)}}}
- const fd=new FormData();fd.append("file",blob,name||"a.m4a");fd.append("model","whisper-large-v3");fd.append("response_format","json");
+  const r=await post(CF+"/stt",{audio:b64,language:(S.alang||"auto")});const j=await r.json();if(j.text&&j.text.trim())return j.text;break}catch(e){if(k==1)break;await sleep(2500)}}}
+ const fd=new FormData();fd.append("file",blob,name||"a.m4a");fd.append("model","whisper-large-v3");if(S.alang&&S.alang!=="auto")fd.append("language",S.alang);fd.append("response_format","json");
  for(let i=0;i<5;i++){try{const r=await fetch(OVH+"/audio/transcriptions",{method:"POST",body:fd});if(r.ok)return (await r.json()).text||"";if(r.status===429||r.status>=500){await sleep(12000);continue}throw new Error("HTTP "+r.status)}catch(e){if(i==4)throw e;await sleep(6000)}}return ""}
 // ---------- long audio: split m4a (AAC) into ADTS chunks without decoding
 async function mp4Index(file){
@@ -553,8 +553,20 @@ $("fAud").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f||
   d.textContent="";busy=false;if(r.fail)hint("⚠️ "+r.fail+" جزء مفقود. اختار نفس الملف تاني لإكمالهم.");
   await afterTranscript(t,d,c)}
  catch(er){wlOff();d.textContent="معرفتش أفرّغ التسجيل: "+(er.message||er);busy=false}};
-async function afterTranscript(t,d,c){c.m.push({r:"assistant",c:"📄 التفريغ:\n"+t});save();d.textContent="📄 التفريغ:\n"+t;acts(d,t);{const fb=document.createElement("button");fb.textContent="📄 ملف التفريغ";fb.onclick=()=>{const f=new File([t],"transcript.txt",{type:"text/plain"});if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f]}).catch(()=>{});else{const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download="transcript.txt";a.click()}};const ac=d.querySelector(".acts");ac&&ac.appendChild(fb)}
- await send("اعمل ملخص تنفيذي وتقرير تفصيلي للاجتماع ده:\n\n"+t,null,{mode:"meet"})}
+const arRatio=x=>{const l=(x.match(/[A-Za-z\u0600-\u06FF\u00C0-\u024F\u0400-\u04FF\u0900-\u097F\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]/g)||[]);const a=(x.match(/[\u0600-\u06FF]/g)||[]);return l.length?a.length/l.length:1};
+async function translateAr(t,onP){const parts=[];let cur="";for(const ln of t.split(/\n+/)){if((cur+ln).length>3500&&cur){parts.push(cur);cur=""}cur+=(cur?"\n":"")+ln}if(cur)parts.push(cur);
+ const out=[];for(let i=0;i<parts.length;i++){onP&&onP(i+1,parts.length);
+  out.push(await askRetry([{role:"system",content:"أنت مترجم محترف. ترجم النص التالي للعربية الفصحى المبسطة اللي أي مصري يفهمها بسهولة. حافظ على المعنى والأسماء والأرقام بالظبط، من غير أي إضافة أو حذف أو شرح. اكتب العربية فقط."},{role:"user",content:parts[i]}],null,{temp:.2,signal:ctl&&ctl.signal}));await sleep(800)}
+ return out.join("\n")}
+async function afterTranscript(t,d,c){
+ let ar=null;
+ if(t.trim()&&arRatio(t)<0.4){setA(d,"النص بلغة أجنبية، بترجمه للعربي... 🌍");try{ar=await translateAr(t,(i,n)=>setA(d,"بترجم للعربي... جزء "+i+" من "+n+" 🌍"))}catch(e){ar=null}}
+ const shown=ar?("📄 النص الأصلي:\n"+t+"\n\n🇪🇬 الترجمة العربية:\n"+ar):("📄 التفريغ:\n"+t)+(arRatio(t)<0.4?"\n\n(معرفتش أترجمه دلوقتي، السيرفر مشغول. جرب كمان شوية.)":"");
+ c.m.push({r:"assistant",c:shown});save();d.textContent=shown;acts(d,shown);
+ {const ac=d.querySelector(".acts");
+  if(ar){const b=document.createElement("button");b.textContent="نسخ العربي بس";b.onclick=async()=>{try{await navigator.clipboard.writeText(ar);b.textContent="اتنسخ ✓"}catch(e){b.textContent="مش قادر"}};ac&&ac.appendChild(b)}
+  const fb=document.createElement("button");fb.textContent="📄 ملف";fb.onclick=()=>{const f=new File([shown],"transcript.txt",{type:"text/plain"});if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f]}).catch(()=>{});else{const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download="transcript.txt";a.click()}};ac&&ac.appendChild(fb)}
+ await send("اعمل ملخص تنفيذي وتقرير تفصيلي بالعربي للاجتماع ده"+(ar?" (النص ده ترجمة عربية لتسجيل بلغة أجنبية)":"")+":\n\n"+(ar||t),null,{mode:"meet"})}
 let recBlobs=[],REC=null,MR=null,recParts=[],recTxt=[],recTimer=null,recStart=0,stream=null;
 function mime(){for(const m of ["audio/mp4","audio/webm;codecs=opus","audio/webm"])if(window.MediaRecorder&&MediaRecorder.isTypeSupported(m))return m;return ""}
 async function toggleRec(){
@@ -613,6 +625,7 @@ $("bClr").onclick=()=>{if($("bClr").dataset.s){CH=[];S.cur=null;save();render();
 addEventListener("offline",()=>hint("مفيش إنترنت. رامبو أونلاين محتاج نت. "));
 modesUI();render();
 setTimeout(()=>{try{recoverRec()}catch(e){}},2500);
+{const al=$("aLang");al.value=S.alang||"auto";al.onchange=()=>{S.alang=al.value;save()}}
 </script>
 </body>
 </html>
