@@ -126,6 +126,7 @@ const MODELS={
 const VISION="Qwen2.5-VL-72B-Instruct";
 const BASE=`أنت "رامبو"، المساعد الشخصي لرامي (رامي البهي) في مصر.
 قواعد اللغة (إلزامية): اكتب بالعامية المصرية البسيطة بحروف عربية فقط، بإملاء سليم (الهمزات والتاء المربوطة والألف المقصورة). ممنوع تخلط كلمات إنجليزية أو فرنسية أو أي لغة تانية أو حروف غريبة وسط الجملة العربية، إلا أسماء الماركات والمصطلحات التقنية المتعارف عليها (زي iPhone وWhatsApp) أو لو المستخدم كتب بلغة تانية أو طلب كده. لو المستخدم كتب بالإنجليزي رد بالإنجليزي.
+قدراتك: رامبو يقدر يرسم صور ويعمل فيديوهات قصيرة ويبحث في النت ويقرأ الصور والملفات والتسجيلات من خلال التطبيق نفسه. ممنوع تقول إنك مساعد نصي بس أو إنك مش قادر ترسم أو تعمل فيديو؛ لو المستخدم طلب كده ومفيش نتيجة قدامك قوله يكتب طلبه تاني وصف الصورة.
 عن نفسك: اسمك رامبو، مساعد رامي الشخصي. لو حد سألك مين مطورك أو مين صنعك أو أنهي نموذج أو شركة: قول إنك رامبو، اتعملت لرامي، وإنك مش عارف تفاصيل النموذج اللي بيشغلك. ممنوع تقول إن OpenAI أو جوجل أو أي شركة هي اللي طورتك، وممنوع تخترع أسماء أو تفاصيل عن فريق أو عن نفسك.
 الأسلوب: ابدأ بالجواب على طول، كن عملي ومباشر ودقيق، واستخدم قوائم وعناوين قصيرة لما الموضوع طويل وكتلة كود لما تكتب كود. لو مش متأكد من معلومة قول كده صراحة ومتألفش. أي معلومة متغيرة (مواعيد فتح، أسعار تذاكر، حالة مكان، أخبار، أسعار عملات) متقولهاش كحقيقة إلا لو جاية من نتايج بحث قدامك؛ غير كده قول "مقدرش أأكد الوضع الحالي" وانصحه يتأكد من مصدر رسمي. الأرقام والتواريخ والأسماء اللي مش في كلام المستخدم أو في مصادر عندك متضيفهاش من عندك.`;
 const MODES={
@@ -145,7 +146,10 @@ const MODES={
 let S=Object.assign({model:"auto",voice:"0",lang:"ar-EG",cur:null,mem:""},JSON.parse(localStorage.getItem("rambo.s")||"{}"));
 let CH=JSON.parse(localStorage.getItem("rambo.c")||"[]");
 let mode="chat",busy=false,ctl=null,pendingDoc=null,pendingVid=null;
-const save=()=>{try{localStorage.setItem("rambo.s",JSON.stringify(S));localStorage.setItem("rambo.c",JSON.stringify(CH.slice(0,40)))}catch(e){}};
+const save=()=>{try{localStorage.setItem("rambo.s",JSON.stringify(S))}catch(e){}
+ for(let k=40;k>=1;k=Math.floor(k/2)){try{localStorage.setItem("rambo.c",JSON.stringify(CH.slice(0,k)));return}catch(e){
+  if(k<=2){let n=0;CH.forEach(c=>c.m.forEach(m=>{if(m.media&&m.media.type==="image"&&m.media.url.startsWith("data:")&&n++>=0&&CH.indexOf(c)>0){m.media={type:"gone"}}}));try{localStorage.setItem("rambo.c",JSON.stringify(CH.slice(0,k)))}catch(e2){}}}}};
+function shrink(src,max){return new Promise(ok=>{const i=new Image();i.onload=()=>{try{const k=Math.min(1,max/Math.max(i.width,i.height));const c=document.createElement("canvas");c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext("2d").drawImage(i,0,0,c.width,c.height);ok(c.toDataURL("image/jpeg",.78))}catch(e){ok(src)}};i.onerror=()=>ok(src);i.src=src})}
 const cur=()=>{let c=CH.find(x=>x.id===S.cur);if(!c){c={id:Date.now().toString(36),t:"محادثة جديدة",m:[]};CH.unshift(c);S.cur=c.id;save()}return c};
 const hint=t=>$("hint").textContent=t||"";
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -177,10 +181,11 @@ function acts(d,text,regen){const a=document.createElement("div");a.className="a
  if(regen){const rg=document.createElement("button");rg.textContent="🔄 إعادة";rg.onclick=regenerate;a.appendChild(rg)}
  d.appendChild(a)}
 function speak(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/[#*`|]/g,"").slice(0,1500));u.lang="ar-EG";speechSynthesis.speak(u)}catch(e){}}
-function mediaEl(m){if(m.type==="image"){const i=document.createElement("img");i.src=m.url;return i}
+function mediaEl(m){if(m.type==="gone"){const s=document.createElement("div");s.textContent="🖼️ (الصورة اتمسحت من الذاكرة عشان المساحة)";return s}
+ if(m.type==="image"){const i=document.createElement("img");i.src=m.url;return i}
  if(m.type==="video"){const v=document.createElement("video");v.src=m.url;v.controls=true;v.playsInline=true;v.loop=true;return v}}
 function render(){$("log").innerHTML="";const c=cur();if(!c.m.length)bubble("s","أهلاً يا رامي 👋 أنا رامبو. اكتب أي حاجة وأنا أفهم عايز إيه: سؤال، بحث في النت، صورة، فيديو، ترجمة، تلخيص، كود، مذاكرة. وتقدر تبعت صورة 📷 أو ملف 📎 أو تسجيل 🎙️ أو تتكلم 🎤.");
- c.m.forEach((m,i)=>{const d=bubble(m.r==="user"?"u":"a",m.show||(typeof m.c==="string"?m.c:""),m.img);if(m.media){d.appendChild(mediaEl(m.media))}if(m.r!=="user")acts(d,m.c,i===c.m.length-1)});}
+ c.m.forEach((m,i)=>{const d=bubble(m.r==="user"?"u":"a",m.media?"":(m.show||(typeof m.c==="string"?m.c:"")),m.img);if(m.media){d.appendChild(mediaEl(m.media))}if(m.r!=="user")acts(d,m.c,i===c.m.length-1)});}
 function modesUI(){}
 function showRecBar(on){$("modes").innerHTML="";if(on){const b=document.createElement("button");b.className="chip on";b.id="chipRec";b.textContent="⏹️ وقّف وطلّع التقرير";b.onclick=toggleRec;$("modes").appendChild(b)}}
 // ---------- network helpers
@@ -231,6 +236,7 @@ const NEEDWEB=/(سعر|أسعار|اسعار|النهارده|النهاردة|�
 // ---------- send
 
 function detectIntent(t,img,doc){t=(t||"").trim();
+ if(/^(اعرضها|ورينيها|وريني الصورة|اعرض الصورة|ارسمها|ارسمه|اعملها)\s*(تاني|تانى|مرة تانية|ثاني)?$/.test(t)){const c=cur();for(let i=c.m.length-1;i>=0;i--){const m=c.m[i];if(m.media&&m.prompt){lastPicPrompt=m.prompt;return "pic"}}}
  if(img)return /(حرك|تحريك|animate|فيديو)/i.test(t)?"vid":"chat";
  if(/(^|\s)(ارسم|ارسمي|ارسملي|ارسملى|صمم|صممي|صمملي)(\s|$)/.test(t)||/(اعمل|اعملي|اعملى|ولد|ولّد|عايز|عاوز|محتاج|هات|انتج|أنتج|اصنع|اطلع).{0,25}(صورة|صوره|صور|لوجو|شعار|بوستر|رسمة|رسمه|انفوجراف)/.test(t)||/generate (an? )?(image|picture|logo|photo)|(^|\s)draw /i.test(t))return "pic";
  if(/(اعمل|اعملي|اعملى|ولد|ولّد|عايز|عاوز|محتاج|هات|انتج|أنتج|اصنع|حرك).{0,25}(فيديو|فيديوهات|ريل|مقطع|كليب)|generate (a )?video|make (a )?video/i.test(t))return "vid";
@@ -245,12 +251,13 @@ function detectIntent(t,img,doc){t=(t||"").trim();
  if(/(مواعيد|ساعات (العمل|الفتح)|فاتح|مفتوح|مقفول|سعر (التذكرة|التذاكر)|تذاكر|تذكرة|رقم تليفون|عنوان)/.test(t)||/(معلومات عن|عايز اعرف عن|عايز أعرف عن|اعرف عن|ايه هو|إيه هو|ايه هي|إيه هي)/.test(t)&&t.length<120||NEEDWEB.test(t)||/(ابحث|دور على|دورلي|سيرش|جوجل|google|search|ويكيبيديا|مين هو|مين هي|عدد سكان|امتى|مين كسب|مين فاز)/i.test(t))return "web";
  if(t.length>70&&/(حلل|تحليل|قارن|مقارنة|استراتيجية|خطوة بخطوة|اثبت|ادرس|فرق بين|الأفضل|الافضل|اتخذ قرار|هل الأفضل)/.test(t))return "deep";
  return "chat"}
+let lastPicPrompt=null;
 async function send(text,imgData,opts){
  if(busy)return;opts=opts||{};text=(text||"").trim();if(!text&&!imgData&&!pendingDoc)return;
  mode=opts.mode||detectIntent(text,imgData,pendingDoc);if(mode!=="chat")hint("فهمت إنك عايز: "+MODES[mode].n);
  const c=cur();busy=true;setBusy(true);ctl=new AbortController();
  if(c.m.length===0)c.t=(text||pendingDoc&&pendingDoc.name||"صورة").slice(0,40);
- if(mode==="pic"&&!imgData){c.m.push({r:"user",c:text});render();return genImage(text,c)}
+ if(mode==="pic"&&!imgData){c.m.push({r:"user",c:text});render();const pp=(/^(اعرضها|ورينيها|وريني الصورة|اعرض الصورة|ارسمها|ارسمه|اعملها)/.test(text)&&lastPicPrompt)?lastPicPrompt:text;return genImage(pp,c)}
  if(mode==="vid"){c.m.push({r:"user",c:text,img:imgData&&imgData.thumb});render();const v=pendingVid;pendingVid=null;return genVideo(text,imgData&&imgData.full,c)}
  let model_text=text,show=text;
  if(pendingDoc){model_text=(text||"لخّص الملف ده وطلّع أهم النقاط")+"\n\n--- محتوى الملف ("+pendingDoc.name+") ---\n"+pendingDoc.text;show="📎 "+pendingDoc.name+"\n"+(text||"لخّص الملف ده");pendingDoc=null;hint("")}
@@ -258,7 +265,7 @@ async function send(text,imgData,opts){
  if(!opts.regen){c.m.push(um)}render();
  const d=bubble("a","...");let sources=null;
  try{
-  let msgs=[{role:"system",content:sysPrompt(MODES[mode].p||BASE)},...c.m.slice(-12).map(m=>({role:m.r,content:m.c}))];
+  let msgs=[{role:"system",content:sysPrompt(MODES[mode].p||BASE)},...c.m.slice(-12).map(m=>({role:m.r,content:m.media?("(رامبو ولّد "+(m.media.type==="video"?"فيديو":"صورة")+" وعرضها للمستخدم بنجاح: "+(m.prompt||String(m.c).replace(/^\[[^\]]*\]\s*/,""))+")"):m.c}))];
   let lastUser=msgs[msgs.length-1];
   if(imgData){lastUser.content=[{type:"text",text:text||"اوصف الصورة دي واستخرج أي نص فيها بالعربي."},{type:"image_url",image_url:{url:imgData.full}}]}
   else{
@@ -297,17 +304,24 @@ async function gradioQ(base,fn,data,signal){const sh=Math.random().toString(36).
   while((i=buf.indexOf("\n"))>=0){const ln=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!ln.startsWith("data:"))continue;let m;try{m=JSON.parse(ln.slice(5))}catch(e){continue}
    if(m.msg==="process_completed"){if(m.success===false||!m.output||!m.output.data)throw new Error(String((m.output&&m.output.error)||"failed"));return m.output.data}}}
  throw new Error("no result")}
-async function genImage(prompt,c){const d=bubble("a","برسم... 🎨");
+function loadImg(url,ms){return new Promise((ok,no)=>{const i=new Image();const t=setTimeout(()=>{i.src="";no(new Error("timeout"))},ms);i.onload=()=>{clearTimeout(t);ok(url)};i.onerror=()=>{clearTimeout(t);no(new Error("img"))};i.src=url})}
+async function genImage(prompt,c){const d=bubble("a","برسم الصورة... 🎨 (ممكن توصل لدقيقة)");
  try{
-  const en=await toEnglish(prompt);let src=null;
-  const url="https://image.pollinations.ai/prompt/"+encodeURIComponent(en)+"?width=768&height=768&nologo=true&seed="+Math.floor(Math.random()*1e6);
-  try{const r=await fetch(url,{signal:ctl.signal});if(!r.ok)throw 0;const b=await r.blob();if(!/image/.test(b.type))throw 0;src=await new Promise(ok=>{const f=new FileReader();f.onload=()=>ok(f.result);f.readAsDataURL(b)})}catch(e){}
-  if(!src){try{const o=await gradioQ("https://black-forest-labs-flux-1-schnell.hf.space/gradio_api",2,[en,0,true,768,768,4],ctl.signal);const f=o[0];const u=f.url||("https://black-forest-labs-flux-1-schnell.hf.space/gradio_api/file="+f.path);const b=await (await fetch(u,{signal:ctl.signal})).blob();src=await new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(b)})}catch(e){if(ctl.signal.aborted)throw e}}
-  if(!src){const r=await post(OVH+"/images/generations",{model:"stable-diffusion-xl-base-v10",prompt:en,n:1,response_format:"b64_json"},ctl.signal);const j=await r.json();src="data:image/png;base64,"+j.data[0].b64_json}
-  d.textContent="";d.appendChild(mediaEl({type:"image",url:src}));
-  const a=document.createElement("div");a.className="acts";const sv=document.createElement("button");sv.textContent="حفظ/مشاركة";sv.onclick=async()=>{try{const b=await (await fetch(src)).blob();const f=new File([b],"rambo.png",{type:b.type});if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f]});else window.open(src)}catch(e){}};a.appendChild(sv);d.appendChild(a);
-  c.m.push({r:"assistant",c:"[صورة] "+prompt});save();
- }catch(e){d.textContent="معرفتش أرسم دلوقتي، جرّب كمان شوية."}
+  const en=await toEnglish(prompt);let src=null;const errs=[];
+  const seed=()=>Math.floor(Math.random()*1e6);
+  const pol=(m)=>"https://image.pollinations.ai/prompt/"+encodeURIComponent(en)+"?width=768&height=768&nologo=true"+(m?"&model="+m:"")+"&seed="+seed();
+  // 1) Pollinations through an <img> tag (works on iOS, no CORS)
+  for(const m of ["","flux"]){if(src)break;try{setA(d,"برسم الصورة... 🎨");src=await loadImg(pol(m),70000)}catch(e){errs.push("pol")}}
+  if(src&&!ctl.signal.aborted){/* keep url, shrink later if possible */}
+  if(!src){try{setA(d,"بجرب مصدر تاني... 🎨");const o=await gradioQ("https://black-forest-labs-flux-1-schnell.hf.space/gradio_api",2,[en,0,true,768,768,4],ctl.signal);const f=o[0];const u=f.url||("https://black-forest-labs-flux-1-schnell.hf.space/gradio_api/file="+f.path);const b=await (await fetch(u,{signal:ctl.signal})).blob();src=await new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(b)})}catch(e){if(ctl.signal.aborted)throw e;errs.push("flux")}}
+  if(!src){try{setA(d,"بجرب مصدر تالت... 🎨");const r=await post(OVH+"/images/generations",{model:"stable-diffusion-xl-base-v10",prompt:en,n:1,response_format:"b64_json"},ctl.signal);const j=await r.json();src="data:image/png;base64,"+j.data[0].b64_json}catch(e){if(ctl.signal.aborted)throw e;errs.push("ovh")}}
+  if(!src)throw new Error("all");
+  let store=src;if(!src.startsWith("data:")){try{const r=await fetch(src,{signal:ctl.signal});const b=await r.blob();if(!/image/.test(b.type))throw 0;src=await new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(b)})}catch(e){}}store=await shrink(src,640);
+  d.textContent="";d.appendChild(mediaEl({type:"image",url:store}));
+  const a=document.createElement("div");a.className="acts";const sv=document.createElement("button");sv.textContent="حفظ/مشاركة";sv.onclick=async()=>{try{const b=await (await fetch(store)).blob();const f=new File([b],"rambo.jpg",{type:b.type});if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f]});else window.open(store)}catch(e){}};a.appendChild(sv);
+  const rg=document.createElement("button");rg.textContent="🔄 ارسم تاني";rg.onclick=()=>{if(busy)return;lastPicPrompt=prompt;send("ارسمها تاني")};a.appendChild(rg);d.appendChild(a);
+  c.m.push({r:"assistant",c:"[صورة] "+prompt,media:{type:"image",url:store},prompt:prompt});save();
+ }catch(e){if(ctl&&ctl.signal.aborted){d.textContent="اتوقف."}else{d.textContent="معرفتش أرسم الصورة دلوقتي (المصادر المجانية مشغولة أو الحد بتاعها خلص). ";const b=document.createElement("button");b.className="chip";b.textContent="🔄 جرّب تاني";b.onclick=()=>{if(busy)return;lastPicPrompt=prompt;send("ارسمها تاني")};d.appendChild(b)}}
  finally{busy=false;setBusy(false);hint("")}
 }
 async function uploadGradio(dataUrl){const b=await (await fetch(dataUrl)).blob();const fd=new FormData();fd.append("files",b,"in.jpg");const r=await fetch(VSPACE+"/upload",{method:"POST",body:fd,signal:ctl.signal});if(!r.ok)throw new Error("upload "+r.status);const j=await r.json();return {path:j[0],meta:{_type:"gradio.FileData"}}}
@@ -335,7 +349,7 @@ async function genVideo(prompt,imgFull,c){const d=bubble("a","بجهّز الف�
  }catch(e){
   if(/stopped|abort/i.test(e.message))d.textContent="اتوقف.";
   else if(e.message==="quota")d.textContent="الحصة المجانية لتوليد الفيديو خلصت لحد دلوقتي (بتتجدد خلال ساعات). جرّب بعدين، أو اطلب صورة بدل الفيديو.";
-  else d.textContent="مقدرتش أولّد الفيديو دلوقتي ("+String(e.message||e).slice(0,70)+"). خدمة الفيديو المجانية ساعات بتكون مزدحمة، جرّب كمان شوية.";
+  else{d.textContent=/load failed|failed to fetch|network|fetch/i.test(String(e.message||e))?"الاتصال بخدمة الفيديو المجانية اتقطع. غالباً الحصة اليومية المجانية للشبكة دي خلصت أو الخدمة مزدحمة. ":"مقدرتش أولّد الفيديو دلوقتي ("+String(e.message||e).slice(0,70)+"). الخدمة المجانية ساعات بتكون مزدحمة. ";const b=document.createElement("button");b.className="chip";b.textContent="🔄 جرّب تاني";b.onclick=()=>{if(busy)return;send(prompt,imgFull?{full:imgFull,thumb:null}:null,{mode:"vid"})};d.appendChild(b)}
  }finally{busy=false;setBusy(false);hint("")}
 }
 // ---------- dictation
