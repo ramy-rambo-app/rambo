@@ -215,7 +215,7 @@ function modelList(text,vision){if(vision)return [VISION];let m=MODELS[S.model||
 // chat with streaming + failover across free keyless backends
 async function ask(messages,onDelta,opts){opts=opts||{};
  const last=messages[messages.length-1];const lt=typeof last.content==="string"?last.content:"";
- const list=modelList(lt,opts.vision).map(m=>[OVH,m]);if(!opts.vision)list.push([POL,"openai"]);
+ const list=modelList(lt,opts.vision).map(m=>[OVH,m]);const priv=opts.noPOL||(cur()&&cur().priv);if(!opts.vision&&!priv)list.push([POL,"openai"]);
  let err;
  if(opts.vision){try{hint("بشوف الصورة...");const r=await post(CF+"/vision",{messages},opts.signal);const j=await r.json();const t=clean(j.text||"");if(t){onDelta&&onDelta(t);hint("");return t}}catch(e){if(opts.signal&&opts.signal.aborted)throw new Error("stopped")}}
  if(!opts.vision&&!opts.noCF&&(!window.__cfDown||Date.now()-window.__cfDown>120000)){try{
@@ -300,7 +300,7 @@ async function send(text,imgData,opts){
    // read links the user pasted
    const urls=(uq.match(/https?:\/\/[^\s]+/g)||[]).slice(0,2);
    if(urls.length){setA(d,"بقرا اللينك... 📖");let add="";for(const u of urls){try{add+="\n\n--- محتوى "+u+" ---\n"+(await jina(u,15000)).slice(0,9000)}catch(e){add+="\n\n(معرفتش أفتح "+u+")"}}lastUser.content+=add}
-   else if(mode==="web"&&uq&&!opts.noWeb){const rc=await researchContext(uq,d);if(rc){sources=rc.res;lastUser.content=rc.ctx+"\n\nسؤال المستخدم: "+uq}else if(mode==="web"){setA(d,"معرفتش أوصل لنتايج بحث دلوقتي. هجاوب من معلوماتي وقد تكون قديمة.")}}
+   else if(mode==="web"&&uq&&!opts.noWeb&&!cur().priv){const rc=await researchContext(uq,d);if(rc){sources=rc.res;lastUser.content=rc.ctx+"\n\nسؤال المستخدم: "+uq}else if(mode==="web"){setA(d,"معرفتش أوصل لنتايج بحث دلوقتي. هجاوب من معلوماتي وقد تكون قديمة.")}}
    else if(mode==="meet"&&lastUser.content.length>14000){lastUser.content=await mapReduce(lastUser.content,d)}
   }
   const out=await askRetry(msgs,t=>setA(d,t),{vision:!!imgData,signal:ctl.signal});
@@ -555,7 +555,7 @@ $("fAud").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f||
  catch(er){wlOff();d.textContent="معرفتش أفرّغ التسجيل: "+(er.message||er);busy=false}};
 
 async function askOK(sys,user,min){const tries=[{},{key:"think"},{noCF:true},{key:"strong"}];
- for(const o of tries){try{const r=await askRetry([{role:"system",content:sys},{role:"user",content:user}],null,Object.assign({temp:.3,signal:ctl&&ctl.signal},o));
+ for(const o of tries){try{const r=await askRetry([{role:"system",content:sys},{role:"user",content:user}],null,Object.assign({temp:.3,noPOL:true,signal:ctl&&ctl.signal},o));
   if(r&&r.trim().length>=min&&(r.match(/\n/g)||[]).length>=1)return r.trim()}catch(e){if(/stopped/.test(e.message))throw e}}
  return null}
 async function meetingReport(text,c){
@@ -584,6 +584,7 @@ async function translateAr(t,onP){const parts=[];let cur="";for(const ln of t.sp
   out.push(await askRetry([{role:"system",content:"أنت مترجم محترف. ترجم النص التالي للعربية الفصحى المبسطة اللي أي مصري يفهمها بسهولة. حافظ على المعنى والأسماء والأرقام بالظبط، من غير أي إضافة أو حذف أو شرح. اكتب العربية فقط."},{role:"user",content:parts[i]}],null,{temp:.2,signal:ctl&&ctl.signal}));await sleep(800)}
  return out.join("\n")}
 async function afterTranscript(t,d,c){
+ c.priv=true;
  let ar=null;
  if(t.trim()&&arRatio(t)<0.4){setA(d,"النص بلغة أجنبية، بترجمه للعربي... 🌍");try{ar=await translateAr(t,(i,n)=>setA(d,"بترجم للعربي... جزء "+i+" من "+n+" 🌍"))}catch(e){ar=null}}
  const shown=ar?("📄 النص الأصلي:\n"+t+"\n\n🇪🇬 الترجمة العربية:\n"+ar):("📄 التفريغ:\n"+t)+(arRatio(t)<0.4?"\n\n(معرفتش أترجمه دلوقتي، السيرفر مشغول. جرب كمان شوية.)":"");
