@@ -517,10 +517,11 @@ async function transcribeLong(file,onProg,secs){
  const one=async i=>{if(done[i]!=null){out[i]=done[i];fin++;onProg&&onProg(fin,N);return}
   const b=await chunks[i]();let t=null;
   for(let k=0;k<4&&t==null;k++){try{t=await transcribe(b,"part"+i+(b.type==="audio/aac"?".aac":".m4a"))}catch(e){await sleepMs(6000*(k+1))}}
-  if(t==null){fail++;out[i]="[جزء "+(i+1)+" مفقود]"}else{out[i]=t;done[i]=t;try{localStorage.setItem(key,JSON.stringify(done))}catch(e){}}
+  if(t==null){fail++;out[i]="[جزء "+(i+1)+" مفقود]"}else{out[i]=t;if(t.trim()){done[i]=t;try{localStorage.setItem(key,JSON.stringify(done))}catch(e){}}}
   fin++;onProg&&onProg(fin,N)};
  const worker=async()=>{while(next<N){const i=next++;await one(i)}};
  await Promise.all([worker(),worker()]);
+ if(N>=3&&out.join("").replace(/\[جزء \d+ مفقود\]/g,"").trim().length<30)throw new Error("التفريغ رجع فاضي. غالبا حصة Cloudflare المجانية خلصت النهاردة، والبديل (OVH) مش بيقرا الملف الطويل. ماتعتبرش ده إن مفيش كلام. جرّب تاني بعد كام ساعة أو بكرة، والتقدم متحفظ.");
  if(!fail)try{localStorage.removeItem(key)}catch(e){}
  return {text:out.join("\n"),fail,N}}
 
@@ -538,9 +539,9 @@ async function recoverRec(){if(REC||busy)return;const all=await idbAll();if(!all
  const c=cur();const d=bubble("a","لقيت تسجيل اجتماع متحفظ على الموبايل ("+segs.length+" جزء) ولسه ماخدش تقرير. تحب أكمّل التفريغ والتقرير؟");
  const b1=document.createElement("button");b1.className="ib";b1.textContent="كمّل التفريغ";const b2=document.createElement("button");b2.className="ib";b2.textContent="امسحه";
  b2.onclick=async()=>{await idbDelS(sid);d.textContent="اتمسح."};
- b1.onclick=async()=>{if(busy)return;busy=true;await wlOn();try{const tx=[];for(let i=0;i<segs.length;i++){setA(d,"بفرّغ الجزء "+(i+1)+" من "+segs.length+"...");let t=segs[i].txt;if(t==null){for(let k=0;k<3&&t==null;k++){try{t=await transcribe(segs[i].blob,"seg"+i+(segs[i].blob.type.includes("webm")?".webm":".m4a"))}catch(e){await sleep(6000)}}}
-   tx.push(t==null?"[جزء "+(i+1)+" مفقود]":t);if(t!=null)idbPut(Object.assign({},segs[i],{txt:t}))}
-   wlOff();const t=tx.join("\n");d.textContent="";busy=false;c.m.length||(c.t="اجتماع (مسترجع)");c.m.push({r:"user",c:"🎙️ تسجيل اجتماع مسترجع"});if(!t.includes("[جزء")&&t.trim())idbDelS(sid);await afterTranscript(t,d,c)}catch(e){wlOff();busy=false;d.textContent="معرفتش أكمّل: "+(e.message||e)}};
+ b1.onclick=async()=>{if(busy)return;busy=true;await wlOn();try{const tx=[];for(let i=0;i<segs.length;i++){setA(d,"بفرّغ الجزء "+(i+1)+" من "+segs.length+"...");let t=segs[i].txt;if(!t||!t.trim()){t=null;for(let k=0;k<3&&t==null;k++){try{t=await transcribe(segs[i].blob,"seg"+i+(segs[i].blob.type.includes("webm")?".webm":".m4a"))}catch(e){await sleep(6000)}}}
+   tx.push(t==null?"[جزء "+(i+1)+" مفقود]":t);if(t&&t.trim())idbPut(Object.assign({},segs[i],{txt:t}))}
+   wlOff();const t=tx.join("\n");d.textContent="";busy=false;c.m.length||(c.t="اجتماع (مسترجع)");c.m.push({r:"user",c:"🎙️ تسجيل اجتماع مسترجع"});if(!t.includes("[جزء")&&t.trim())idbDelS(sid);if(segs.length>=2&&t.replace(/\[جزء \d+ مفقود\]/g,"").trim().length<30){d.textContent="التفريغ رجع فاضي. غالبا حصة Cloudflare المجانية خلصت النهاردة. التسجيل لسه متحفظ على الموبايل، جرّب تاني بعد كام ساعة.";return}await afterTranscript(t,d,c)}catch(e){wlOff();busy=false;d.textContent="معرفتش أكمّل: "+(e.message||e)}};
  d.appendChild(document.createElement("br"));d.append(b1,b2)}
 async function transcribeBig(file){ // OVH limit is per request; split big files by bytes is unsafe for m4a, so warn above 24MB
  if(file.size>24*1024*1024)throw new Error("الملف أكبر من 24 ميجا. قسّمه لأجزاء أقل (مثلاً ساعة لكل جزء) أو سجّله من داخل رامبو.");
