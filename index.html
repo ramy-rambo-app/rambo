@@ -170,7 +170,7 @@ function md(t){const parts=t.split(/```/);let out="";
    if((m=l.match(/^(#{1,4})\s+(.*)/))){endList();html+="<h4>"+inl(m[2])+"</h4>";continue}
    if((m=l.match(/^\s*[-*•]\s+(.*)/))){if(list!=="ul"){endList();html+="<ul>";list="ul"}html+="<li>"+inl(m[1])+"</li>";continue}
    if((m=l.match(/^\s*(\d+)[.)]\s+(.*)/))){if(list!=="ol"){endList();html+="<ol>";list="ol"}html+="<li>"+inl(m[2])+"</li>";continue}
-   endList();if(!l.trim())continue;html+="<p>"+inl(l)+"</p>"}
+   endList();if(!l.trim())continue;if((m=l.match(/^\[(\d+)\]\s+(https?:\/\/\S+)$/))){let h2="";try{h2=new URL(m[2]).hostname.replace(/^www\./,"")}catch(e){h2=m[2]}html+='<p class="src">['+m[1]+'] <a href="'+esc(m[2])+'" target="_blank" rel="noopener">'+esc(h2)+"</a></p>";continue}html+="<p>"+inl(l)+"</p>"}
   endList();endTbl();out+=html});return out}
 function bubble(role,text,img){const d=document.createElement("div");d.className="m "+role;if(role==="a")d.innerHTML=md(text);else d.textContent=text;if(img){const i=document.createElement("img");i.src=img;d.appendChild(i)}$("log").appendChild(d);$("log").scrollTop=1e9;return d}
 function setA(d,t){d.innerHTML=md(t);$("log").scrollTop=1e9}
@@ -390,7 +390,7 @@ async function genImage(prompt,c){const d=bubble("a","برسم الصورة... �
   d.textContent="";d.appendChild(mediaEl({type:"image",url:store}));
   const a=document.createElement("div");a.className="acts";const sv=document.createElement("button");sv.textContent="حفظ/مشاركة";sv.onclick=async()=>{try{const b=await (await fetch(store)).blob();const f=new File([b],"rambo.jpg",{type:b.type});if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f]});else window.open(store)}catch(e){}};a.appendChild(sv);
   const ed=document.createElement("button");ed.textContent="✏️ عدّل الوصف";ed.onclick=()=>{$("in").value="ارسم "+en;$("in").focus()};a.appendChild(ed);
-  const rg=document.createElement("button");rg.textContent="🔄 ارسم تاني";rg.onclick=()=>{if(busy)return;lastPicPrompt=prompt;send("ارسمها تاني")};a.appendChild(rg);d.appendChild(a);const cap=document.createElement("div");cap.className="src";cap.style.cssText="direction:ltr;font-size:11px;opacity:.6;margin-top:6px";cap.textContent=en;d.appendChild(cap);
+  const rg=document.createElement("button");rg.textContent="🔄 ارسم تاني";rg.onclick=()=>{if(busy)return;lastPicPrompt=prompt;send("ارسمها تاني")};a.appendChild(rg);d.appendChild(a);
   c.m.push({r:"assistant",c:"[صورة] "+prompt,media:{type:"image",url:store},prompt:en});save();
  }catch(e){if(ctl&&ctl.signal.aborted){d.textContent="اتوقف."}else{d.textContent="معرفتش أرسم الصورة دلوقتي (المصادر المجانية مشغولة أو الحد بتاعها خلص). ";const b=document.createElement("button");b.className="chip";b.textContent="🔄 جرّب تاني";b.onclick=()=>{if(busy)return;lastPicPrompt=prompt;send("ارسمها تاني")};d.appendChild(b)}}
  finally{busy=false;setBusy(false);hint("")}
