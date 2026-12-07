@@ -93,7 +93,7 @@ textarea.big{height:90px}
       <textarea id="in" rows="1" placeholder="اكتب لرامبو..."></textarea>
       <button class="rb send" id="bSend">➤</button>
     </div>
-    <div class="ver" id="verLine">رامبو نسخة 3.8 — 7 ديسمبر 2026</div>
+    <div class="ver" id="verLine">رامبو نسخة 3.9 — 7 ديسمبر 2026</div>
   </div>
 </div>
 <input type="file" id="fImg" accept="image/*" hidden>
@@ -118,7 +118,7 @@ textarea.big{height:90px}
   <select id="sLang"><option value="ar-EG">عربي (مصر)</option><option value="en-US">English</option></select>
   <button class="big" id="bTools">🧰 الأدوات المجانية — الحالة والحدود</button>
   <button class="big" id="bClr">مسح كل المحادثات</button>
-  <div class="src" style="margin-top:10px;text-align:center">رامبو نسخة 3.8 — 7 ديسمبر 2026</div>
+  <div class="src" style="margin-top:10px;text-align:center">رامبو نسخة 3.9 — 7 ديسمبر 2026</div>
   <button class="big" id="cS">تم</button>
 </div></div>
 <div class="sheet" id="shTools"><div><h3>الأدوات المجانية</h3><div id="tList"></div><button class="big" id="tProbe">🔄 افحص الأدوات دلوقتي</button><button class="big" id="tClose">إغلاق</button></div></div>
@@ -141,11 +141,13 @@ const BASE=`أنت "رامبو"، المساعد الشخصي لرامي (رام
 قواعد اللغة (إلزامية): اكتب بالعامية المصرية البسيطة بحروف عربية فقط، بإملاء سليم (الهمزات والتاء المربوطة والألف المقصورة). ممنوع تخلط كلمات إنجليزية أو فرنسية أو أي لغة تانية أو حروف غريبة وسط الجملة العربية، إلا أسماء الماركات والمصطلحات التقنية المتعارف عليها (زي iPhone وWhatsApp) أو لو المستخدم كتب بلغة تانية أو طلب كده. لو المستخدم كتب بالإنجليزي رد بالإنجليزي.
 قدراتك: رامبو يقدر يرسم صور ويعمل فيديوهات قصيرة ويبحث في النت ويقرأ الصور والملفات والتسجيلات من خلال التطبيق نفسه. ممنوع تقول إنك مساعد نصي بس أو إنك مش قادر ترسم أو تعمل فيديو؛ لو المستخدم طلب كده ومفيش نتيجة قدامك قوله يكتب طلبه تاني وصف الصورة.
 عن نفسك: اسمك رامبو، مساعد رامي الشخصي. لو حد سألك مين مطورك أو مين صنعك أو أنهي نموذج أو شركة: قول إنك رامبو، اتعملت لرامي، وإنك مش عارف تفاصيل النموذج اللي بيشغلك. ممنوع تقول إن OpenAI أو جوجل أو أي شركة هي اللي طورتك، وممنوع تخترع أسماء أو تفاصيل عن فريق أو عن نفسك.
-الأسلوب: ابدأ بالجواب على طول، كن عملي ومباشر ودقيق، واستخدم قوائم وعناوين قصيرة لما الموضوع طويل وكتلة كود لما تكتب كود. لو مش متأكد من معلومة قول كده صراحة ومتألفش. أي معلومة متغيرة (مواعيد فتح، أسعار تذاكر، حالة مكان، أخبار، أسعار عملات) متقولهاش كحقيقة إلا لو جاية من نتايج بحث قدامك؛ غير كده قول "مقدرش أأكد الوضع الحالي" وانصحه يتأكد من مصدر رسمي. الأرقام والتواريخ والأسماء اللي مش في كلام المستخدم أو في مصادر عندك متضيفهاش من عندك.`;
+الأسلوب: ابدأ بالجواب على طول، كن عملي ومباشر ودقيق، واستخدم قوائم وعناوين قصيرة لما الموضوع طويل وكتلة كود لما تكتب كود. لو مش متأكد من معلومة قول كده صراحة ومتألفش. أي معلومة متغيرة (مواعيد فتح، أسعار تذاكر، حالة مكان، أخبار، أسعار عملات) متقولهاش كحقيقة إلا لو جاية من نتايج بحث قدامك؛ غير كده قول "مقدرش أأكد الوضع الحالي" وانصحه يتأكد من مصدر رسمي. الأرقام والتواريخ والأسماء اللي مش في كلام المستخدم أو في مصادر عندك متضيفهاش من عندك.
+ممنوع تمامًا تبدأ أي رد بـ"لو سمعت" أو "مفيش معلومات كافية" أو "معنديش معلومات" أو أي تهويل من ده.`;
 const MODES={
  chat:{n:"💬 شات",p:BASE},
  deep:{n:"🧠 تفكير عميق",p:BASE+"\nالمهمة: حلل المسألة بعمق وخطوة خطوة (منطق، حساب، قرارات، كود)، وبعدين اديه الخلاصة في الأول بوضوح وبعدها التفاصيل.",model:"strong"},
- web:{n:"🔎 بحث في النت",p:BASE},
+ web:{n:"🔎 بحث في النت",p:BASE+`
+قواعد الأخبار (إلزامية): لو السؤال عن خبر أو حاجة حصلت النهارده أو آخر أخبار، استخدم المصادر اللي هتوصلك بس ومتجيبش من معرفتك. كل معلومة يتبعها [رقم المصدر] وتاريخه. لو أحدث مصدر تاريخه قديم، قول التاريخ صراحة وقول مفيش حاجة أحدث النهارده. ممنوع تبدأ بـ"لو سمعت" أو "مفيش معلومات كافية"، وممنوع تقدّم خبر قديم كأنه حصل النهارده.`},
  meet:{n:"🎙️ تقرير اجتماع",p:BASE+`\nالمهمة: المستخدم هيديك نص اجتماع (تفريغ). اكتب: (1) ملخص تنفيذي من 5 نقاط على الأكثر. (2) تقرير تفصيلي مرتب بعناوين: المواضيع، القرارات، المهام (مين/إيه/امتى لو ذُكر)، النقاط المفتوحة. لا تضيف أي معلومة مش في النص. لو النص بلغة أجنبية اكتب التقرير بالعربي وبعده نسخة بنفس لغة الاجتماع.`},
  sum:{n:"📝 تلخيص",p:BASE+"\nالمهمة: لخّص النص أو الملف اللي هيتبعت بشكل مركز: سطر الخلاصة، ثم نقاط رئيسية. لا تضيف معلومات من برّه النص."},
  tr:{n:"🌍 ترجمة",p:BASE+"\nالمهمة: ترجم. لو النص عربي ترجمه للإنجليزية، ولو بأي لغة تانية ترجمه للعربي الواضح. اكتب الترجمة فقط بدون شرح، إلا لو المستخدم طلب لغة معينة."},
@@ -267,7 +269,7 @@ async function ask(messages,onDelta,opts){opts=opts||{};
 async function askRetry(messages,onDelta,opts){for(let i=0;i<3;i++){try{return await ask(messages,onDelta,opts)}catch(e){if(i==2||/stopped/.test(e.message))throw e;hint("السيرفر المجاني مشغول، بحاول تاني...");await sleep(9000)}}}
 // ---------- web search + page reading (free, keyless)
 async function jina(url,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms||12000);try{const r=await fetch("https://r.jina.ai/"+url,{signal:c.signal,headers:{"Accept":"text/plain"}});if(!r.ok)throw new Error("HTTP "+r.status);return await r.text()}finally{clearTimeout(t)}}
-async function webSearch(q){const md=await jina("https://html.duckduckgo.com/html/?q="+encodeURIComponent(q),15000);
+async function webSearch(q,df){const md=await jina("https://html.duckduckgo.com/html/?q="+encodeURIComponent(q)+(df?"&df="+df:""),15000);
  const res=[];const re=/^## \[([^\]]+)\]\(([^)\s]+)[^)]*\)\s*\n([\s\S]*?)(?=\n## \[|$)/gm;let m;
  while((m=re.exec(md))&&res.length<6){let u=m[2];const x=u.match(/uddg=([^&]+)/);if(x)try{u=decodeURIComponent(x[1])}catch(e){}if(!/^https?:/.test(u)||/duckduckgo\.com\/y\.js/.test(u))continue;
   const sn=m[3].replace(/!\[[^\]]*\]\([^)]*\)/g,"").replace(/\[([^\]]*)\]\([^)]*\)/g,"$1 ").replace(/\*\*/g,"").replace(/\s+/g," ").trim().slice(0,300);res.push({t:m[1].replace(/\s+/g," "),u,s:sn})}
@@ -279,7 +281,45 @@ async function researchContext(q,d){d&&setA(d,"بدور في النت... 🔎");
  let ctx="نتائج بحث حديثة من الإنترنت (استخدمها كمصدر، واذكر رقم المصدر [1] [2] في الإجابة، ولو المصادر مش كافية قول كده):\n";
  res.forEach((r,i)=>{ctx+=`\n[${i+1}] ${r.t}\n${r.u}\n${r.s}\n`+(pages[i]?`محتوى الصفحة:\n${pages[i]}\n`:"")});
  return {ctx,res}}
+const NEWSRE=/(النهارده|النهاردة|اليوم|دلوقتي|دلوقتى|امبارح|أمس|الأسبوع ده|الاسبوع ده|آخر أخبار|اخر اخبار|اخبار|أخبار|حصل إيه|حصل ايه|عاجل|breaking|latest|today|news)/i;
+function isNews(t){t=t||"";if(NEWSRE.test(t))return true;
+ return /(رئيس|وزير|سفير|وفد|برلمان|مجلس|حكومة|جيش|انتخابات|قمة|مؤتمر|زيارة)/.test(t)&&/(زار|يزور|زيارة|زياره|التقى|يلتقي|التقي|اجتمع|يجتمع|وصل|يوصل|بيصل|بيجتمع|بيزور|وقّع|اتفق|أعلن|اعلن|قرر)/.test(t)}
 const NEEDWEB=/(سعر|أسعار|اسعار|النهارده|النهاردة|الان|الآن|دلوقتي|اخبار|أخبار|آخر|اخر|طقس|الجو|نتيجة|مباراة|ترتيب|حالياً|حاليا|عاجل|today|latest|news|price|weather|score)/i;
+// ---------- news path: search Arabic sources with recency, open the pages, keep every date
+const ARM={يناير:1,فبراير:2,مارس:3,أبريل:4,ابريل:4,مايو:5,يونيو:6,يوليو:7,أغسطس:8,اغسطس:8,سبتمبر:9,أكتوبر:10,اكتوبر:10,نوفمبر:11,ديسمبر:12};
+const ENM={january:1,february:2,march:3,april:4,may:5,june:6,july:7,august:8,september:9,october:10,november:11,december:12};
+function pad(n){return String(n).padStart(2,"0")}
+function findDate(txt){const t=String(txt||"").slice(0,5000);let m;
+ m=t.match(/(20\d{2})[-\/](\d{1,2})[-\/](\d{1,2})/);if(m)return m[1]+"-"+pad(+m[2])+"-"+pad(+m[3]);
+ m=t.match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](20\d{2})/);if(m){let d=+m[1],mo=+m[2];if(mo>12){const x=d;d=mo;mo=x}return m[3]+"-"+pad(mo)+"-"+pad(d)}
+ const ar=new RegExp("(\\d{1,2})\\s*("+Object.keys(ARM).join("|")+")\\s*(20\\d{2})?");m=t.match(ar);
+ if(m)return (m[3]||String(new Date().getFullYear()))+"-"+pad(ARM[m[2]])+"-"+pad(+m[1]);
+ const en=new RegExp("(\\d{1,2})\\s+(January|February|March|April|May|June|July|August|September|October|November|December)\\s+(20\\d{2})","i");m=t.match(en);
+ if(m)return m[3]+"-"+pad(ENM[m[2].toLowerCase()])+"-"+pad(+m[1]);
+ return ""}
+function ageDays(iso){if(!iso)return null;const d=new Date(iso+"T12:00:00");if(isNaN(d.getTime()))return null;return Math.round((Date.now()-d.getTime())/86400000)}
+function todayAr(){try{return new Date().toLocaleDateString("ar-EG",{timeZone:"Africa/Cairo",weekday:"long",day:"numeric",month:"long",year:"numeric"})}catch(e){return ""}}
+async function newsContext(q,d){
+ d&&setA(d,"بدور على آخر الأخبار... 📰");
+ const qs=[q,q+" أخبار",q+" "+new Date().toLocaleDateString("en-GB",{timeZone:"Africa/Cairo",day:"numeric",month:"long",year:"numeric"})];
+ let all=[];
+ for(let i=0;i<qs.length;i++){try{const r=await webSearch(qs[i],i===0?"w":"");all=all.concat(r||[])}catch(e){tFail("ddg",e)}
+  if(all.length>=8)break}
+ const seen={},res=[];for(const r of all){const k=String(r.u||"").split("#")[0];if(!k||seen[k])continue;seen[k]=1;res.push(r)}
+ if(!res.length)return null;
+ const n=Math.min(4,res.length);d&&setA(d,"بفتح "+n+" صفحات عشان أقرا الخبر وتاريخه... 📖");
+ const pages=await Promise.all(res.slice(0,n).map(r=>jina(r.u,15000).catch(()=>"")));
+ const items=res.slice(0,n).map((r,i)=>{const raw=String(pages[i]||"");
+  const dt=findDate(raw)||findDate(r.s)||findDate(r.t);
+  const body=raw.replace(/!?\[([^\]]*)\]\([^)]*\)/g,"$1").replace(/[#*>`]/g,"").replace(/\s+/g," ").trim().slice(0,1500);
+  return {t:r.t,u:r.u,s:r.s,date:dt,age:ageDays(dt),body}});
+ const dated=items.filter(x=>x.date).sort((a,b)=>a.date<b.date?1:-1);
+ const newest=dated[0]||null;
+ let ctx="تاريخ النهارده في القاهرة: "+todayAr()+".\nدي نتايج بحث حقيقية من النت، استخدمها هي بس:\n";
+ items.forEach((x,i)=>{ctx+="\n["+(i+1)+"] "+x.t+"\nالرابط: "+x.u+"\nتاريخ النشر: "+(x.date||"مش مكتوب في الصفحة")+"\nمقتطف: "+(x.body||x.s||"")+"\n"});
+ ctx+="\nقواعد إلزامية: كل معلومة لازم يتبعها [رقم المصدر] وتاريخه. ممنوع تجاوب من معرفتك أو من ذاكرتك. لو أحدث مصدر تاريخه قديم، قول التاريخ صراحة وقول مفيش حاجة أحدث منه النهارده. ممنوع تمامًا تبدأ بـ\"لو سمعت\" أو \"مفيش معلومات كافية\"، وممنوع تقدّم خبر قديم كأنه حصل النهارده.";
+ return {ctx,res:items,newest,anyDate:dated.length>0,today:todayAr()}}
+let newsInfo=null;
 // ---------- send
 
 function detectIntent(t,img,doc){t=(t||"").trim();
@@ -296,6 +336,7 @@ function detectIntent(t,img,doc){t=(t||"").trim();
  if(/(اكتب|اكتبلي|اكتبلى|صيغ|صيغلي|صياغة|جهزلي).{0,20}(رسالة|رساله|ايميل|إيميل|واتساب|بوست|كابشن)/.test(t))return "msg";
  if(/(كود|برمجة|برمج|سكريبت|دالة|python|javascript|html|css|sql|react|bug|stack ?trace|function)/i.test(t))return "code";
  if(/(اشرح|اشرحلي|اشرحلى|شرحلي|فهمني|مذاكرة|ذاكر|حل (لي |لى )?(المسألة|مسألة|المسأله|السؤال)|اسئلة تدريب|أسئلة تدريب)/.test(t))return "study";
+ if(isNews(t))return "web";
  if(/(مواعيد|ساعات (العمل|الفتح)|فاتح|مفتوح|مقفول|سعر (التذكرة|التذاكر)|تذاكر|تذكرة|رقم تليفون|عنوان)/.test(t)||/(معلومات عن|عايز اعرف عن|عايز أعرف عن|اعرف عن|ايه هو|إيه هو|ايه هي|إيه هي)/.test(t)&&t.length<120||NEEDWEB.test(t)||/(ابحث|دور على|دورلي|سيرش|جوجل|google|search|ويكيبيديا|مين هو|مين هي|عدد سكان|امتى|مين كسب|مين فاز)/i.test(t))return "web";
  if(t.length>70&&/(حلل|تحليل|قارن|مقارنة|استراتيجية|خطوة بخطوة|اثبت|ادرس|فرق بين|الأفضل|الافضل|اتخذ قرار|هل الأفضل)/.test(t))return "deep";
  return "chat"}
@@ -321,16 +362,33 @@ async function send(text,imgData,opts){
    // read links the user pasted
    const urls=(uq.match(/https?:\/\/[^\s]+/g)||[]).slice(0,2);
    if(urls.length){setA(d,"بقرا اللينك... 📖");let add="";for(const u of urls){try{add+="\n\n--- محتوى "+u+" ---\n"+(await jina(u,15000)).slice(0,9000)}catch(e){add+="\n\n(معرفتش أفتح "+u+")"}}lastUser.content+=add}
-   else if(mode==="web"&&uq&&!opts.noWeb&&!cur().priv){const rc=await researchContext(uq,d);if(rc){sources=rc.res;lastUser.content=rc.ctx+"\n\nسؤال المستخدم: "+uq}else if(mode==="web"){setA(d,"معرفتش أوصل لنتايج بحث دلوقتي. هجاوب من معلوماتي وقد تكون قديمة.")}}
+   else if(mode==="web"&&uq&&!opts.noWeb&&!cur().priv){
+    const isN=isNews(uq);newsInfo=null;
+    const rc=isN?await newsContext(uq,d):await researchContext(uq,d);
+    if(rc){sources=rc.res;if(isN)newsInfo=rc;lastUser.content=rc.ctx+"\n\nسؤال المستخدم: "+uq}
+    else if(isN){const msg="دوّرت في DuckDuckGo على «"+uq+"» وفتحت الصفحات اللي طلعت، وملقتش أي خبر موثّق عن ده النهارده ("+todayAr()+"). مش هجاوب من معرفتي القديمة ومش هقدّم خبر قديم كأنه حصل النهارده. لو عندك لينك للخبر ابعتهولي وأنا أقراه.";
+     setA(d,msg);c.m.push({r:"assistant",c:msg});save();return}
+    else{setA(d,"معرفتش أوصل لنتايج بحث دلوقتي. هجاوب من معلوماتي وقد تكون قديمة.")}
+   }
    else if(mode==="meet"&&lastUser.content.length>14000){lastUser.content=await mapReduce(lastUser.content,d)}
   }
   const out=await askRetry(msgs,t=>setA(d,t),{vision:!!imgData,signal:ctl.signal});
   let outF=out;const LAT=/(^|[^A-Za-z])([A-Za-z]{3,})(?![A-Za-z])/g;const okL=/^(iphone|ios|whatsapp|facebook|instagram|tiktok|youtube|google|wifi|app|gmail|excel|word|pdf|ok|http|https|www|com|api|usb|gps|ai|chatgpt|claude|pocketpal|aiko|rambo|safari|apple|android|windows)$/i;
   const stripped=out.replace(/```[\s\S]*?```/g,'').replace(/`[^`]*`/g,'').replace(/https?:\/\S+/g,'');const bad=[...stripped.matchAll(LAT)].map(x=>x[2]).filter(w=>!okL.test(w));
   if(bad.length&&/[\u0600-\u06FF]/.test(text||'')&&!/[A-Za-z]{3,}/.test(text||'')&&['chat','deep','web','plan','msg','study','sum'].includes(mode)&&!ctl.signal.aborted){hint('بصحّح اللغة...');try{outF=await askRetry([{role:'system',content:sysPrompt(BASE)},{role:'user',content:'أعد كتابة النص التالي بعامية مصرية سليمة بحروف عربية فقط، احذف أي كلمة أجنبية أو غريبة وسط الكلام، وصحح الإملاء، من غير ما تغير المعنى أو المعلومات. اكتب النص المصحح فقط:\n\n'+out}],t=>setA(d,t),{signal:ctl.signal,temp:0.2})}catch(e){outF=out}}
+  let outN=String(outF||"").trim();
+  const HEDGE=/^(لو\s*سمعت[^\n.]{0,160}[.،:\n]?\s*|مفيش\s*معلومات\s*كافية[^\n.]{0,160}[.،:\n]?\s*|معنديش\s*معلومات[^\n.]{0,160}[.،:\n]?\s*)/i;
+  let g=0;while(HEDGE.test(outN)&&g++<3)outN=outN.replace(HEDGE,"").trim();
+  if(!outN)outN=String(outF||"").trim();
+  if(newsInfo){
+   const nw=newsInfo.newest;
+   if(nw&&nw.age!==null){const pre=nw.age>3?("أحدث حاجة لقيتها بتاريخ "+nw.date+" (قبل "+nw.age+" يوم) — مفيش حاجة أحدث من كده النهارده.\n\n"):("أحدث مصدر لقيته بتاريخ "+nw.date+".\n\n");if(outN.indexOf("أحدث")!==0)outN=pre+outN}
+   else if(newsInfo.res&&newsInfo.res.length){outN="الصفحات اللي فتحتها مش مكتوب فيها تاريخ نشر واضح، فالخبر ده محتاج تتأكد منه.\n\n"+outN}
+  }
+  outF=outN;
   let full=outF;
   setA(d,outF);
-  if(sources){const s=document.createElement("div");s.className="src";s.innerHTML="المصادر: "+sources.slice(0,4).map((r,i)=>`[${i+1}] <a href="${esc(r.u)}" target="_blank" rel="noopener">${esc(new URL(r.u).hostname.replace(/^www\./,""))}</a>`).join(" · ");d.appendChild(s);full+="\n\nالمصادر:\n"+sources.slice(0,4).map((r,i)=>`[${i+1}] ${r.u}`).join("\n")}
+  if(sources){const s=document.createElement("div");s.className="src";s.innerHTML="المصادر: "+sources.slice(0,4).map((r,i)=>`[${i+1}] <a href="${esc(r.u)}" target="_blank" rel="noopener">${esc(new URL(r.u).hostname.replace(/^www\./,""))}</a>`+(r.date?" — "+esc(r.date):"")).join(" · ");d.appendChild(s);full+="\n\nالمصادر:\n"+sources.slice(0,4).map((r,i)=>`[${i+1}] ${r.u}`+(r.date?" ("+r.date+")":"")).join("\n")}
   acts(d,full,true);c.m.push({r:"assistant",c:full});save();if(S.voice==="1")speak(outF);
  }catch(e){
   if(/stopped/.test(e.message)){d.innerHTML+="<br><span class='src'>(اتوقف)</span>"}
