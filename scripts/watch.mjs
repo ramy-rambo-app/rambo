@@ -11,9 +11,18 @@ const TOPICS = [
       '"بيت الوطن" التجمع الثالث',
       '"بيت الوطن" "حرف G"',
       '"بيت الوطن" الحي الثالث التجمع',
-      'بيت وطن التجمع الخامس تسليم',
+      '"بيت الوطن" القاهرة الجديدة مرافق',
+      '"بيت الوطن" التجمع الخامس تخصيص',
+      '"بيت الوطن" مرافق التجمع وزيرة الإسكان',
     ],
-    must: [/بيت\s*الوطن|بيت\s*وطن/, /التجمع|الحي الثالث|حرف\s*G|تخصيص|تسليم|مرافق|اعتماد/i],
+    // المكان إلزامي: مشروع "بيت الوطن" موجود في مدن تانية بنفس الاسم، وأي خبر مش في
+    // القاهرة الجديدة/التجمع بيتشال حتى لو فيه اسم المشروع.
+    place: /القاهره?\s*الجديده?|التجمع|الحي\s*الثالث|حرف\s*G|\bG\b/i,
+    must: [
+      /بيت\s*الوطن|بيت\s*وطن/,
+      /القاهره?\s*الجديده?|التجمع|الحي\s*الثالث|حرف\s*G|\bG\b/i,
+    ],
+    deny: [/حدائق\s*العاصمه?/, /العاشر\s*من\s*رمضان/, /مدينه?\s*بدر/],
   },
 ];
 
@@ -76,6 +85,7 @@ async function resolve(it) {
   const title = tidyTitle(it.t);
   let url = it.u;
   let src = (it.src || '').trim();
+  let body = '';
   if (/^https?:\/\//i.test(src)) src = hostOf(src);
   try {
     const r = await fetch(url, {
@@ -87,12 +97,13 @@ async function resolve(it) {
     const finalUrl = r.url || url;
     const h = hostOf(finalUrl);
     if (h && !/news\.google\.com$/.test(h)) { url = finalUrl; if (!src) src = h; }
-    const body = await r.text();
+    let body = await r.text();
     if (body.length < 500) { console.error('drop (empty page): ' + title.slice(0, 60)); return null; }
   } catch (e) {
     console.error('drop (' + e.message + '): ' + title.slice(0, 60));
     return null;
   }
+  body = String(body).replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 6000);
   if (!src) src = hostOf(url);
   let t2 = title;
   if (src) {
@@ -100,7 +111,7 @@ async function resolve(it) {
     const tail = new RegExp('\\s*[-–—|]\\s*' + esc + '\\s*$', 'i');
     t2 = t2.replace(tail, '').trim();
   }
-  return { t: t2 || title, u: url, src };
+  return { t: t2 || title, u: url, src, body: body };
 }
 
 
@@ -137,12 +148,14 @@ async function runTopic(topic) {
     }
     for (const it of items) {
       const text = it.t + ' ' + it.src;
-      if (!topic.must.every((re) => re.test(text))) continue;
+      if (!topic.must[0].test(text)) continue;
+      if ((topic.deny || []).some((re) => re.test(it.t))) continue;
       if (it.ts && now - it.ts > freshDays * DAY) continue;
       const k = key(it.t);
       if (!k || seen.has(k) || found.has(k)) continue;
       const clean = await resolve(it);
       if (!clean) continue;            // source did not answer: never shown to the user
+      if (!topic.place.test(clean.t + ' ' + clean.body)) { console.error('drop (مكان مش مطابق): ' + clean.t.slice(0, 60)); continue; }
       found.set(k, {
         k,
         t: clean.t.slice(0, 220),
@@ -168,4 +181,9 @@ async function runTopic(topic) {
   console.log(topic.id + ': ' + fresh.length + ' new, ' + items.length + ' total');
 }
 
-for (const t of TOPICS) await runTopic(t);
+for (const t of TOPICS) {
+  try { await runTopic(t); }
+  catch (e) { console.error('topic failed: ' + t.id + ' — ' + (e && e.message)); }
+}
+process.on('unhandledRejection', (e) => console.error('unhandled: ' + (e && e.message)));
+process.exitCode = 0;

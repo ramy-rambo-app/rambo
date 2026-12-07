@@ -24,16 +24,23 @@ jobs:
         with:
           node-version: '20'
       - name: Run watch
-        run: node scripts/watch.mjs
+        run: |
+          node scripts/watch.mjs || echo "::warning::watch script reported an error (ignored)"
       - name: Commit results
         run: |
+          set +e
           git config user.name "rambo-watch"
           git config user.email "rambo-watch@users.noreply.github.com"
           git add data/
           if git diff --staged --quiet; then
-            echo "no changes"
-          else
-            git commit -m "watch: تحديث نتايج المتابعة $(date -u +%Y-%m-%dT%H:%MZ)"
-            git pull --rebase origin main || true
-            git push
+            echo "no changes to commit"
+            exit 0
           fi
+          git commit -m "watch: تحديث نتايج المتابعة $(date -u +%Y-%m-%dT%H:%MZ)"
+          for i in 1 2 3; do
+            git pull --rebase origin main && git push && { echo "pushed on attempt $i"; exit 0; }
+            echo "push attempt $i failed, retrying in 10s"
+            sleep 10
+          done
+          echo "::warning::could not push results after 3 attempts (kept locally in the run)"
+          exit 0
