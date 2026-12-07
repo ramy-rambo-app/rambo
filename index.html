@@ -93,7 +93,7 @@ textarea.big{height:90px}
       <textarea id="in" rows="1" placeholder="اكتب لرامبو..."></textarea>
       <button class="rb send" id="bSend">➤</button>
     </div>
-    <div class="ver" id="verLine">رامبو نسخة 3.11 — 7 ديسمبر 2026</div>
+    <div class="ver" id="verLine">رامبو نسخة 3.14 — 7 ديسمبر 2026</div>
   </div>
 </div>
 <input type="file" id="fImg" accept="image/*" hidden>
@@ -118,7 +118,7 @@ textarea.big{height:90px}
   <select id="sLang"><option value="ar-EG">عربي (مصر)</option><option value="en-US">English</option></select>
   <button class="big" id="bTools">🧰 الأدوات المجانية — الحالة والحدود</button>
   <button class="big" id="bClr">مسح كل المحادثات</button>
-  <div class="src" style="margin-top:10px;text-align:center">رامبو نسخة 3.11 — 7 ديسمبر 2026</div>
+  <div class="src" style="margin-top:10px;text-align:center">رامبو نسخة 3.14 — 7 ديسمبر 2026</div>
   <button class="big" id="cS">تم</button>
 </div></div>
 <div class="sheet" id="shTools"><div><h3>الأدوات المجانية</h3><div id="tList"></div><button class="big" id="tProbe">🔄 افحص الأدوات دلوقتي</button><button class="big" id="tClose">إغلاق</button></div></div>
@@ -460,6 +460,7 @@ let newsInfo=null;
 function detectIntent(t,img,doc){t=(t||"").trim();
  if(/^(اعرضها|ورينيها|وريني الصورة|اعرض الصورة|ارسمها|ارسمه|اعملها)\s*(تاني|تانى|مرة تانية|ثاني)?$/.test(t)){const c=cur();for(let i=c.m.length-1;i>=0;i--){const m=c.m[i];if(m.media&&m.prompt){lastPicPrompt=m.prompt;return "pic"}}}
  if(img)return /(حرك|تحريك|animate|فيديو)/i.test(t)?"vid":"chat";
+ if(/^\s*(فيديو|فيديوهات|مقطع|ريل|كليب)\b/.test(t)||(/فيديو|فيديوهات|مقطع|ريل|كليب|animate|animation|video/i.test(t)&&/(اعمل|اعملي|اعملى|اعملّي|تعمل|تعملي|عايز|عاوز|محتاج|هات|انتج|أنتج|اصنع|اطلع|حرك|حرّك|حول|حوّل|للصورة|للصوره|للصور)/i.test(t)))return "vid";
  if(/(^|\s)(ارسم|ارسمي|ارسملي|ارسملى|صمم|صممي|صمملي)(\s|$)/.test(t)||/(اعمل|اعملي|اعملى|ولد|ولّد|عايز|عاوز|محتاج|هات|انتج|أنتج|اصنع|اطلع).{0,25}(صورة|صوره|صور|لوجو|شعار|بوستر|رسمة|رسمه|انفوجراف)/.test(t)||/generate (an? )?(image|picture|logo|photo)|(^|\s)draw /i.test(t))return "pic";
  if(/(اعمل|اعملي|اعملى|اعملّي|عايز|عاوز|محتاج|هات).{0,14}(كرتون|كرتوني|انيميشن|أنيميشن|رسوم متحركة).{0,50}(بيتمشي|بيمشي|بيجري|بيلعب|بياكل|بيرقص|بيتحرك|بيسوق|بيضحك|بيتكلم|بيطير|بيسبح)/.test(t))return "vid";
  if(/(اعمل|اعملي|اعملى|ولد|ولّد|عايز|عاوز|محتاج|هات|انتج|أنتج|اصنع|حرك).{0,25}(فيديو|فيديوهات|ريل|مقطع|كليب)|generate (a )?video|make (a )?video/i.test(t))return "vid";
