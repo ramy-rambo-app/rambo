@@ -305,7 +305,8 @@ async function newsContext(q,d){
  let all=[];
  for(let i=0;i<qs.length;i++){try{const r=await webSearch(qs[i],i===0?"w":"");all=all.concat(r||[])}catch(e){tFail("ddg",e)}
   if(all.length>=8)break}
- const seen={},res=[];for(const r of all){const k=String(r.u||"").split("#")[0];if(!k||seen[k])continue;seen[k]=1;res.push(r)}
+ const seen={},res=[],social=/facebook\.com|instagram\.com|twitter\.com|x\.com|tiktok\.com|youtube\.com|threads\.net/i;
+ for(const r of all){const k=String(r.u||"").split("#")[0];if(!k||seen[k]||social.test(k))continue;seen[k]=1;res.push(r)}
  if(!res.length)return null;
  const n=Math.min(4,res.length);d&&setA(d,"بفتح "+n+" صفحات عشان أقرا الخبر وتاريخه... 📖");
  const pages=await Promise.all(res.slice(0,n).map(r=>jina(r.u,15000).catch(()=>"")));
@@ -317,7 +318,7 @@ async function newsContext(q,d){
  const newest=dated[0]||null;
  let ctx="تاريخ النهارده في القاهرة: "+todayAr()+".\nدي نتايج بحث حقيقية من النت، استخدمها هي بس:\n";
  items.forEach((x,i)=>{ctx+="\n["+(i+1)+"] "+x.t+"\nالرابط: "+x.u+"\nتاريخ النشر: "+(x.date||"مش مكتوب في الصفحة")+"\nمقتطف: "+(x.body||x.s||"")+"\n"});
- ctx+="\nقواعد إلزامية: كل معلومة لازم يتبعها [رقم المصدر] وتاريخه. ممنوع تجاوب من معرفتك أو من ذاكرتك. لو أحدث مصدر تاريخه قديم، قول التاريخ صراحة وقول مفيش حاجة أحدث منه النهارده. ممنوع تمامًا تبدأ بـ\"لو سمعت\" أو \"مفيش معلومات كافية\"، وممنوع تقدّم خبر قديم كأنه حصل النهارده.";
+ ctx+="\nقواعد إلزامية: ابدأ بالجواب المباشر على السؤال في سطر واحد. لو المصادر مش فيها خبر عن اللي هو سأل عنه، اكتب: \"ملقتش في المصادر اللي فتحتها ("+items.length+" مصادر) أي خبر عن كذا\" — ومتقولش \"مفيش خبر\" كأنك متأكد من الدنيا كلها. كل معلومة لازم يتبعها [رقم المصدر] وتاريخه. ممنوع تجاوب من معرفتك أو من ذاكرتك. لو أحدث مصدر تاريخه قديم، قول التاريخ صراحة وقول مفيش حاجة أحدث منه النهارده. ممنوع تمامًا تبدأ بـ\"لو سمعت\" أو \"مفيش معلومات كافية\"، وممنوع تقدّم خبر قديم كأنه حصل النهارده.";
  return {ctx,res:items,newest,anyDate:dated.length>0,today:todayAr()}}
 let newsInfo=null;
 // ---------- send
@@ -372,6 +373,7 @@ async function send(text,imgData,opts){
    }
    else if(mode==="meet"&&lastUser.content.length>14000){lastUser.content=await mapReduce(lastUser.content,d)}
   }
+  if(newsInfo)msgs=[{role:"system",content:sysPrompt(MODES.web.p)},{role:"user",content:lastUser.content}];
   const out=await askRetry(msgs,t=>setA(d,t),{vision:!!imgData,signal:ctl.signal});
   let outF=out;const LAT=/(^|[^A-Za-z])([A-Za-z]{3,})(?![A-Za-z])/g;const okL=/^(iphone|ios|whatsapp|facebook|instagram|tiktok|youtube|google|wifi|app|gmail|excel|word|pdf|ok|http|https|www|com|api|usb|gps|ai|chatgpt|claude|pocketpal|aiko|rambo|safari|apple|android|windows)$/i;
   const stripped=out.replace(/```[\s\S]*?```/g,'').replace(/`[^`]*`/g,'').replace(/https?:\/\S+/g,'');const bad=[...stripped.matchAll(LAT)].map(x=>x[2]).filter(w=>!okL.test(w));
