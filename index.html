@@ -299,7 +299,7 @@ function findDate(txt){const t=String(txt||"").slice(0,5000);let m;
  return ""}
 function ageDays(iso){if(!iso)return null;const d=new Date(iso+"T12:00:00");if(isNaN(d.getTime()))return null;return Math.round((Date.now()-d.getTime())/86400000)}
 function todayAr(){try{return new Date().toLocaleDateString("ar-EG",{timeZone:"Africa/Cairo",weekday:"long",day:"numeric",month:"long",year:"numeric"})}catch(e){return ""}}
-async function newsContext(q,d){
+async function newsContextOld(q,d){
  d&&setA(d,"بدور على آخر الأخبار... 📰");
  const qs=[q,q+" أخبار",q+" "+new Date().toLocaleDateString("en-GB",{timeZone:"Africa/Cairo",day:"numeric",month:"long",year:"numeric"})];
  let all=[];
@@ -320,6 +320,80 @@ async function newsContext(q,d){
  items.forEach((x,i)=>{ctx+="\n["+(i+1)+"] "+x.t+"\nالرابط: "+x.u+"\nتاريخ النشر: "+(x.date||"مش مكتوب في الصفحة")+"\nمقتطف: "+(x.body||x.s||"")+"\n"});
  ctx+="\nقواعد إلزامية: أي معلومة مصدرها مش مكتوب فيه تاريخ نشر، متقولها كحقيقة — قول إن المصدر مش موضح تاريخه. ابدأ بالجواب المباشر على السؤال في سطر واحد. لو المصادر مش فيها خبر عن اللي هو سأل عنه، اكتب: \"ملقتش في المصادر اللي فتحتها ("+items.length+" مصادر) أي خبر عن كذا\" — ومتقولش \"مفيش خبر\" كأنك متأكد من الدنيا كلها. كل معلومة لازم يتبعها [رقم المصدر] وتاريخه. ممنوع تجاوب من معرفتك أو من ذاكرتك. لو أحدث مصدر تاريخه قديم، قول التاريخ صراحة وقول مفيش حاجة أحدث منه النهارده. ممنوع تمامًا تبدأ بـ\"لو سمعت\" أو \"مفيش معلومات كافية\"، وممنوع تقدّم خبر قديم كأنه حصل النهارده.";
  return {ctx,res:items,newest,anyDate:dated.length>0,today:todayAr()}}
+
+// ---------- news v2: read the outlets directly, no search engine in the middle
+const NEWS_SRC=[
+ {n:"اليوم السابع",u:"https://www.youm7.com/"},
+ {n:"فيتو",u:"https://www.vetogate.com/"},
+ {n:"صدى البلد",u:"https://www.elbalad.news/"},
+ {n:"القاهرة 24",u:"https://www.cairo24.com/"},
+ {n:"المصري اليوم",u:"https://www.almasryalyoum.com/"},
+ {n:"مصراوي",u:"https://www.masrawy.com/"},
+ {n:"الدولة اليوم",u:"https://www.aldawlanews.com/"},
+ {n:"برلماني",u:"https://www.parlmany.com/"},
+ {n:"الوسط الليبي",u:"https://alwasat.ly/"},
+ {n:"وكالة لانا",u:"https://lana.gov.ly/"},
+ {n:"ليبيا 24",u:"https://libya24.tv/"},
+ {n:"مرصد ليبيا",u:"https://marsad.co/"}
+];
+const STOPW={في:1,من:1,على:1,عن:1,الى:1,إلى:1,هو:1,هي:1,ايه:1,إيه:1,اخبار:1,أخبار:1,اخبارها:1,آخر:1,اخر:1,النهارده:1,النهاردة:1,اليوم:1,دلوقتي:1,دلوقتى:1,حصل:1,كان:1,مع:1,بين:1,بعد:1,قبل:1,بس:1,مش:1,عايز:1,اعرف:1,قولي:1,كده:1,ده:1,دي:1,ولا:1,او:1,أو:1,فيه:1,فيها:1};
+function normAr(t){return String(t||"").replace(/[\u064B-\u0652\u0640]/g,"").replace(/[أإآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/\s+/g," ").trim()}
+function qTokens(q){const seen={},out=[];normAr(q).split(/[^\u0621-\u064A0-9A-Za-z]+/).forEach(w=>{if(w.length<3||STOPW[w]||seen[w])return;seen[w]=1;out.push(w)});return out}
+function mdItems(md,src){const out=[];let m;
+ const re1=/\[!\[Image \d+: ([^\]]{8,200})\]\(([^)\s]+)\)\]\((https?:\/\/[^)\s]+)\)/g;
+ while((m=re1.exec(md))){const t=m[1].replace(/\s+/g," ").trim();if(t.length>8)out.push({t,u:m[3],src})}
+ const re2=/\[([^\[\]]{10,200})\]\((https?:\/\/[^)\s]+)\)/g;
+ while((m=re2.exec(md))){const t=m[1].replace(/\s+/g," ").trim();const u=m[2];
+  if(/\.(jpg|jpeg|png|gif|webp|svg|mp4|avif)(\?|$)/i.test(u))continue;
+  if(t.length<10||/^https?:/.test(t))continue;
+  out.push({t,u,src})}
+ return out}
+async function scanOutlets(q,d){
+ const toks=qTokens(q);const norm=toks.map(normAr);
+ const done=await Promise.all(NEWS_SRC.map(s=>jina(s.u,22000).then(md=>({s,md})).catch(e=>({s,md:""}))));
+ let scanned=0;const ok=[],bad=[],items=[];
+ done.forEach(r=>{if(!r.md||r.md.length<2000){bad.push(r.s.n);return}ok.push(r.s.n);
+  const list=mdItems(r.md,r.s.n);scanned+=list.length;
+  list.forEach(it=>{const t=normAr(it.t);let sc=0;for(const w of norm){if(t.indexOf(w)>=0)sc++}
+   if(sc>0)items.push({t:it.t,u:it.u,src:it.s,n:sc,date:findDate(it.u)||findDate(it.t)||""})})});
+ items.sort((a,b)=>b.n-a.n||(a.date<b.date?1:-1));
+ const seen={},top=[];for(const it of items){if(seen[it.u])continue;seen[it.u]=1;top.push(it);if(top.length>=6)break}
+ const note="فحصت "+scanned+" عنوان في "+ok.length+" مصدر ("+ok.join("، ")+")"+(bad.length?"؛ مش راضي يفتح: "+bad.join("، "):"")+".";
+ return {toks,ok,bad,scanned,top,note}}
+let scanNote="";
+async function newsContext(q,d){
+ const scan=await scanOutlets(q,d);scanNote=scan.note;
+ let picked=scan.top.filter(x=>x.n>=2).slice(0,4);
+ if(!picked.length)picked=scan.top.slice(0,3);
+ let items=[];
+ if(picked.length){
+  d&&setA(d,"لقيت "+picked.length+" عنوان قريب من سؤالك، بفتح المقالات... 📖");
+  const pages=await Promise.all(picked.map(x=>jina(x.u,15000).catch(()=>"")));
+  items=picked.map((x,i)=>{const raw=String(pages[i]||"");
+   const dt=findDate(raw)||x.date||"";
+   const body=raw.replace(/!?\[([^\]]*)\]\([^)]*\)/g,"$1").replace(/[#*>`]/g,"").replace(/\s+/g," ").trim().slice(0,1500);
+   return {t:x.t,u:x.u,s:x.src,date:dt,age:ageDays(dt),body}});
+  items=items.filter(x=>(x.body&&x.body.length>120)||x.date);
+ }
+ if(!items.length){
+  d&&setA(d,"مفيش تطابق في صفحات الأخبار، بجرب بحث عام... 🔎");
+  try{const res=await webSearch(q,"w");
+   if(res&&res.length){const n=Math.min(3,res.length);
+    const pages=await Promise.all(res.slice(0,n).map(r=>jina(r.u,15000).catch(()=>"")));
+    items=res.slice(0,n).map((r,i)=>{const raw=String(pages[i]||"");const dt=findDate(raw)||findDate(r.s)||findDate(r.u)||"";
+     const body=raw.replace(/!?\[([^\]]*)\]\([^)]*\)/g,"$1").replace(/[#*>`]/g,"").replace(/\s+/g," ").trim().slice(0,1500);
+     return {t:r.t,u:r.u,s:"",date:dt,age:ageDays(dt),body}});
+    items=items.filter(x=>(x.body&&x.body.length>120)||x.date)}
+  }catch(e){tFail("ddg",e)}
+ }
+ if(!items.length)return null;
+ const dated=items.filter(x=>x.date).sort((a,b)=>a.date<b.date?1:-1);
+ const newest=dated[0]||null;
+ let ctx="تاريخ النهارده في القاهرة: "+todayAr()+".\n"+scan.note+"\nدي مقتطفات من صفحات أخبار حقيقية فتحتها، استخدمها هي بس:\n";
+ items.forEach((x,i)=>{let host=x.s;if(!host){try{host=new URL(x.u).hostname.replace(/^www\./,"")}catch(e){host=""}}
+  ctx+="\n["+(i+1)+"] "+x.t+"\nالمصدر: "+host+"\nالرابط: "+x.u+"\nتاريخ النشر: "+(x.date||"مش مكتوب في الصفحة")+"\nمقتطف: "+(x.body||"")+"\n"});
+ ctx+="\nقواعد إلزامية: ابدأ بالجواب المباشر في سطر واحد. اذكر اسم المصدر وتاريخ النشر مع كل معلومة مع [رقم المصدر]. لو أحدث مصدر تاريخه مش النهارده، قول التاريخ صراحة وقول مفيش حاجة أحدث منه النهارده. ممنوع تبدأ بـ\"لو سمعت\" أو \"مفيش معلومات كافية\"، وممنوع تجيب خبر قديم كأنه النهارده.";
+ return {ctx,res:items,newest,anyDate:dated.length>0,today:todayAr(),scan,scanNote:scan.note}}
 let newsInfo=null;
 // ---------- send
 
@@ -367,7 +441,7 @@ async function send(text,imgData,opts){
     const isN=isNews(uq);newsInfo=null;
     const rc=isN?await newsContext(uq,d):await researchContext(uq,d);
     if(rc){sources=rc.res;if(isN)newsInfo=rc;lastUser.content=rc.ctx+"\n\nسؤال المستخدم: "+uq}
-    else if(isN){const msg="دوّرت في DuckDuckGo على «"+uq+"» وفتحت الصفحات اللي طلعت، وملقتش أي خبر موثّق عن ده النهارده ("+todayAr()+"). مش هجاوب من معرفتي القديمة ومش هقدّم خبر قديم كأنه حصل النهارده. لو عندك لينك للخبر ابعتهولي وأنا أقراه.";
+    else if(isN){const msg=(scanNote?scanNote+"\n\n":"")+"وملقتش فيهم أي خبر عن «"+uq+"» النهارده ("+todayAr()+")، وجربت بحث عام كمان ومفيش. مش هجاوب من معرفتي القديمة ومش هقدّم خبر قديم كأنه حصل النهارده. لو عندك لينك للخبر ابعتهولي وأنا أقراه.";
      setA(d,msg);c.m.push({r:"assistant",c:msg});save();return}
     else{setA(d,"معرفتش أوصل لنتايج بحث دلوقتي. هجاوب من معلوماتي وقد تكون قديمة.")}
    }
@@ -391,6 +465,7 @@ async function send(text,imgData,opts){
   let full=outF;
   setA(d,outF);
   if(sources){const s=document.createElement("div");s.className="src";s.innerHTML="المصادر: "+sources.slice(0,4).map((r,i)=>`[${i+1}] <a href="${esc(r.u)}" target="_blank" rel="noopener">${esc(new URL(r.u).hostname.replace(/^www\./,""))}</a>`+(r.date?" — "+esc(r.date):"")).join(" · ");d.appendChild(s);full+="\n\nالمصادر:\n"+sources.slice(0,4).map((r,i)=>`[${i+1}] `+String(r.u||"").replace(/^https?:\/\/(www\.)?/,"").split("/")[0]+(r.date?" — "+r.date:"")).join("\n")}
+  if(newsInfo&&newsInfo.scanNote){const sc=document.createElement("div");sc.className="src";sc.textContent=newsInfo.scanNote;d.appendChild(sc)}
   acts(d,full,true);c.m.push({r:"assistant",c:full});save();if(S.voice==="1")speak(outF);
  }catch(e){
   if(/stopped/.test(e.message)){d.innerHTML+="<br><span class='src'>(اتوقف)</span>"}
