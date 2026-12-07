@@ -1070,8 +1070,14 @@ async function loadWatch(){try{
  const sp=document.createElement("span");sp.textContent="📌 متابعة بيت الوطن — جديد: "+(j.newCount||0)+" · آخر تحديث: "+upd;
  const b=document.createElement("button");b.textContent="اعرض";
  b.onclick=()=>{let txt="📌 متابعة بيت الوطن — آخر تحديث: "+upd+"\n\n";
-  items.forEach((x,i)=>{txt+=(i+1)+". "+x.t+"\n   المصدر: "+(x.src||"")+(x.date?" · "+x.date:"")+"\n   "+x.u+"\n"});
-  const c=cur();c.m.push({r:"assistant",c:txt});render();bar.remove()};
+  items.forEach((x,i)=>{txt+=(i+1)+". "+x.t+"\n   المصدر: "+(x.src||"")+(x.date?" · "+x.date:"")+"\n"});
+  const c=cur();c.m.push({r:"assistant",c:txt});render();bar.remove();
+  // لينكات المصادر بتتضاف كأزرار حقيقية، مش URL مشفّر وسط الكلام
+  const lastB=$("log").lastElementChild;
+  if(lastB){items.forEach((x)=>{let host=x.src||"";try{host=new URL(x.u).hostname.replace(/^www\./,"")}catch(e){}
+   if(!host)return;const a=document.createElement("a");a.href=x.u;a.target="_blank";a.rel="noopener";
+   a.textContent="🔗 افتح الخبر — "+host;a.style.cssText="display:inline-block;margin:4px 6px 0 0;color:#f4a11a;font-size:13px;text-decoration:none";
+   lastB.appendChild(document.createElement("br"));lastB.appendChild(a)})}};
  bar.appendChild(sp);bar.appendChild(b);
  const log=$("log");if(log&&log.parentNode)log.parentNode.insertBefore(bar,log);
 }catch(e){}}
