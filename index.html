@@ -456,9 +456,9 @@ async function fromSections(topicNorm,d){
    if(SECPATH.test(new URL(it.u).pathname))continue;
    const t=tidyT(slugT(it.u)||cleanT(it.t));
    if(t.length<25||NAVT.test(t)||SECTITLE.test(t))continue;
-   const nn=hitsIn(t,topicNorm);
-   if(!nn)continue;
-   found.push({t:t,u:it.u,src:h,host:h,n:nn,order:50,pos:n++,date:findDate(it.u)||""});
+   // القسم نفسه هو فلتر الموضوع (قسم اقتصاد = أخبار اقتصاد)، فمش بنشترط كلمة الموضوع
+   // في كل عنوان جواه — الاشتراط ده بيفضل على نتايج البحث بس.
+   found.push({t:t,u:it.u,src:h,host:h,n:1,order:50,pos:n++,date:findDate(it.u)||""});
   }
  });
  try{console.log("[news] من صفحات الأقسام: "+found.length)}catch(e){}
