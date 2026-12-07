@@ -95,7 +95,7 @@ textarea.big{height:90px}
       <textarea id="in" rows="1" placeholder="اكتب لرامبو..."></textarea>
       <button class="rb send" id="bSend">➤</button>
     </div>
-    <div class="ver" id="verLine">رامبو نسخة 3.20 — 8 ديسمبر 2026</div>
+    <div class="ver" id="verLine">رامبو نسخة 3.21 — 8 ديسمبر 2026</div>
   </div>
 </div>
 <input type="file" id="fImg" accept="image/*" hidden>
@@ -959,12 +959,16 @@ $("bMic").onclick=()=>{const R=window.SpeechRecognition||window.webkitSpeechReco
  SR.onend=()=>{dict=false;$("bMic").classList.remove("rec")};SR.onerror=()=>{dict=false;$("bMic").classList.remove("rec");hint("الميكروفون محتاج إذن من Safari")};
  try{SR.start();dict=true;$("bMic").classList.add("rec")}catch(e){}};
 // ---------- meeting audio -> whisper
+// Whisper بيحط جمل جاهزة من عنده آخر التسجيل (زي «اشتركوا في القناة») وهي مش من كلام اللي اتسجل.
+// بنشيلها قبل أي استخدام للنص، عشان متتحولش لقرار أو مهمة في التقرير.
+const HALLU=[/اشترك(وا|و|ي|ى)?\s*(في|فى)\s*القنا(ة|ه)/gi,/لا\s*تنس(وا|و|ي|ى)?\s*(الاشتراك|الاشترك|الاعجاب)/gi,/شكر(ا|اً|ًا)?\s*(للمشاهدة|على المشاهدة|علي المشاهدة|لمشاهدة)/gi,/ترجمة\s*(نانسي|نانسى)\s*قنقر/gi,/تابعونا\s*(على|فى|في)?[^.!؟]{0,30}/gi,/المزيد\s*من\s*الفيديوهات/gi,/أعجب(وا|و)?\s*بالفيديو/gi,/(زوروا|زورو)\s*(موقعنا|القناة|قناتنا)/gi,/(subscribe|thanks for watching|like and subscribe|subtitles by)[^.\n]{0,40}/gi];
+function cleanTx(t){let s=String(t||"");for(const re of HALLU)s=s.replace(re," ");s=s.replace(/\s{2,}/g," ").replace(/\s+([،.!؟])/g,"$1").trim();return s}
 async function transcribe(blob,name){
  if(blob.size<=6*1024*1024){for(let k=0;k<2;k++){try{
   const b64=await new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result).split(",")[1]);fr.onerror=no;fr.readAsDataURL(blob)});
-  const r=await post(CF+"/stt",{audio:b64,language:(S.alang||"auto")});const j=await r.json();if(j.text&&j.text.trim())return j.text;break}catch(e){if(k==1)break;await sleep(2500)}}}
+  const r=await post(CF+"/stt",{audio:b64,language:(S.alang||"auto")});const j=await r.json();if(j.text&&cleanTx(j.text).trim())return cleanTx(j.text);break}catch(e){if(k==1)break;await sleep(2500)}}}
  const fd=new FormData();fd.append("file",blob,name||"a.m4a");fd.append("model","whisper-large-v3");if(S.alang&&S.alang!=="auto")fd.append("language",S.alang);fd.append("response_format","json");
- for(let i=0;i<5;i++){try{const r=await fetch(OVH+"/audio/transcriptions",{method:"POST",body:fd});if(r.ok)return (await r.json()).text||"";if(r.status===429||r.status>=500){await sleep(12000);continue}throw new Error("HTTP "+r.status)}catch(e){if(i==4)throw e;await sleep(6000)}}return ""}
+ for(let i=0;i<5;i++){try{const r=await fetch(OVH+"/audio/transcriptions",{method:"POST",body:fd});if(r.ok)return cleanTx((await r.json()).text||"");if(r.status===429||r.status>=500){await sleep(12000);continue}throw new Error("HTTP "+r.status)}catch(e){if(i==4)throw e;await sleep(6000)}}return ""}
 // ---------- long audio: split m4a (AAC) into ADTS chunks without decoding
 async function mp4Index(file){
  const u32=(v,o)=>v.getUint32(o),rd=async(a,b)=>new DataView(await file.slice(a,b).arrayBuffer());
@@ -1061,7 +1065,7 @@ async function askOK(sys,user,min){const tries=[{},{key:"think"},{noCF:true},{ke
   if(r&&r.trim().length>=min&&(r.match(/\n/g)||[]).length>=1)return r.trim()}catch(e){if(/stopped/.test(e.message))throw e}}
  return null}
 async function meetingReport(text,c){
- const d=bubble("a","بجهّز تقرير الاجتماع... 📋");const SY="أنت مساعد مصري بيكتب تقارير اجتماعات. اكتب بعربي مبسط وواضح، من غير أي كلمة أجنبية، ومن غير ما تضيف أي معلومة مش في النص.";
+ const d=bubble("a","بجهّز تقرير الاجتماع... 📋");const SY="أنت مساعد مصري بيكتب تقارير اجتماعات. اكتب بعربي مبسط وواضح، من غير أي كلمة أجنبية.\nقاعدة ثابتة: كل معلومة أو رقم أو اسم أو قرار أو مهمة في التقرير لازم يكون مذكور حرفياً في نص الاجتماع. ممنوع تكمل من عندك أو تخترع تفاصيل (زي «سيتم متابعة الأداء بشكل دوري» أو جهة أو فريق مش مذكور). لو حاجة مش مذكورة، اكتب: مش مذكور.";
  try{
   let notes=text;
   if(text.length>9000){const parts=[];for(let i=0;i<text.length;i+=7000)parts.push(text.slice(i,i+7000));const ns=[];
@@ -1072,9 +1076,9 @@ async function meetingReport(text,c){
   setA(d,"بكتب الملخص... ✍️");
   const sum=await askOK(SY,"اكتب ملخص تنفيذي للاجتماع ده من 5 لـ 8 نقاط، كل نقطة جملة كاملة مفيدة، وكل نقطة في سطر جديد بتبدأ بشرطة.\n\n"+notes,120);
   setA(d,"بطلّع القرارات... ✅");
-  const dec=await askOK(SY,"اكتب كل القرارات اللي اتاخدت في الاجتماع، نقطة لكل قرار، كل نقطة في سطر جديد بتبدأ بشرطة. لو مفيش قرار صريح، اكتب سطر: مفيش قرارات نهائية واضحة، وبعده سطر بالاتجاه العام للنقاش.\n\n"+notes,40);
+  const dec=await askOK(SY,"اكتب القرارات اللي اتاخدت في الاجتماع من النص بس (موافقة أو تخصيص أو تعيين). المعلومات اللي اتقالت كخلفية أو وصف للحالة متتحطش كقرار. نقطة لكل قرار، كل نقطة في سطر جديد بتبدأ بشرطة. لو مفيش قرار صريح، اكتب سطر: مفيش قرارات نهائية واضحة، وبعده سطر بالاتجاه العام للنقاش.\n\n"+notes,40);
   setA(d,"بطلّع المهام... 📌");
-  const act=await askOK(SY,"اكتب قائمة المهام المطلوبة بعد الاجتماع. كل مهمة في سطر جديد بالشكل: - المسؤول: المهمة (الموعد لو مذكور). لو المسؤول أو الموعد مش مذكور اكتب: غير محدد.\n\n"+notes,40);
+  const act=await askOK(SY,"اكتب قائمة المهام المطلوبة بعد الاجتماع، من النص بس. كل مهمة في سطر جديد بالشكل: - المسؤول: المهمة (الموعد لو مذكور). لو المسؤول أو الموعد مش مذكور اكتب: مش مذكور. متخترعش مسؤول ولا فريق ولا موعد.\n\n"+notes,40);
   const miss="(معرفتش أطلّع الجزء ده دلوقتي، السيرفر مشغول. اكتب: اعمل الملخص تاني)";
   const rep="📋 ملخص تنفيذي\n"+(sum||miss)+"\n\n✅ القرارات\n"+(dec||miss)+"\n\n📌 المهام\n"+(act||miss);
   c.m.push({r:"assistant",c:rep});save();d.textContent=rep;acts(d,rep);
