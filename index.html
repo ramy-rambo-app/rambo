@@ -458,7 +458,7 @@ async function fromSections(topicNorm,d){
    if(t.length<25||NAVT.test(t)||SECTITLE.test(t))continue;
    // القسم نفسه هو فلتر الموضوع (قسم اقتصاد = أخبار اقتصاد)، فمش بنشترط كلمة الموضوع
    // في كل عنوان جواه — الاشتراط ده بيفضل على نتايج البحث بس.
-   found.push({t:t,u:it.u,src:h,host:h,n:1,order:50,pos:n++,date:findDate(it.u)||""});
+   found.push({t:t,u:it.u,src:h,host:h,n:1,order:50,pos:n++,sec:1,date:findDate(it.u)||""});
   }
  });
  try{console.log("[news] من صفحات الأقسام: "+found.length)}catch(e){}
@@ -527,7 +527,7 @@ async function newsContext(q,d){
   // المطابقة على عنوان الخبر نفسه، مش على نص الصفحة: قوايم المواقع فيها أسماء كل الأقسام
   // (اقتصاد، رياضة...) فكان أي خبر رياضة بيعدّي كأنه خبر اقتصادي.
   const tn=hitsIn((ft||"")+" "+p.t,topicNorm);
-  if(topicNorm.length&&tn===0){try{console.log("[news] drop (مش عن الموضوع): "+p.t.slice(0,50))}catch(e){}return}
+  if(topicNorm.length&&tn===0&&!p.sec){try{console.log("[news] drop (مش عن الموضوع): "+p.t.slice(0,50))}catch(e){}return}
   const dt=findDate(raw)||p.date||"";p.date=dt;p.age=ageDays(dt);
   if(ft)p.t=ft;
   live.push(p)});
