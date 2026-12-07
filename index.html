@@ -475,8 +475,10 @@ async function newsContext(q,d){
   const ft=pageTitle(raw,p.src);
   if(ft&&SECTITLE.test(ft)){try{console.log("[news] drop (صفحة قسم): "+ft)}catch(e){}return}
   if(!ft&&SECTITLE.test(p.t)){try{console.log("[news] drop (عنوان قسم): "+p.t)}catch(e){}return}
-  const bodyN=normAr(raw);
-  const tn=topicNorm.filter(function(w){return bodyN.indexOf(w)>=0}).length;
+  // المطابقة على عنوان الخبر نفسه، مش على نص الصفحة: قوايم المواقع فيها أسماء كل الأقسام
+  // (اقتصاد، رياضة...) فكان أي خبر رياضة بيعدّي كأنه خبر اقتصادي.
+  const titleN=normAr((ft||"")+" "+p.t);
+  const tn=topicNorm.filter(function(w){return titleN.indexOf(w)>=0}).length;
   if(topicNorm.length&&tn===0){try{console.log("[news] drop (مش عن الموضوع): "+p.t.slice(0,50))}catch(e){}return}
   const dt=findDate(raw)||p.date||"";p.date=dt;p.age=ageDays(dt);
   if(ft)p.t=ft;
