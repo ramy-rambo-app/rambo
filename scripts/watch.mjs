@@ -195,9 +195,22 @@ async function runTopic(topic) {
     if (!g) { groups.set(gk, { ...it, also: [] }); continue; }
     if (g.also.length < 4) g.also.push({ src: it.src, u: it.u });
   }
+  const themeOf = (t) => { const n = normAr(t); return (THEMES.find((re) => re.test(n)) || /./).source; };
   const fresh = [...groups.values()].sort((a, b) => (a.date < b.date ? 1 : -1));
-  if (!fresh.length && fs.existsSync(file)) { console.log(topic.id + ': no new items, file left untouched'); return; }
-  const items = fresh.concat(prev.items).slice(0, 120);
+  // نفس الخبر لو ظهر تاني في تشغيل جديد بموقع تاني، بنضيفه كمصدر بديل للخبر الموجود
+  // بدل ما نضيف سطر جديد — العدد اللي المستخدم بيشوفه يبقى عدد أخبار.
+  const items = fresh.map((x) => ({ ...x }));
+  let changed = items.length > 0;
+  for (const p of prev.items) {
+    const g = items.find((x) => x.date + '|' + themeOf(x.t) === p.date + '|' + themeOf(p.t));
+    if (!g) { items.push(p); continue; }
+    for (const a of [{ src: p.src, u: p.u }].concat(p.also || [])) {
+      if (a.u === g.u || (g.also || []).some((z) => z.u === a.u)) continue;
+      if ((g.also || []).length >= 4) break;
+      (g.also = g.also || []).push(a); changed = true;
+    }
+  }
+  if (!changed) { console.log(topic.id + ': no new items, file left untouched'); return; }
   fs.mkdirSync('data', { recursive: true });
   fs.writeFileSync(file, JSON.stringify({
     topic: topic.id,
