@@ -428,10 +428,10 @@ const EGREL=/(السيسي|السيسى|الرئيس|الحكومة|مجلس|ا�
 function todayIso(){try{return new Date().toLocaleDateString("en-CA",{timeZone:"Africa/Cairo"})}catch(e){return ""}}
 // صفحات الأقسام كمدخل: قسم «اقتصاد» في موقع كبير بيديني مرشحين، والقبول لسه مشروط
 // إن عنوان الخبر نفسه يخص الموضوع.
-const SEC_OUTLETS=["https://www.youm7.com/","https://www.elbalad.news/","https://www.masrawy.com/"];
+const SEC_OUTLETS=["https://www.youm7.com/","https://www.elbalad.news/"];
 async function fromSections(topicNorm,d){
  const found=[];
- const homes=await Promise.all(SEC_OUTLETS.map(function(u){return jina(u,9000).catch(function(){return ""})}));
+ const homes=await Promise.all(SEC_OUTLETS.map(function(u){return jina(u,7000).catch(function(){return ""})}));
  const secUrls=[];
  homes.forEach(function(md){
   if(!md||md.length<2000)return;
@@ -444,7 +444,7 @@ async function fromSections(topicNorm,d){
   }
  });
  if(!secUrls.length)return found;
- const secs=await Promise.all(secUrls.slice(0,2).map(function(u){return jina(u,9000).catch(function(){return ""})}));
+ const secs=await Promise.all(secUrls.slice(0,1).map(function(u){return jina(u,7000).catch(function(){return ""})}));
  secs.forEach(function(md){
   if(!md||md.length<2000)return;
   let n=0;
@@ -474,7 +474,12 @@ async function newsContext(q,d){
  }else{
   // (١) بحث سريع: عنوان النتيجة هو عنوان الخبر، فبنفلتر على طول
   d&&setA(d,"بدور على الأخبار... 🔎");
-  let res=[];try{res=await webSearch(q,"w")}catch(e){tFail("ddg",e)}
+  // البحث وصفحات الأقسام بيشتغلوا مع بعض بدل ما يبقوا ورا بعض
+  const both=await Promise.all([
+   webSearch(q,"w").catch(function(e){tFail("ddg",e);return []}),
+   fromSections(topicNorm,d).catch(function(){return []})
+  ]);
+  const res=both[0]||[], secItems=both[1]||[];
   const seen={};
   (res||[]).forEach(function(r,i){
    const h=hostOf(r.u);if(!isEgHost(h)||!hostOk(h)||seen[r.u])return;seen[r.u]=1;
@@ -484,7 +489,7 @@ async function newsContext(q,d){
    items.push({t:t,u:r.u,src:r.s||h,host:h,n:nn,order:i,pos:i,date:findDate(r.u)||findDate(r.s)||""});
   });
   // (٢) صفحات الأقسام كمدخل لو البحث ماجابش كفاية
-  if(items.length<2){const sec=await fromSections(topicNorm,d);items=items.concat(sec)}
+  if(items.length<2)items=items.concat(secItems);
   scanNote="فحصت نتايج البحث وصفحات الأقسام ("+items.length+" مرشح).";
   if(!items.length)return null;
  }
