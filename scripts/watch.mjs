@@ -199,17 +199,20 @@ async function runTopic(topic) {
   const fresh = [...groups.values()].sort((a, b) => (a.date < b.date ? 1 : -1));
   // نفس الخبر لو ظهر تاني في تشغيل جديد بموقع تاني، بنضيفه كمصدر بديل للخبر الموجود
   // بدل ما نضيف سطر جديد — العدد اللي المستخدم بيشوفه يبقى عدد أخبار.
-  const items = fresh.map((x) => ({ ...x }));
-  let changed = items.length > 0;
+  const items = fresh.map((x) => ({ ...x, __new: true }));
+  let changed = false;
   for (const p of prev.items) {
     const g = items.find((x) => x.date + '|' + themeOf(x.t) === p.date + '|' + themeOf(p.t));
     if (!g) { items.push(p); continue; }
+    g.__new = false;
     for (const a of [{ src: p.src, u: p.u }].concat(p.also || [])) {
       if (a.u === g.u || (g.also || []).some((z) => z.u === a.u)) continue;
       if ((g.also || []).length >= 4) break;
       (g.also = g.also || []).push(a); changed = true;
     }
   }
+  changed = changed || items.some((x) => x.__new);
+  for (const x of items) delete x.__new;
   if (!changed) { console.log(topic.id + ': no new items, file left untouched'); return; }
   fs.mkdirSync('data', { recursive: true });
   fs.writeFileSync(file, JSON.stringify({
