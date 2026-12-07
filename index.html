@@ -95,7 +95,7 @@ textarea.big{height:90px}
       <textarea id="in" rows="1" placeholder="اكتب لرامبو..."></textarea>
       <button class="rb send" id="bSend">➤</button>
     </div>
-    <div class="ver" id="verLine">رامبو نسخة 3.22 — 8 ديسمبر 2026</div>
+    <div class="ver" id="verLine">رامبو نسخة 3.23 — 8 ديسمبر 2026</div>
   </div>
 </div>
 <input type="file" id="fImg" accept="image/*" hidden>
@@ -1060,9 +1060,10 @@ $("fAud").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f||
   await afterTranscript(t,d,c)}
  catch(er){wlOff();d.textContent="معرفتش أفرّغ التسجيل: "+(er.message||er);busy=false}};
 
-async function askOK(sys,user,min,needN){needN=needN==null?1:needN;const tries=[{},{key:"think"},{noCF:true},{key:"strong"}];
+async function askOK(sys,user,min,needN){needN=needN==null?1:needN;const tries=[{},{key:"think"},{noCF:true},{key:"strong"},{noCF:true,key:"think"}];
  for(const o of tries){try{const r=await askRetry([{role:"system",content:sys},{role:"user",content:user}],null,Object.assign({temp:.3,noPOL:true,signal:ctl&&ctl.signal},o));
-  if(r&&r.trim().length>=min&&(r.match(/\n/g)||[]).length>=needN)return r.trim()}catch(e){if(/stopped/.test(e.message))throw e}}
+  if(r&&r.trim().length>=min&&(r.match(/\n/g)||[]).length>=needN)return r.trim()}catch(e){if(/stopped/.test(e.message))throw e}
+  await sleep(1500)}
  return null}
 const tidyDec=x=>{if(!x)return x;let s=String(x);if(/(^|\n)\s*[-•]/.test(s))s=s.replace(/[^\n]*مفيش قرارات نهائية واضحة[\s\S]*$/,"").trim();return s};
 async function meetingReport(text,c){
