@@ -95,7 +95,7 @@ textarea.big{height:90px}
       <textarea id="in" rows="1" placeholder="اكتب لرامبو..."></textarea>
       <button class="rb send" id="bSend">➤</button>
     </div>
-    <div class="ver" id="verLine">رامبو نسخة 3.18 — 7 ديسمبر 2026</div>
+    <div class="ver" id="verLine">رامبو نسخة 3.19 — 7 ديسمبر 2026</div>
   </div>
 </div>
 <input type="file" id="fImg" accept="image/*" hidden>
@@ -1046,10 +1046,11 @@ async function transcribeBig(file){ // OVH limit is per request; split big files
  if(file.size>24*1024*1024)throw new Error("الملف أكبر من 24 ميجا. قسّمه لأجزاء أقل (مثلاً ساعة لكل جزء) أو سجّله من داخل رامبو.");
  return transcribe(file,file.name)}
 $("fAud").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f||busy)return;busy=true;const c=cur();c.m.length||(c.t="تفريغ: "+f.name.slice(0,30));
- c.m.push({r:"user",c:"📂 تسجيل: "+f.name+" ("+Math.max(1,Math.round(f.size/1048576))+" ميجا)"});render();const d=bubble("a","بجهّز الملف وأقسّمه...");
+ c.m.push({r:"user",c:"📂 تسجيل: "+f.name+" ("+(f.size<1048576?Math.max(1,Math.round(f.size/1024))+" كيلو":Math.round(f.size/1048576)+" ميجا")+")"});render();const d=bubble("a","بجهّز الملف وأقسّمه...");
  await wlOn();
  try{const r=await transcribeLong(f,(a,n)=>setA(d,"بفرّغ التسجيل... "+a+" من "+n+" ("+Math.round(a*100/n)+"%) 🎙️ سيب الشاشة شغالة ومتقفلش التطبيق. لو وقف، اختار نفس الملف تاني وهيكمل من حيث وقف."),240);
-  wlOff();const t=r.text;if(!t.replace(/\[جزء \d+ مفقود\]/g,"").trim())throw new Error("مفيش كلام واضح في التسجيل");
+  wlOff();const t=r.text;const __w=(String(t).match(/[\u0621-\u064A]{2,}|[A-Za-z]{2,}/g)||[]).length;
+  if(!t.replace(/\[جزء \d+ مفقود\]/g,"").trim()||__w<12)throw new Error("مفيش كلام مفهوم في التسجيل — اللي طلع منه: «"+String(t).trim().slice(0,80)+"». مش هعمل تقرير من غير كلام حقيقي.");
   d.textContent="";busy=false;if(r.fail)hint("⚠️ "+r.fail+" جزء مفقود. اختار نفس الملف تاني لإكمالهم.");
   await afterTranscript(t,d,c)}
  catch(er){wlOff();d.textContent="معرفتش أفرّغ التسجيل: "+(er.message||er);busy=false}};
