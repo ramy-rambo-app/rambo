@@ -426,27 +426,70 @@ function groupStories(items){
  return groups}
 const EGREL=/(السيسي|السيسى|الرئيس|الحكومة|مجلس|الوزراء|مدبولي|مدبولى|البرلمان|الشيوخ|النواب|وزير|وزارة|مصر|المصري|الجيش|الشرطة|الداخلية|الاقتصاد|الجنيه|الدولار|البنك المركزي|التعليم|الصحة|التموين|الأرصاد|الاسكان|الإسكان|الجيزة|القاهرة|الإسكندرية|النيابة|قانون|قرار)/;
 function todayIso(){try{return new Date().toLocaleDateString("en-CA",{timeZone:"Africa/Cairo"})}catch(e){return ""}}
-async function newsContext(q,d){
- const scan=await scanOutlets(q,d);
- const topic=scan.toks.filter(function(w){return !GENW[w]});
- const generic=topic.length===0;
- let items=scan.items;
- if(!generic){
-  const need=Math.min(2,topic.length);
-  const matched=items.filter(function(x){return x.n>=need});
-  if(matched.length)items=matched;
-  else{
-   d&&setA(d,"مفيش عنوان مطابق في المواقع المصرية، بجرب بحث تاني... 🔎");
-   const found=[];
-   try{const res=await webSearch(q+" أخبار مصر","w");
-    (res||[]).forEach(function(r,i){const h=hostOf(r.u);if(!isEgHost(h)||!hostOk(h))return;
-     found.push({t:tidyT(cleanT(r.t)),u:r.u,src:r.s||h,host:h,n:need,order:99,pos:i,date:findDate(r.u)||findDate(r.s)||""})});
-   }catch(e){tFail("ddg",e)}
-   if(!found.length)return null;
-   items=found;
+// صفحات الأقسام كمدخل: قسم «اقتصاد» في موقع كبير بيديني مرشحين، والقبول لسه مشروط
+// إن عنوان الخبر نفسه يخص الموضوع.
+const SEC_OUTLETS=["https://www.youm7.com/","https://www.elbalad.news/","https://www.masrawy.com/"];
+async function fromSections(topicNorm,d){
+ const found=[];
+ const homes=await Promise.all(SEC_OUTLETS.map(function(u){return jina(u,9000).catch(function(){return ""})}));
+ const secUrls=[];
+ homes.forEach(function(md){
+  if(!md||md.length<2000)return;
+  const list=mdItems(md);
+  for(const it of list){
+   const t=normAr(it.t);
+   if(!topicNorm.some(function(w){return t.indexOf(w)>=0}))continue;
+   if(SECTITLE.test(it.t)===false&&!/قسم|أخبار|اقتصاد|رياضة|سياسة/.test(it.t))continue;
+   secUrls.push(it.u);break;
   }
+ });
+ if(!secUrls.length)return found;
+ const secs=await Promise.all(secUrls.slice(0,2).map(function(u){return jina(u,9000).catch(function(){return ""})}));
+ secs.forEach(function(md){
+  if(!md||md.length<2000)return;
+  let n=0;
+  for(const it of mdItems(md)){
+   if(n>=6)break;
+   const h=hostOf(it.u);if(!isEgHost(h))continue;
+   if(SECPATH.test(new URL(it.u).pathname))continue;
+   const t=tidyT(slugT(it.u)||cleanT(it.t));
+   if(t.length<25||NAVT.test(t)||SECTITLE.test(t))continue;
+   const nn=topicNorm.filter(function(w){return normAr(t).indexOf(w)>=0}).length;
+   if(!nn)continue;
+   found.push({t:t,u:it.u,src:h,host:h,n:nn,order:50,pos:n++,date:findDate(it.u)||""});
+  }
+ });
+ try{console.log("[news] من صفحات الأقسام: "+found.length)}catch(e){}
+ return found;
+}
+async function newsContext(q,d){
+ const toks=qTokens(q);
+ const topic=toks.filter(function(w){return !GENW[w]});
+ const topicNorm=topic.map(normAr);
+ const generic=topic.length===0;
+ let items=[],scanNote="";
+ if(generic){
+  const scan=await scanOutlets(q,d);
+  items=scan.items;scanNote=scan.note;
+ }else{
+  // (١) بحث سريع: عنوان النتيجة هو عنوان الخبر، فبنفلتر على طول
+  d&&setA(d,"بدور على الأخبار... 🔎");
+  let res=[];try{res=await webSearch(q,"w")}catch(e){tFail("ddg",e)}
+  const seen={};
+  (res||[]).forEach(function(r,i){
+   const h=hostOf(r.u);if(!isEgHost(h)||!hostOk(h)||seen[r.u])return;seen[r.u]=1;
+   const t=tidyT(cleanT(r.t));if(!t||SECTITLE.test(t))return;
+   const nn=topicNorm.filter(function(w){return normAr(t).indexOf(w)>=0}).length;
+   if(!nn)return;
+   items.push({t:t,u:r.u,src:r.s||h,host:h,n:nn,order:i,pos:i,date:findDate(r.u)||findDate(r.s)||""});
+  });
+  // (٢) صفحات الأقسام كمدخل لو البحث ماجابش كفاية
+  if(items.length<2){const sec=await fromSections(topicNorm,d);items=items.concat(sec)}
+  scanNote="فحصت نتايج البحث وصفحات الأقسام ("+items.length+" مرشح).";
+  if(!items.length)return null;
  }
  if(!items.length)return null;
+ const scan={toks:toks,note:scanNote};
  const groups=groupStories(items);
  const today=todayIso();
  const scored=groups.map(function(g){
@@ -460,14 +503,13 @@ async function newsContext(q,d){
  scored.sort(function(a,b){return generic?((b.score-a.score)||(a.order-b.order)||(a.best.pos-b.best.pos)):((b.best.n-a.best.n)||(b.score-a.score)||(a.order-b.order))});
  let picks=[];const perHost={};
  for(const sc of scored){
-  if(picks.length>=4)break;
+  if(picks.length>=3)break;
   const h=sc.best.host;if((perHost[h]||0)>=(generic?1:2))continue;
   perHost[h]=(perHost[h]||0)+1;
   picks.push({t:sc.best.t,u:sc.best.u,src:sc.best.src,date:sc.date,others:sc.g.sources.filter(function(x){return x!==sc.best.src}).slice(0,2)});
  }
  if(!picks.length)return null;
  d&&setA(d,"بفتح "+picks.length+" خبر من المواقع المصرية... 📖");
- const topicNorm=(scan.toks||[]).filter(function(w){return !GENW[w]}).map(normAr);
  const pages=await Promise.all(picks.map(function(p){return jina(p.u,15000).catch(function(){return ""})}));
  const live=[];
  picks.forEach(function(p,i){const raw=String(pages[i]||"");if(raw.length<400)return;
@@ -514,7 +556,7 @@ async function watchFirst(q){
     digest+="\n\n• "+x.t+"\n     المصدر: "+(x.src||"")+(x.date?" · "+x.date:"")+((x.also&&x.also.length)?" · ونفس الخبر عند: "+x.also.map(function(a){return a.src}).join("، "):"");
     res.push({t:x.t,u:x.u,s:x.src,date:x.date||""});
    });
-   digest+="\n\nدي الأخبار اللي متابعها من المصادر المصرية، وكل واحدة بمصدرها وتاريخها. مفيش حاجة أحدث من كده.";
+   digest+="\n\nدي الأخبار اللي متابعها، كل واحدة بمصدرها وتاريخها.";
    return {digest:digest,res:res,stories:items,scan:null,note:"من ملف المتابعة جوه التطبيق ("+(j.totalCount||items.length)+" خبر).",today:todayAr(),generic:false,fromWatch:true};
   }catch(e){}
  }
