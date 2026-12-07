@@ -14,13 +14,15 @@ const TOPICS = [
       '"بيت الوطن" القاهرة الجديدة مرافق',
       '"بيت الوطن" التجمع الخامس تخصيص',
       '"بيت الوطن" مرافق التجمع وزيرة الإسكان',
+      'بيت الوطن القاهرة الجديدة تسليم قطع أراضي',
+      'بيت الوطن التجمع الثالث تخصيص اعتماد',
+      'بيت الوطن القاهرة الجديدة كهرباء مياه صرف',
     ],
     // المكان إلزامي: مشروع "بيت الوطن" موجود في مدن تانية بنفس الاسم، وأي خبر مش في
     // القاهرة الجديدة/التجمع بيتشال حتى لو فيه اسم المشروع.
     place: /القاهره?\s*الجديده?|التجمع|الحي\s*الثالث|حرف\s*G|\bG\b/i,
     must: [
       /بيت\s*الوطن|بيت\s*وطن/,
-      /القاهره?\s*الجديده?|التجمع|الحي\s*الثالث|حرف\s*G|\bG\b/i,
     ],
     deny: [/حدائق\s*العاصمه?/, /العاشر\s*من\s*رمضان/, /مدينه?\s*بدر/],
   },
@@ -56,7 +58,7 @@ function stripTags(s) {
 
 async function rss(q) {
   const url = 'https://news.google.com/rss/search?q=' + encodeURIComponent(q) + '&hl=ar&gl=EG&ceid=EG:ar';
-  const r = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; RamboWatch/1.0)' } });
+  const r = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36' } });
   if (!r.ok) throw new Error('rss ' + r.status);
   const xml = await r.text();
   const out = [];
@@ -66,9 +68,10 @@ async function rss(q) {
     const link = stripTags((b.match(/<link>([\s\S]*?)<\/link>/) || [])[1]);
     const pub = stripTags((b.match(/<pubDate>([\s\S]*?)<\/pubDate>/) || [])[1]);
     const src = stripTags((b.match(/<source[^>]*>([\s\S]*?)<\/source>/) || [])[1]);
+    const desc = stripTags((b.match(/<description>([\s\S]*?)<\/description>/) || [])[1]).slice(0, 400);
     const ts = pub ? Date.parse(pub) : NaN;
     if (!title || !link) continue;
-    out.push({ t: title, u: link, src, ts: Number.isFinite(ts) ? ts : null });
+    out.push({ t: title, u: link, src, s: desc, ts: Number.isFinite(ts) ? ts : null });
   }
   return out;
 }
@@ -79,6 +82,8 @@ const SITE_TAIL = /\s*[-–—|]\s*(https?:\/\/\S+|[^\s-]{2,40}\.[a-z]{2,}(\/\S*
 function tidyTitle(t) {
   return String(t || '').replace(SITE_TAIL, '').replace(/\s+/g, ' ').trim();
 }
+const UA_DESK = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36';
+const UA_SHARE = 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)';
 function hostOf(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } }
 
 async function resolve(it) {
@@ -88,12 +93,19 @@ async function resolve(it) {
   let body = '';
   if (/^https?:\/\//i.test(src)) src = hostOf(src);
   try {
-    const r = await fetch(url, {
-      redirect: 'follow',
-      headers: { 'user-agent': 'Mozilla/5.0 (compatible; RamboWatch/1.0)' },
-      signal: AbortSignal.timeout(15000),
-    });
-    if (!r.ok) { console.error('drop (http ' + r.status + '): ' + title.slice(0, 60)); return null; }
+    // بعض المواقع بترفض متصفح عادي (403) لكن بترد على عميل مشاركة الروابط. بنجرب الاتنين
+    // قبل ما نحكم إن المصدر مش رادّ.
+    let r = null;
+    for (const ua of [UA_DESK, UA_SHARE]) {
+      r = await fetch(url, {
+        redirect: 'follow',
+        headers: { 'user-agent': ua, 'accept-language': 'ar,en;q=0.8' },
+        signal: AbortSignal.timeout(15000),
+      });
+      if (r.ok) break;
+      if (r.status !== 403 && r.status !== 429) break;
+    }
+    if (!r || !r.ok) { console.error('drop (http ' + (r ? r.status : 'err') + '): ' + title.slice(0, 60)); return null; }
     const finalUrl = r.url || url;
     const h = hostOf(finalUrl);
     if (h && !/news\.google\.com$/.test(h)) { url = finalUrl; if (!src) src = h; }
@@ -117,7 +129,7 @@ async function resolve(it) {
 
 async function bing(q) {
   const url = 'https://www.bing.com/news/search?q=' + encodeURIComponent(q) + '&format=RSS&setlang=ar&cc=EG';
-  const r = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; RamboWatch/1.0)' } });
+  const r = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36' } });
   if (!r.ok) throw new Error('bing ' + r.status);
   const xml = await r.text();
   const out = [];
@@ -127,9 +139,13 @@ async function bing(q) {
     let link = stripTags((b.match(/<link>([\s\S]*?)<\/link>/) || [])[1]).replace(/&amp;/g, '&');
     const pub = stripTags((b.match(/<pubDate>([\s\S]*?)<\/pubDate>/) || [])[1]);
     const src = stripTags((b.match(/<News:Source[^>]*>([\s\S]*?)<\/News:Source>/i) || [])[1]);
+    const desc = stripTags((b.match(/<description>([\s\S]*?)<\/description>/) || [])[1]).slice(0, 400);
     const ts = pub ? Date.parse(pub) : NaN;
     if (!title || !link) continue;
-    out.push({ t: title, u: link, src, ts: Number.isFinite(ts) ? ts : null });
+    // Bing wraps the publisher in apiclick.aspx?url=<encoded>; the wrapper is not the source.
+    try { const w = new URL(link); const real = w.searchParams.get('url'); if (real) link = real; } catch {}
+    if (!/^https?:\/\//i.test(link)) continue;
+    out.push({ t: title, u: link, src, s: desc, ts: Number.isFinite(ts) ? ts : null });
   }
   return out;
 }
@@ -143,7 +159,7 @@ async function runTopic(topic) {
 
   for (const q of topic.queries) {
     let items = [];
-    for (const feed of [rss, bing]) {
+    for (const feed of [bing]) {
       try { items = items.concat(await feed(q)); } catch (e) { console.error('feed failed:', q, e.message); }
     }
     for (const it of items) {
@@ -155,7 +171,7 @@ async function runTopic(topic) {
       if (!k || seen.has(k) || found.has(k)) continue;
       const clean = await resolve(it);
       if (!clean) continue;            // source did not answer: never shown to the user
-      if (!topic.place.test(clean.t + ' ' + clean.body)) { console.error('drop (مكان مش مطابق): ' + clean.t.slice(0, 60)); continue; }
+      if (!topic.place.test(normAr(clean.t + ' ' + clean.body + ' ' + (it.s || '')))) { console.error('drop (مكان مش مطابق): ' + clean.t.slice(0, 60)); continue; }
       found.set(k, {
         k,
         t: clean.t.slice(0, 220),
@@ -167,7 +183,20 @@ async function runTopic(topic) {
     }
   }
 
-  const fresh = [...found.values()].sort((a, b) => (a.date < b.date ? 1 : -1));
+  // خبر واحد بيتنشر في كذا موقع بنفس اليوم: بنحتفظ بنسخة واحدة وبنحط الباقي كمصادر بديلة،
+  // عشان العدد اللي المستخدم بيشوفه يبقى عدد أخبار مش عدد مواقع.
+  const THEMES = [/مرافق/, /تسليم/, /تخصيص/, /اعتماد/, /اشتراط/, /اسعار|أسعار/, /كهرباء/, /مياه/, /صرف/, /طرق/, /تقنين/];
+  const groups = new Map();
+  for (const it of found.values()) {
+    const n = normAr(it.t);
+    const th = (THEMES.find((re) => re.test(n)) || /./).source;
+    const gk = it.date + '|' + th;
+    const g = groups.get(gk);
+    if (!g) { groups.set(gk, { ...it, also: [] }); continue; }
+    if (g.also.length < 4) g.also.push({ src: it.src, u: it.u });
+  }
+  const fresh = [...groups.values()].sort((a, b) => (a.date < b.date ? 1 : -1));
+  if (!fresh.length && fs.existsSync(file)) { console.log(topic.id + ': no new items, file left untouched'); return; }
   const items = fresh.concat(prev.items).slice(0, 120);
   fs.mkdirSync('data', { recursive: true });
   fs.writeFileSync(file, JSON.stringify({
