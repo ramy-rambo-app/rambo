@@ -1,0 +1,106 @@
+// Rambo watch: free, no key. Pulls Google News RSS for a topic, keeps new items only,
+// writes data/watch-<topic>.json which the app reads.
+import fs from 'node:fs';
+import path from 'node:path';
+
+const TOPICS = [
+  {
+    id: 'beit-elwatan',
+    label: 'بيت الوطن — التجمع الثالث وحرف G',
+    queries: [
+      '"بيت الوطن" التجمع الثالث',
+      '"بيت الوطن" "حرف G"',
+      '"بيت الوطن" الحي الثالث التجمع',
+      'بيت وطن التجمع الخامس تسليم',
+    ],
+    must: [/بيت\s*الوطن|بيت\s*وطن/, /التجمع|الحي الثالث|حرف\s*G|تخصيص|تسليم|مرافق|اعتماد/i],
+  },
+];
+
+const DAY = 86400000;
+const now = Date.now();
+const freshDays = 4;
+
+function normAr(s) {
+  return String(s || '')
+    .replace(/[\u064B-\u0652\u0640]/g, '')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/[^\u0621-\u064A0-9A-Za-z\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+function key(s) { return normAr(s).slice(0, 120); }
+
+function stripTags(s) {
+  return String(s || '')
+    .replace(/<!\[CDATA\[|\]\]>/g, '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+async function rss(q) {
+  const url = 'https://news.google.com/rss/search?q=' + encodeURIComponent(q) + '&hl=ar&gl=EG&ceid=EG:ar';
+  const r = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; RamboWatch/1.0)' } });
+  if (!r.ok) throw new Error('rss ' + r.status);
+  const xml = await r.text();
+  const out = [];
+  for (const m of xml.matchAll(/<item>([\s\S]*?)<\/item>/g)) {
+    const b = m[1];
+    const title = stripTags((b.match(/<title>([\s\S]*?)<\/title>/) || [])[1]);
+    const link = stripTags((b.match(/<link>([\s\S]*?)<\/link>/) || [])[1]);
+    const pub = stripTags((b.match(/<pubDate>([\s\S]*?)<\/pubDate>/) || [])[1]);
+    const src = stripTags((b.match(/<source[^>]*>([\s\S]*?)<\/source>/) || [])[1]);
+    const ts = pub ? Date.parse(pub) : NaN;
+    if (!title || !link) continue;
+    out.push({ t: title, u: link, src, ts: Number.isFinite(ts) ? ts : null });
+  }
+  return out;
+}
+
+async function runTopic(topic) {
+  const file = path.join('data', 'watch-' + topic.id + '.json');
+  let prev = { updatedAt: null, items: [] };
+  try { prev = JSON.parse(fs.readFileSync(file, 'utf8')); } catch {}
+  const seen = new Set(prev.items.map((x) => x.k));
+  const found = new Map();
+
+  for (const q of topic.queries) {
+    let items = [];
+    try { items = await rss(q); } catch (e) { console.error('query failed:', q, e.message); }
+    for (const it of items) {
+      const text = it.t + ' ' + it.src;
+      if (!topic.must.every((re) => re.test(text))) continue;
+      if (it.ts && now - it.ts > freshDays * DAY) continue;
+      const k = key(it.t);
+      if (!k || seen.has(k) || found.has(k)) continue;
+      found.set(k, {
+        k,
+        t: it.t.slice(0, 220),
+        u: it.u,
+        src: it.src || '',
+        date: it.ts ? new Date(it.ts).toISOString().slice(0, 10) : '',
+        firstSeen: new Date(now).toISOString(),
+      });
+    }
+  }
+
+  const fresh = [...found.values()].sort((a, b) => (a.date < b.date ? 1 : -1));
+  const items = fresh.concat(prev.items).slice(0, 120);
+  fs.mkdirSync('data', { recursive: true });
+  fs.writeFileSync(file, JSON.stringify({
+    topic: topic.id,
+    label: topic.label,
+    updatedAt: new Date(now).toISOString(),
+    newCount: fresh.length,
+    totalCount: items.length,
+    items,
+  }, null, 1) + '\n');
+  console.log(topic.id + ': ' + fresh.length + ' new, ' + items.length + ' total');
+}
+
+for (const t of TOPICS) await runTopic(t);
