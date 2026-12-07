@@ -1060,9 +1060,9 @@ $("fAud").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f||
   await afterTranscript(t,d,c)}
  catch(er){wlOff();d.textContent="معرفتش أفرّغ التسجيل: "+(er.message||er);busy=false}};
 
-async function askOK(sys,user,min){const tries=[{},{key:"think"},{noCF:true},{key:"strong"}];
+async function askOK(sys,user,min,needN){needN=needN==null?1:needN;const tries=[{},{key:"think"},{noCF:true},{key:"strong"}];
  for(const o of tries){try{const r=await askRetry([{role:"system",content:sys},{role:"user",content:user}],null,Object.assign({temp:.3,noPOL:true,signal:ctl&&ctl.signal},o));
-  if(r&&r.trim().length>=min&&(r.match(/\n/g)||[]).length>=1)return r.trim()}catch(e){if(/stopped/.test(e.message))throw e}}
+  if(r&&r.trim().length>=min&&(r.match(/\n/g)||[]).length>=needN)return r.trim()}catch(e){if(/stopped/.test(e.message))throw e}}
  return null}
 const tidyDec=x=>{if(!x)return x;let s=String(x);if(/(^|\n)\s*[-•]/.test(s))s=s.replace(/[^\n]*مفيش قرارات نهائية واضحة[\s\S]*$/,"").trim();return s};
 async function meetingReport(text,c){
@@ -1077,7 +1077,7 @@ async function meetingReport(text,c){
   setA(d,"بكتب الملخص... ✍️");
   const sum=await askOK(SY,"اكتب ملخص تنفيذي للاجتماع ده: نقطة واحدة لكل معلومة جديدة في النص، من غير تكرار ومن غير تزيين. كل نقطة جملة كاملة مفيدة، وكل نقطة في سطر جديد بتبدأ بشرطة. لو الاجتماع قصير، 3 نقاط كفاية.\n\n"+notes,60);
   setA(d,"بطلّع القرارات... ✅");
-  const dec=tidyDec(await askOK(SY,"اكتب القرارات اللي اتاخدت في الاجتماع من النص بس (موافقة أو تخصيص أو تعيين). المعلومات اللي اتقالت كخلفية أو وصف للحالة متتحطش كقرار. نقطة لكل قرار، كل نقطة في سطر جديد بتبدأ بشرطة. لو مفيش قرار صريح، اكتب سطر: مفيش قرارات نهائية واضحة، وبعده سطر بالاتجاه العام للنقاش.\n\n"+notes,40));
+  const dec=tidyDec(await askOK(SY,"اكتب القرارات اللي اتاخدت في الاجتماع من النص بس (موافقة أو تخصيص أو تعيين). المعلومات اللي اتقالت كخلفية أو وصف للحالة متتحطش كقرار. نقطة لكل قرار، كل نقطة في سطر جديد بتبدأ بشرطة. لو مفيش قرار صريح، اكتب سطر: مفيش قرارات نهائية واضحة، وبعده سطر بالاتجاه العام للنقاش.\n\n"+notes,15,0));
   setA(d,"بطلّع المهام... 📌");
   const act=await askOK(SY,"اكتب قائمة المهام المطلوبة بعد الاجتماع، من النص بس. كل مهمة في سطر جديد بالشكل: - المسؤول: المهمة (الموعد لو مذكور). لو المسؤول أو الموعد مش مذكور اكتب: مش مذكور. متخترعش مسؤول ولا فريق ولا موعد.\n\n"+notes,40);
   const miss="(معرفتش أطلّع الجزء ده دلوقتي، السيرفر مشغول. اكتب: اعمل الملخص تاني)";
