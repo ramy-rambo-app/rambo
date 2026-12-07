@@ -612,7 +612,7 @@ async function send(text,imgData,opts){
  try{
   let msgs=[{role:"system",content:sysPrompt(MODES[mode].p||BASE)},...c.m.slice(-12).map(m=>m.media?({role:"system",content:"ملاحظة داخلية للسياق فقط، ممنوع تكررها أو تذكرها: المستخدم شاف "+(m.media.type==="video"?"فيديو":"صورة")+" اتعملت عن: "+(m.prompt||m.vprompt||String(m.c).replace(/^\[[^\]]*\]\s*/,""))}):({role:m.r,content:m.c}))];
   let lastUser=msgs[msgs.length-1];
-  if(imgData){lastUser.content=[{type:"text",text:text||"اوصف الصورة دي واستخرج أي نص فيها بالعربي. لو كلمة أو رقم مش واضح قول (مش واضح) وما تخمّنش. وما تذكرش اسم تطبيق أو برنامج إلا لو الاسم مكتوب جوه الصورة."},{type:"image_url",image_url:{url:imgData.full}}]}
+  if(imgData){lastUser.content=[{type:"text",text:text||"اوصف الصورة دي بشكل عام في سطرين أو تلاتة: نوع الشاشة أو المشهد وإيه فكرته. ماتحاولش تنقل أي نص مكتوب جواها، وماتخمّنش اسم تطبيق."},{type:"image_url",image_url:{url:imgData.full}}]}
   else{
    const uq=(text||"").trim();
    // read links the user pasted
@@ -646,7 +646,7 @@ async function send(text,imgData,opts){
   const HEDGE=/^(لو\s*سمعت[^\n.]{0,160}[.،:\n]?\s*|مفيش\s*معلومات\s*كافية[^\n.]{0,160}[.،:\n]?\s*|معنديش\s*معلومات[^\n.]{0,160}[.،:\n]?\s*)/i;
   let g=0;while(HEDGE.test(outN)&&g++<3)outN=outN.replace(HEDGE,"").trim();
   if(!outN)outN=String(outF||"").trim();
-  if(imgData&&outN){outN=outN+"\n\n(قراءة النص من الصورة تقديرية — راجع الصورة بنفسك لو النص أو الأرقام مهمة.)"}
+  if(imgData&&outN){outN=outN+"\n\n(مش قادر أقرا النص اللي في الصورة بدقة، فمش هحاول أنقله — راجع الصورة بنفسك لو النص أو الأرقام مهمة.)"}
   if(window.__weak){outN=outN+"\n\n(ملحوظة: الموديل الأقوى مش متاح دلوقتي — الحصة المجانية ضربت سقف — فالجواب ده من موديل أصغر وممكن يكون أقل تفصيل.)";window.__weak=0}
   if(newsInfo){
    const nw=newsInfo.newest;
