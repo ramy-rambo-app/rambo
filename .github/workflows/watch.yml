@@ -1,8 +1,7 @@
 name: rambo-watch
 
 on:
-  schedule:
-    - cron: '0 */3 * * *'
+  # الجدول متوقف مؤقتًا لحد ما التشغيل يبقى ثابت (كان بيبعت إيميل فشل لرامي)
   workflow_dispatch:
   push:
     paths:
