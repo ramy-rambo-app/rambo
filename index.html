@@ -612,7 +612,7 @@ async function send(text,imgData,opts){
  try{
   let msgs=[{role:"system",content:sysPrompt(MODES[mode].p||BASE)},...c.m.slice(-12).map(m=>m.media?({role:"system",content:"ملاحظة داخلية للسياق فقط، ممنوع تكررها أو تذكرها: المستخدم شاف "+(m.media.type==="video"?"فيديو":"صورة")+" اتعملت عن: "+(m.prompt||m.vprompt||String(m.c).replace(/^\[[^\]]*\]\s*/,""))}):({role:m.r,content:m.c}))];
   let lastUser=msgs[msgs.length-1];
-  if(imgData){lastUser.content=[{type:"text",text:text||"اوصف الصورة دي واستخرج أي نص فيها بالعربي."},{type:"image_url",image_url:{url:imgData.full}}]}
+  if(imgData){lastUser.content=[{type:"text",text:text||"اوصف الصورة دي واستخرج أي نص فيها بالعربي. لو كلمة أو رقم مش واضح قول (مش واضح) وما تخمّنش. وما تذكرش اسم تطبيق أو برنامج إلا لو الاسم مكتوب جوه الصورة."},{type:"image_url",image_url:{url:imgData.full}}]}
   else{
    const uq=(text||"").trim();
    // read links the user pasted
