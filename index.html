@@ -646,6 +646,7 @@ async function send(text,imgData,opts){
   const HEDGE=/^(لو\s*سمعت[^\n.]{0,160}[.،:\n]?\s*|مفيش\s*معلومات\s*كافية[^\n.]{0,160}[.،:\n]?\s*|معنديش\s*معلومات[^\n.]{0,160}[.،:\n]?\s*)/i;
   let g=0;while(HEDGE.test(outN)&&g++<3)outN=outN.replace(HEDGE,"").trim();
   if(!outN)outN=String(outF||"").trim();
+  if(imgData&&outN){outN=outN+"\n\n(قراءة النص من الصورة تقديرية — راجع الصورة بنفسك لو النص أو الأرقام مهمة.)"}
   if(window.__weak){outN=outN+"\n\n(ملحوظة: الموديل الأقوى مش متاح دلوقتي — الحصة المجانية ضربت سقف — فالجواب ده من موديل أصغر وممكن يكون أقل تفصيل.)";window.__weak=0}
   if(newsInfo){
    const nw=newsInfo.newest;
