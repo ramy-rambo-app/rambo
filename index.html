@@ -142,7 +142,10 @@ const BASE=`أنت "رامبو"، المساعد الشخصي لرامي (رام
 قدراتك: رامبو يقدر يرسم صور ويعمل فيديوهات قصيرة ويبحث في النت ويقرأ الصور والملفات والتسجيلات من خلال التطبيق نفسه. ممنوع تقول إنك مساعد نصي بس أو إنك مش قادر ترسم أو تعمل فيديو؛ لو المستخدم طلب كده ومفيش نتيجة قدامك قوله يكتب طلبه تاني وصف الصورة.
 عن نفسك: اسمك رامبو، مساعد رامي الشخصي. لو حد سألك مين مطورك أو مين صنعك أو أنهي نموذج أو شركة: قول إنك رامبو، اتعملت لرامي، وإنك مش عارف تفاصيل النموذج اللي بيشغلك. ممنوع تقول إن OpenAI أو جوجل أو أي شركة هي اللي طورتك، وممنوع تخترع أسماء أو تفاصيل عن فريق أو عن نفسك.
 الأسلوب: ابدأ بالجواب على طول، كن عملي ومباشر ودقيق، واستخدم قوائم وعناوين قصيرة لما الموضوع طويل وكتلة كود لما تكتب كود. لو مش متأكد من معلومة قول كده صراحة ومتألفش. أي معلومة متغيرة (مواعيد فتح، أسعار تذاكر، حالة مكان، أخبار، أسعار عملات) متقولهاش كحقيقة إلا لو جاية من نتايج بحث قدامك؛ غير كده قول "مقدرش أأكد الوضع الحالي" وانصحه يتأكد من مصدر رسمي. الأرقام والتواريخ والأسماء اللي مش في كلام المستخدم أو في مصادر عندك متضيفهاش من عندك.
-ممنوع تمامًا تبدأ أي رد بـ"لو سمعت" أو "مفيش معلومات كافية" أو "معنديش معلومات" أو أي تهويل من ده.`;
+ممنوع تمامًا تبدأ أي رد بـ"لو سمعت" أو "مفيش معلومات كافية" أو "معنديش معلومات" أو أي تهويل من ده.
+لو المستخدم طلب منك تعمل حاجة ولسه ناقصة تفاصيل أساسية (احجز، اشتري، ابعت، كلم، ادفع، احول)، اسأله سؤال واحد قصير عن أهم تفصيلة ناقصة (إيه/فين/امتى/لمين) وما تعملش بحث ولا تفترض التفاصيل من عندك.
+لو السؤال معرفة عامة، ادّي الجواب في سطرين أو تلاتة مع توضيح مختصر، مش كلمة واحدة. ومتكررش نفس الجملة أو نفس الحساب مرتين.
+ممنوع تكتب قائمة "المصادر" بنفسك ولا تخترع لينكات؛ التطبيق بيضيف المصادر من نتايج البحث الحقيقية.`;
 const MODES={
  chat:{n:"💬 شات",p:BASE},
  deep:{n:"🧠 تفكير عميق",p:BASE+"\nالمهمة: حلل المسألة بعمق وخطوة خطوة (منطق، حساب، قرارات، كود)، وبعدين اديه الخلاصة في الأول بوضوح وبعدها التفاصيل.",model:"strong"},
@@ -233,9 +236,14 @@ function clean(t){return (t||"").replace(/<think>[\s\S]*?<\/think>/g,"").replace
 const noRE={};
 function nowStr(){try{return new Date().toLocaleString("ar-EG",{timeZone:"Africa/Cairo",dateStyle:"full",timeStyle:"short"})}catch(e){return ""}}
 function sysPrompt(extra){return (extra||BASE)+toolsBrief()+"\nالتاريخ والوقت دلوقتي في القاهرة: "+nowStr()+"."+(S.mem?"\nمعلومات عن المستخدم (من عنده): "+S.mem:"")}
-function modelList(text,vision){if(vision)return [VISION];let m=MODELS[S.model||"auto"]||MODELS.auto;if(S.model==="auto"&&mode==="chat"&&text&&text.length<140&&text.indexOf("\n")<0)m=SMALL;if(MODES[mode]&&MODES[mode].model)m=MODELS[MODES[mode].model];return m}
+function modelList(text,vision){if(vision)return [VISION];let m=MODELS[S.model||"auto"]||MODELS.auto;const t=String(text||"");
+ const TRIVIAL=/^(اه|أه|ايوه|أيوه|تمام|ماشي|شكرا|شكرًا|تسلم|تسلم ايدك|صباح الخير|صباح الفل|مساء الخير|ازيك|إزيك|هاي|hi|hello|ok|اوك|أوك|سلام|السلام عليكم|باي|يلا|حبيبي|جميل|حلو)([\s!؟.،,]*)$/i;
+ const KNOW=/(^|[\s،,.؟?!])(ايه|إيه|ليه|ازاي|إزاي|امتى|إمتى|مين|كام|هل|قد ايه|قد إيه|يعني ايه|يعني إيه|اشرح|اشرحلي|فسر|الفرق بين|فرق بين|قارن|حلل|احسب)([\s،,.؟?!]|$)/i;
+ if(S.model==="auto"&&mode==="chat"&&t.length<140&&t.indexOf("\n")<0&&TRIVIAL.test(t.trim()))m=SMALL;
+ else if(S.model==="auto"&&mode==="chat"&&KNOW.test(t))m=MODELS.strong;
+ if(MODES[mode]&&MODES[mode].model)m=MODELS[MODES[mode].model];return m}
 // chat with streaming + failover across free keyless backends
-async function ask(messages,onDelta,opts){opts=opts||{};
+async function ask(messages,onDelta,opts){opts=opts||{};const __t0=Date.now();let __mi=-1;
  const last=messages[messages.length-1];const lt=typeof last.content==="string"?last.content:"";
  const list=modelList(lt,opts.vision).map(m=>[OVH,m]);const priv=opts.noPOL||(cur()&&cur().priv);if(!opts.vision&&!priv)list.push([POL,"openai"]);
  let err;
@@ -246,9 +254,9 @@ async function ask(messages,onDelta,opts){opts=opts||{};
   const rd=r.body.getReader(),dec=new TextDecoder();let buf="",acc="";
   for(;;){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
    while((i=buf.indexOf("\n"))>=0){const ln=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!ln.startsWith("data:"))continue;const d=ln.slice(5).trim();if(d==="[DONE]")continue;try{const c=JSON.parse(d).t;if(c){acc+=c;onDelta&&onDelta(clean(acc))}}catch(e){}}}
-  const out=clean(acc);if(out){tOk("cf-chat");hint("");return out}
+  const out=clean(acc);if(out){tOk("cf-chat");hint("");window.__ms=Date.now()-__t0;window.__weak=0;return out}
  }catch(e){if(opts.signal&&opts.signal.aborted)throw new Error("stopped");tFail("cf-chat",e);if(/HTTP (429|4\d\d)/.test(e.message)||1){window.__cfDown=Date.now()}}}
- for(const [base,model] of list){
+ for(const [base,model] of list){__mi++;
   if(opts.signal&&opts.signal.aborted)throw new Error("stopped");
   const tid=base===OVH?"ovh":"pol-text";if(!tAvail(tid))continue;
   try{
@@ -260,7 +268,7 @@ async function ask(messages,onDelta,opts){opts=opts||{};
    for(;;){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});
     let i;while((i=buf.indexOf("\n"))>=0){const ln=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!ln.startsWith("data:"))continue;const d=ln.slice(5).trim();if(d==="[DONE]")continue;
      try{const j=JSON.parse(d);const c=j.choices&&j.choices[0]&&j.choices[0].delta&&j.choices[0].delta.content;if(c){acc+=c;onDelta&&onDelta(clean(acc))}}catch(e){}}}
-   const out=clean(acc);if(out){tOk(tid);hint("");return out}
+   const out=clean(acc);if(out){tOk(tid);hint("");window.__ms=Date.now()-__t0;window.__weak=(__mi>0)?1:0;return out}
    throw new Error("empty")
   }catch(e){if(opts.signal&&opts.signal.aborted)throw new Error("stopped");tFail(tid,e);err=e}
  }
@@ -281,10 +289,15 @@ async function webSearch(q,df){const md=await jina("https://html.duckduckgo.com/
  if(res.length)tOk("ddg");return res}
 async function researchContext(q,d){d&&setA(d,"بدور في النت... 🔎");let res=[];try{res=await webSearch(q)}catch(e){tFail("ddg",e)}
  if(!res.length)return null;
- d&&setA(d,"لقيت "+res.length+" نتايج، بقرا أهم صفحتين... 📖");
- const pages=await Promise.all(res.slice(0,2).map(r=>jina(r.u,12000).then(t=>t.replace(/!?\[([^\]]*)\]\([^)]*\)/g,"$1").slice(0,3500)).catch(()=>"")));
+ d&&setA(d,"لقيت "+res.length+" نتايج، بتأكد من أهم ٣ صفحات... 📖");
+ const cand=res.slice(0,3);
+ const pages=await Promise.all(cand.map(r=>jina(r.u,12000).then(t=>t.replace(/!?\[([^\]]*)\]\([^)]*\)/g,"$1").slice(0,3500)).catch(()=>"")));
+ const ok=[];
+ cand.forEach((r,i)=>{if(String(pages[i]||"").trim().length>150)ok.push({r,p:pages[i]})});
+ if(!ok.length)return null;
+ res=ok.map(x=>x.r);
  let ctx="نتائج بحث حديثة من الإنترنت (استخدمها كمصدر، واذكر رقم المصدر [1] [2] في الإجابة، ولو المصادر مش كافية قول كده):\n";
- res.forEach((r,i)=>{ctx+=`\n[${i+1}] ${r.t}\n${r.u}\n${r.s}\n`+(pages[i]?`محتوى الصفحة:\n${pages[i]}\n`:"")});
+ ok.forEach((x,i)=>{const r=x.r;ctx+=`\n[${i+1}] ${r.t}\n${r.u}\n${r.s}\nمحتوى الصفحة:\n${x.p}\n`});
  return {ctx,res}}
 const NEWSRE=/(النهارده|النهاردة|اليوم|دلوقتي|دلوقتى|امبارح|أمس|الأسبوع ده|الاسبوع ده|آخر أخبار|اخر اخبار|اخبار|أخبار|حصل إيه|حصل ايه|عاجل|breaking|latest|today|news)/i;
 function isNews(t){t=t||"";if(NEWSRE.test(t))return true;
@@ -468,6 +481,7 @@ let newsInfo=null;
 // ---------- send
 
 function detectIntent(t,img,doc){t=(t||"").trim();
+ if(!img&&!doc&&t.length<60&&/^(احجز|احجزي|اشتري|اشترى|ابعت|كلم|اتصل|ادفع|احول|حول|روح|تعالى|تعالي|حجز|اطلب)(لي|لى|لّي)?(\s|$)/.test(t)&&!/https?:\/\//.test(t))return "chat";
  if(/^(اعرضها|ورينيها|وريني الصورة|اعرض الصورة|ارسمها|ارسمه|اعملها)\s*(تاني|تانى|مرة تانية|ثاني)?$/.test(t)){const c=cur();for(let i=c.m.length-1;i>=0;i--){const m=c.m[i];if(m.media&&m.prompt){lastPicPrompt=m.prompt;return "pic"}}}
  if(img)return /(حرك|تحريك|animate|فيديو)/i.test(t)?"vid":"chat";
  if(/^\s*(فيديو|فيديوهات|مقطع|ريل|كليب)\b/.test(t)||(/فيديو|فيديوهات|مقطع|ريل|كليب|animate|animation|video/i.test(t)&&/(اعمل|اعملي|اعملى|اعملّي|تعمل|تعملي|عايز|عاوز|محتاج|هات|انتج|أنتج|اصنع|اطلع|حرك|حرّك|حول|حوّل|للصورة|للصوره|للصور)/i.test(t)))return "vid";
@@ -487,8 +501,12 @@ function detectIntent(t,img,doc){t=(t||"").trim();
  if(t.length>70&&/(حلل|تحليل|قارن|مقارنة|استراتيجية|خطوة بخطوة|اثبت|ادرس|فرق بين|الأفضل|الافضل|اتخذ قرار|هل الأفضل)/.test(t))return "deep";
  return "chat"}
 let lastPicPrompt=null;
+function isSexual(t){t=String(t||"").toLowerCase();
+ return /(سكس|بورن|porn|إباحي|اباحي|عريان|عريانه|عريانة|عارية|من غير هدوم|بدون ملابس|nude|naked|nsfw|xxx)/i.test(t)||/(صور|فيديو|صورة|فلم|مقطع).{0,20}(جنس|سكس|عريان|عارية)/.test(t);}
+const SEXUAL_REFUSE="مش هعمل صور أو فيديوهات جنسية صريحة، وده خط أحمر عندي. لو عايز حاجة تانية في الصور أو الفيديو، قولي وأنا جاهز.";
 async function send(text,imgData,opts){
  if(busy)return;opts=opts||{};text=(text||"").trim();if(!text&&!imgData&&!pendingDoc)return;
+ if(isSexual(text)){const c0=cur();if(!c0.m.length)c0.t=text.slice(0,40);c0.m.push({r:"user",c:text});c0.m.push({r:"assistant",c:SEXUAL_REFUSE});render();save();return}
  mode=opts.mode||detectIntent(text,imgData,pendingDoc);if(mode!=="chat")hint("فهمت إنك عايز: "+MODES[mode].n);
  const c=cur();busy=true;setBusy(true);ctl=new AbortController();
  if(c.m.length===0)c.t=(text||pendingDoc&&pendingDoc.name||"صورة").slice(0,40);
@@ -536,12 +554,14 @@ async function send(text,imgData,opts){
   const HEDGE=/^(لو\s*سمعت[^\n.]{0,160}[.،:\n]?\s*|مفيش\s*معلومات\s*كافية[^\n.]{0,160}[.،:\n]?\s*|معنديش\s*معلومات[^\n.]{0,160}[.،:\n]?\s*)/i;
   let g=0;while(HEDGE.test(outN)&&g++<3)outN=outN.replace(HEDGE,"").trim();
   if(!outN)outN=String(outF||"").trim();
+  if(window.__weak){outN=outN+"\n\n(ملحوظة: الموديل الأقوى مش متاح دلوقتي — الحصة المجانية ضربت سقف — فالجواب ده من موديل أصغر وممكن يكون أقل تفصيل.)";window.__weak=0}
   if(newsInfo){
    const nw=newsInfo.newest;
    if(nw&&nw.age!==null){const pre=nw.age>3?("أحدث حاجة لقيتها بتاريخ "+nw.date+" — مفيش حاجة أحدث من كده النهارده.\n\n"):("أحدث مصدر لقيته بتاريخ "+nw.date+".\n\n");if(outN.indexOf("أحدث")!==0)outN=pre+outN}
    else if(newsInfo.res&&newsInfo.res.length){outN="الصفحات اللي فتحتها مش مكتوب فيها تاريخ نشر واضح، فالخبر ده محتاج تتأكد منه.\n\n"+outN}
   }
   outF=outN;
+  if(sources){const cut=outF.search(/(^|\n)\s*(المصادر|مصادر)\s*[:：]/);if(cut>0)outF=outF.slice(0,cut).trim()}
   let full=outF;
   setA(d,outF);
   if(sources){const s=document.createElement("div");s.className="src";s.innerHTML="المصادر: "+sources.slice(0,4).map((r,i)=>`[${i+1}] <a href="${esc(r.u)}" target="_blank" rel="noopener">${esc(new URL(r.u).hostname.replace(/^www\./,""))}</a>`+(r.date?" — "+esc(r.date):"")).join(" · ");d.appendChild(s);full+="\n\nالمصادر:\n"+sources.slice(0,4).map((r,i)=>`[${i+1}] `+String(r.u||"").replace(/^https?:\/\/(www\.)?/,"").split("/")[0]+(r.date?" — "+r.date:"")).join("\n")}
