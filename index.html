@@ -93,7 +93,7 @@ textarea.big{height:90px}
       <textarea id="in" rows="1" placeholder="اكتب لرامبو..."></textarea>
       <button class="rb send" id="bSend">➤</button>
     </div>
-    <div class="ver" id="verLine">رامبو نسخة 3.13 — 7 ديسمبر 2026</div>
+    <div class="ver" id="verLine">رامبو نسخة 3.11 — 7 ديسمبر 2026</div>
   </div>
 </div>
 <input type="file" id="fImg" accept="image/*" hidden>
@@ -118,7 +118,7 @@ textarea.big{height:90px}
   <select id="sLang"><option value="ar-EG">عربي (مصر)</option><option value="en-US">English</option></select>
   <button class="big" id="bTools">🧰 الأدوات المجانية — الحالة والحدود</button>
   <button class="big" id="bClr">مسح كل المحادثات</button>
-  <div class="src" style="margin-top:10px;text-align:center">رامبو نسخة 3.13 — 7 ديسمبر 2026</div>
+  <div class="src" style="margin-top:10px;text-align:center">رامبو نسخة 3.11 — 7 ديسمبر 2026</div>
   <button class="big" id="cS">تم</button>
 </div></div>
 <div class="sheet" id="shTools"><div><h3>الأدوات المجانية</h3><div id="tList"></div><button class="big" id="tProbe">🔄 افحص الأدوات دلوقتي</button><button class="big" id="tClose">إغلاق</button></div></div>
@@ -233,14 +233,9 @@ function clean(t){return (t||"").replace(/<think>[\s\S]*?<\/think>/g,"").replace
 const noRE={};
 function nowStr(){try{return new Date().toLocaleString("ar-EG",{timeZone:"Africa/Cairo",dateStyle:"full",timeStyle:"short"})}catch(e){return ""}}
 function sysPrompt(extra){return (extra||BASE)+toolsBrief()+"\nالتاريخ والوقت دلوقتي في القاهرة: "+nowStr()+"."+(S.mem?"\nمعلومات عن المستخدم (من عنده): "+S.mem:"")}
-function modelList(text,vision){if(vision)return [VISION];let m=MODELS[S.model||"auto"]||MODELS.auto;const t=String(text||"");
- const TRIVIAL=/^(اه|أه|ايوه|أيوه|تمام|ماشي|شكرا|شكرًا|تسلم|تسلم ايدك|صباح الخير|صباح الفل|مساء الخير|ازيك|إزيك|هاي|hi|hello|ok|اوك|أوك|سلام|السلام عليكم|باي|يلا|حبيبي|جميل|حلو)([\s!؟.،,]*)$/i;
- const KNOW=/(^|[\s،,.؟?!])(ايه|إيه|ايه ده|إيه ده|ليه|ازاي|إزاي|امتى|إمتى|مين|كام|هل|قد ايه|قد إيه|يعني ايه|يعني إيه|اشرح|فسر|الفرق بين|فرق بين|قارن|حلل|حل|احسب|اشرحلي)([\s،,.؟?!]|$)/i;
- if(S.model==="auto"&&mode==="chat"&&t.length<140&&t.indexOf("\n")<0&&TRIVIAL.test(t.trim()))m=SMALL;
- else if(S.model==="auto"&&mode==="chat"&&KNOW.test(t))m=MODELS.strong;
- if(MODES[mode]&&MODES[mode].model)m=MODELS[MODES[mode].model];return m}
+function modelList(text,vision){if(vision)return [VISION];let m=MODELS[S.model||"auto"]||MODELS.auto;if(S.model==="auto"&&mode==="chat"&&text&&text.length<140&&text.indexOf("\n")<0)m=SMALL;if(MODES[mode]&&MODES[mode].model)m=MODELS[MODES[mode].model];return m}
 // chat with streaming + failover across free keyless backends
-async function ask(messages,onDelta,opts){opts=opts||{};const __t0=Date.now();let __mi=-1;
+async function ask(messages,onDelta,opts){opts=opts||{};
  const last=messages[messages.length-1];const lt=typeof last.content==="string"?last.content:"";
  const list=modelList(lt,opts.vision).map(m=>[OVH,m]);const priv=opts.noPOL||(cur()&&cur().priv);if(!opts.vision&&!priv)list.push([POL,"openai"]);
  let err;
@@ -251,9 +246,9 @@ async function ask(messages,onDelta,opts){opts=opts||{};const __t0=Date.now();le
   const rd=r.body.getReader(),dec=new TextDecoder();let buf="",acc="";
   for(;;){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
    while((i=buf.indexOf("\n"))>=0){const ln=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!ln.startsWith("data:"))continue;const d=ln.slice(5).trim();if(d==="[DONE]")continue;try{const c=JSON.parse(d).t;if(c){acc+=c;onDelta&&onDelta(clean(acc))}}catch(e){}}}
-  const out=clean(acc);if(out){tOk("cf-chat");hint("");window.__ms=Date.now()-__t0;window.__weak=0;return out}
+  const out=clean(acc);if(out){tOk("cf-chat");hint("");return out}
  }catch(e){if(opts.signal&&opts.signal.aborted)throw new Error("stopped");tFail("cf-chat",e);if(/HTTP (429|4\d\d)/.test(e.message)||1){window.__cfDown=Date.now()}}}
- for(const [base,model] of list){__mi++;
+ for(const [base,model] of list){
   if(opts.signal&&opts.signal.aborted)throw new Error("stopped");
   const tid=base===OVH?"ovh":"pol-text";if(!tAvail(tid))continue;
   try{
@@ -265,7 +260,7 @@ async function ask(messages,onDelta,opts){opts=opts||{};const __t0=Date.now();le
    for(;;){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});
     let i;while((i=buf.indexOf("\n"))>=0){const ln=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!ln.startsWith("data:"))continue;const d=ln.slice(5).trim();if(d==="[DONE]")continue;
      try{const j=JSON.parse(d);const c=j.choices&&j.choices[0]&&j.choices[0].delta&&j.choices[0].delta.content;if(c){acc+=c;onDelta&&onDelta(clean(acc))}}catch(e){}}}
-   const out=clean(acc);if(out){tOk(tid);hint("");window.__ms=Date.now()-__t0;window.__weak=(__mi>0)?1:0;return out}
+   const out=clean(acc);if(out){tOk(tid);hint("");return out}
    throw new Error("empty")
   }catch(e){if(opts.signal&&opts.signal.aborted)throw new Error("stopped");tFail(tid,e);err=e}
  }
@@ -286,15 +281,10 @@ async function webSearch(q,df){const md=await jina("https://html.duckduckgo.com/
  if(res.length)tOk("ddg");return res}
 async function researchContext(q,d){d&&setA(d,"بدور في النت... 🔎");let res=[];try{res=await webSearch(q)}catch(e){tFail("ddg",e)}
  if(!res.length)return null;
- d&&setA(d,"لقيت "+res.length+" نتايج، بتأكد من أهم ٣ صفحات... 📖");
- const cand=res.slice(0,3);
- const pages=await Promise.all(cand.map(r=>jina(r.u,12000).then(t=>t.replace(/!?\[([^\]]*)\]\([^)]*\)/g,"$1").slice(0,3500)).catch(()=>"")));
- const ok=[];
- cand.forEach((r,i)=>{if(String(pages[i]||"").trim().length>150)ok.push({r,p:pages[i]})});
- if(!ok.length)return null;
- res=ok.map(x=>x.r);
+ d&&setA(d,"لقيت "+res.length+" نتايج، بقرا أهم صفحتين... 📖");
+ const pages=await Promise.all(res.slice(0,2).map(r=>jina(r.u,12000).then(t=>t.replace(/!?\[([^\]]*)\]\([^)]*\)/g,"$1").slice(0,3500)).catch(()=>"")));
  let ctx="نتائج بحث حديثة من الإنترنت (استخدمها كمصدر، واذكر رقم المصدر [1] [2] في الإجابة، ولو المصادر مش كافية قول كده):\n";
- ok.forEach((x,i)=>{const r=x.r;ctx+=`\n[${i+1}] ${r.t}\n${r.u}\n${r.s}\nمحتوى الصفحة:\n${x.p}\n`});
+ res.forEach((r,i)=>{ctx+=`\n[${i+1}] ${r.t}\n${r.u}\n${r.s}\n`+(pages[i]?`محتوى الصفحة:\n${pages[i]}\n`:"")});
  return {ctx,res}}
 const NEWSRE=/(النهارده|النهاردة|اليوم|دلوقتي|دلوقتى|امبارح|أمس|الأسبوع ده|الاسبوع ده|آخر أخبار|اخر اخبار|اخبار|أخبار|حصل إيه|حصل ايه|عاجل|breaking|latest|today|news)/i;
 function isNews(t){t=t||"";if(NEWSRE.test(t))return true;
@@ -353,7 +343,8 @@ const NEWS_SRC=[
 // مواقع مصرية بس. أي مصدر مش مصري ميدخلش بول أخبار مصر خالص.
 const EG_HOSTS=["youm7.com","parlmany.com","shorouknews.com","masrawy.com","almasryalyoum.com","cairo24.com","elbalad.news","vetogate.com","elwatannews.com","aldawlanews.com","akhbarelyom.com","dostor.org","alwafd.news","albawabhnews.com","almalnews.com","amwalalghad.com","mubasher.info","ahram.org.eg","ahramonline.com","egyptindependent.com","dailynewsegypt.com","madamasr.com","sis.gov.eg","cabinet.gov.eg","stateinfo.gov.eg"];
 function hostOf(u){try{return new URL(u).hostname.replace(/^www\./,"").toLowerCase()}catch(e){return ""}}
-function isEgHost(h){if(!h)return false;if(h==="eg"||h.endsWith(".eg"))return true;return EG_HOSTS.some(function(d){return h===d||h.endsWith("."+d)})}
+function hostOk(h){return /^([a-z0-9-]+\.)+[a-z]{2,}$/.test(h||"")}
+function isEgHost(h){if(!h||!hostOk(h))return false;if(h==="eg"||h.endsWith(".eg"))return true;return EG_HOSTS.some(function(d){return h===d||h.endsWith("."+d)})}
 const STOPW={في:1,من:1,على:1,عن:1,الى:1,إلى:1,هو:1,هي:1,ايه:1,إيه:1,اخبار:1,أخبار:1,اخبارها:1,آخر:1,اخر:1,النهارده:1,النهاردة:1,اليوم:1,دلوقتي:1,دلوقتى:1,حصل:1,كان:1,مع:1,بين:1,بعد:1,قبل:1,بس:1,مش:1,عايز:1,اعرف:1,قولي:1,كده:1,ده:1,دي:1,ولا:1,او:1,أو:1,فيه:1,فيها:1};
 function normAr(t){return String(t||"").replace(/[\u064B-\u0652\u0640]/g,"").replace(/[أإآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/\s+/g," ").trim()}
 function qTokens(q){const seen={},out=[];normAr(q).split(/[^\u0621-\u064A0-9A-Za-z]+/).forEach(w=>{if(w.length<3||STOPW[w]||seen[w])return;seen[w]=1;out.push(w)});return out}
@@ -420,7 +411,7 @@ async function newsContext(q,d){
    d&&setA(d,"مفيش عنوان مطابق في المواقع المصرية، بجرب بحث تاني... 🔎");
    const found=[];
    try{const res=await webSearch(q+" أخبار مصر","w");
-    (res||[]).forEach(function(r,i){const h=hostOf(r.u);if(!isEgHost(h))return;
+    (res||[]).forEach(function(r,i){const h=hostOf(r.u);if(!isEgHost(h)||!hostOk(h))return;
      found.push({t:tidyT(cleanT(r.t)),u:r.u,src:r.s||h,host:h,n:need,order:99,pos:i,date:findDate(r.u)||findDate(r.s)||""})});
    }catch(e){tFail("ddg",e)}
    if(!found.length)return null;
@@ -439,7 +430,7 @@ async function newsContext(q,d){
   return {g:g,date:date,fresh:(date&&date===today)?1:0,cover:cover,rel:rel,score:(cover>1?3:0)+rel+((date&&date===today)?1:0),best:best,order:Math.min.apply(null,g.items.map(function(x){return x.order}))};
  });
  scored.sort(function(a,b){return generic?((b.score-a.score)||(a.order-b.order)||(a.best.pos-b.best.pos)):((b.best.n-a.best.n)||(b.score-a.score)||(a.order-b.order))});
- const picks=[];const perHost={};
+ let picks=[];const perHost={};
  for(const sc of scored){
   if(picks.length>=4)break;
   const h=sc.best.host;if((perHost[h]||0)>=(generic?1:2))continue;
@@ -449,10 +440,12 @@ async function newsContext(q,d){
  if(!picks.length)return null;
  d&&setA(d,"بفتح "+picks.length+" خبر من المواقع المصرية... 📖");
  const pages=await Promise.all(picks.map(function(p){return jina(p.u,15000).catch(function(){return ""})}));
- picks.forEach(function(p,i){const raw=String(pages[i]||"");const dt=findDate(raw)||p.date||"";p.date=dt;p.age=ageDays(dt)});
- const liveP=picks.filter(function(p,i){return String(pages[i]||"").trim().length>150});
- if(!liveP.length)return null;
- picks.length=0;liveP.forEach(function(x){picks.push(x)});
+ const live=[];
+ picks.forEach(function(p,i){const raw=String(pages[i]||"");if(raw.length<400)return;
+  if(/^\s*\{/.test(raw)&&/error/i.test(raw.slice(0,300)))return;
+  const dt=findDate(raw)||p.date||"";p.date=dt;p.age=ageDays(dt);live.push(p)});
+ picks=live;
+ if(!picks.length)return null;
  const head=generic?("أبرز أخبار مصر النهارده — "+todayAr()):("أبرز اللي في المواقع المصرية عن «"+q+"» — "+todayAr());
  let digest=head;
  picks.forEach(function(p,i){
@@ -467,7 +460,6 @@ let newsInfo=null;
 function detectIntent(t,img,doc){t=(t||"").trim();
  if(/^(اعرضها|ورينيها|وريني الصورة|اعرض الصورة|ارسمها|ارسمه|اعملها)\s*(تاني|تانى|مرة تانية|ثاني)?$/.test(t)){const c=cur();for(let i=c.m.length-1;i>=0;i--){const m=c.m[i];if(m.media&&m.prompt){lastPicPrompt=m.prompt;return "pic"}}}
  if(img)return /(حرك|تحريك|animate|فيديو)/i.test(t)?"vid":"chat";
- if(/^\s*(فيديو|فيديوهات|مقطع|ريل|كليب)\b/.test(t)||(/فيديو|فيديوهات|مقطع|ريل|كليب|animate|animation|video/i.test(t)&&/(اعمل|اعملي|اعملى|اعملّي|تعمل|تعملي|عايز|عاوز|محتاج|هات|انتج|أنتج|اصنع|اطلع|حرك|حرّك|حول|حوّل|للصورة|للصوره|للصور)/i.test(t)))return "vid";
  if(/(^|\s)(ارسم|ارسمي|ارسملي|ارسملى|صمم|صممي|صمملي)(\s|$)/.test(t)||/(اعمل|اعملي|اعملى|ولد|ولّد|عايز|عاوز|محتاج|هات|انتج|أنتج|اصنع|اطلع).{0,25}(صورة|صوره|صور|لوجو|شعار|بوستر|رسمة|رسمه|انفوجراف)/.test(t)||/generate (an? )?(image|picture|logo|photo)|(^|\s)draw /i.test(t))return "pic";
  if(/(اعمل|اعملي|اعملى|اعملّي|عايز|عاوز|محتاج|هات).{0,14}(كرتون|كرتوني|انيميشن|أنيميشن|رسوم متحركة).{0,50}(بيتمشي|بيمشي|بيجري|بيلعب|بياكل|بيرقص|بيتحرك|بيسوق|بيضحك|بيتكلم|بيطير|بيسبح)/.test(t))return "vid";
  if(/(اعمل|اعملي|اعملى|ولد|ولّد|عايز|عاوز|محتاج|هات|انتج|أنتج|اصنع|حرك).{0,25}(فيديو|فيديوهات|ريل|مقطع|كليب)|generate (a )?video|make (a )?video/i.test(t))return "vid";
@@ -533,7 +525,6 @@ async function send(text,imgData,opts){
   const HEDGE=/^(لو\s*سمعت[^\n.]{0,160}[.،:\n]?\s*|مفيش\s*معلومات\s*كافية[^\n.]{0,160}[.،:\n]?\s*|معنديش\s*معلومات[^\n.]{0,160}[.،:\n]?\s*)/i;
   let g=0;while(HEDGE.test(outN)&&g++<3)outN=outN.replace(HEDGE,"").trim();
   if(!outN)outN=String(outF||"").trim();
-  if(window.__weak){outN=outN+"\n\n(ملحوظة: الموديل الأقوى مش متاح دلوقتي — الحصة المجانية ضربت سقف — فالجواب ده من موديل أصغر وممكن يكون أقل تفصيل.)";window.__weak=0}
   if(newsInfo){
    const nw=newsInfo.newest;
    if(nw&&nw.age!==null){const pre=nw.age>3?("أحدث حاجة لقيتها بتاريخ "+nw.date+" — مفيش حاجة أحدث من كده النهارده.\n\n"):("أحدث مصدر لقيته بتاريخ "+nw.date+".\n\n");if(outN.indexOf("أحدث")!==0)outN=pre+outN}
