@@ -71,6 +71,8 @@ label{font-size:13px;color:var(--mut)}
 .src{font-size:12px;color:var(--mut);margin-top:6px}
 .ver{font-size:11px;color:var(--mut);opacity:.55;text-align:center;margin-top:3px}
 textarea.big{height:90px}
+.watchbar{display:flex;gap:8px;align-items:center;justify-content:space-between;background:#2a2113;border:1px solid #6b5320;color:#f4d58d;border-radius:12px;padding:8px 12px;margin:8px 12px;font-size:13px}
+.watchbar button{background:#f4a11a;border:0;color:#1b1b1b;font-weight:700;border-radius:9px;padding:5px 12px;font-size:13px}
 </style>
 </head>
 <body>
@@ -1060,7 +1062,20 @@ $("tClose").onclick=()=>$("shTools").classList.remove("on");
 $("tProbe").onclick=()=>{probeTools()};
 $("bClr").onclick=()=>{if($("bClr").dataset.s){CH=[];S.cur=null;save();render();$("bClr").dataset.s="";$("bClr").textContent="مسح كل المحادثات";$("shSet").classList.remove("on")}else{$("bClr").dataset.s=1;$("bClr").textContent="اضغط تاني للتأكيد"}};
 addEventListener("offline",()=>hint("مفيش إنترنت. رامبو أونلاين محتاج نت. "));
-modesUI();render();loadVids().then(()=>render());
+async function loadWatch(){try{
+ const r=await fetch("data/watch-beit-elwatan.json?ts="+Date.now(),{cache:"no-store"});if(!r.ok)return;
+ const j=await r.json();const items=(j.items||[]).slice(0,10);if(!items.length)return;
+ const upd=String(j.updatedAt||"").slice(0,16).replace("T"," ");
+ const bar=document.createElement("div");bar.className="watchbar";
+ const sp=document.createElement("span");sp.textContent="📌 متابعة بيت الوطن — جديد: "+(j.newCount||0)+" · آخر تحديث: "+upd;
+ const b=document.createElement("button");b.textContent="اعرض";
+ b.onclick=()=>{let txt="📌 متابعة بيت الوطن — آخر تحديث: "+upd+"\n\n";
+  items.forEach((x,i)=>{txt+=(i+1)+". "+x.t+"\n   المصدر: "+(x.src||"")+(x.date?" · "+x.date:"")+"\n   "+x.u+"\n"});
+  const c=cur();c.m.push({r:"assistant",c:txt});render();bar.remove()};
+ bar.appendChild(sp);bar.appendChild(b);
+ const log=$("log");if(log&&log.parentNode)log.parentNode.insertBefore(bar,log);
+}catch(e){}}
+modesUI();render();loadVids().then(()=>render());loadWatch();
 setTimeout(()=>{try{recoverRec()}catch(e){}},2500);
 {const al=$("aLang");al.value=S.alang||"auto";al.onchange=()=>{S.alang=al.value;save()}}
 </script>
