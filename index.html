@@ -108,6 +108,7 @@ textarea.big{height:90px}
   <label>لغة الإملاء</label>
   <select id="sLang"><option value="ar-EG">عربي (مصر)</option><option value="en-US">English</option></select>
   <button class="big" id="bClr">مسح كل المحادثات</button>
+  <div class="src" style="margin-top:10px;text-align:center">رامبو نسخة 3.6 — 7 ديسمبر 2026</div>
   <button class="big" id="cS">تم</button>
 </div></div>
 
@@ -200,7 +201,15 @@ function vidActs(d,url,prompt){
  d.appendChild(a)}
 function mediaEl(m){if(m.type==="gone"){const s=document.createElement("div");s.textContent="🖼️ (الصورة اتمسحت من الذاكرة عشان المساحة)";return s}
  if(m.type==="image"){const i=document.createElement("img");i.src=m.url;return i}
- if(m.type==="video"){const v=document.createElement("video");v.src=m.url;v.controls=true;v.playsInline=true;v.loop=true;return v}}
+ if(m.type==="video"){
+  const src=(m.id&&vidUrls[m.id])||m.url;
+  const note=t=>{const s=document.createElement("div");s.className="src";s.textContent=t;return s};
+  if(!src)return note("🎬 الفيديو ده مش محفوظ عندك (النسخ القديمة كانت بتحفظه على سيرفر مؤقت واتمسح). اعمل واحد جديد.");
+  const v=document.createElement("video");v.src=src;v.controls=true;v.playsInline=true;v.setAttribute("playsinline","");v.setAttribute("webkit-playsinline","");v.loop=true;v.muted=true;v.defaultMuted=true;v.autoplay=true;v.preload="auto";v.style.width="100%";
+  v.onerror=()=>{const n=note("🎬 الفيديو ده مش متاح دلوقتي (النسخة القديمة كانت بتحفظه على سيرفر مؤقت). اعمل واحد جديد.");if(v.parentNode)v.parentNode.replaceChild(n,v)};
+  const go=()=>{try{const p=v.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}};
+  v.onloadeddata=go;v.oncanplay=go;setTimeout(go,700);
+  return v}}
 function render(){$("log").innerHTML="";const c=cur();if(!c.m.length)bubble("s","أهلاً يا رامي 👋 أنا رامبو. اكتب أي حاجة وأنا أفهم عايز إيه: سؤال، بحث في النت، صورة، فيديو، ترجمة، تلخيص، كود، مذاكرة. وتقدر تبعت صورة 📷 أو ملف 📎 أو تسجيل 🎙️ أو تتكلم 🎤.");
  c.m.forEach((m,i)=>{const d=bubble(m.r==="user"?"u":"a",m.media?"":(m.show||(typeof m.c==="string"?m.c:"")),m.img);if(m.media){d.appendChild(mediaEl(m.media))}if(m.r!=="user"){if(m.media&&m.media.type==="video")vidActs(d,m.media.url,m.vprompt);else acts(d,m.c,i===c.m.length-1)}});}
 function modesUI(){}
@@ -395,8 +404,16 @@ async function genImage(prompt,c){const d=bubble("a","برسم الصورة... �
  }catch(e){if(ctl&&ctl.signal.aborted){d.textContent="اتوقف."}else{d.textContent="معرفتش أرسم الصورة دلوقتي (المصادر المجانية مشغولة أو الحد بتاعها خلص). ";const b=document.createElement("button");b.className="chip";b.textContent="🔄 جرّب تاني";b.onclick=()=>{if(busy)return;lastPicPrompt=prompt;send("ارسمها تاني")};d.appendChild(b)}}
  finally{busy=false;setBusy(false);hint("")}
 }
+// ---------- media store: video bytes kept on the phone
+const vidUrls={};
+function mdb(){return new Promise((ok,no)=>{const r=indexedDB.open("rambo-media",1);r.onupgradeneeded=()=>r.result.createObjectStore("vid",{keyPath:"id"});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+async function mPut(id,blob){try{const d=await mdb();await new Promise((ok,no)=>{const t=d.transaction("vid","readwrite");t.objectStore("vid").put({id,blob,ts:Date.now()});t.oncomplete=ok;t.onerror=no})}catch(e){}}
+async function mAll(){try{const d=await mdb();return await new Promise((ok,no)=>{const q=d.transaction("vid").objectStore("vid").getAll();q.onsuccess=()=>ok(q.result);q.onerror=no})}catch(e){return[]}}
+async function mTrim(keep){try{const all=(await mAll()).sort((a,b)=>b.ts-a.ts);if(all.length<=keep)return;const d=await mdb();await new Promise(ok=>{const t=d.transaction("vid","readwrite");for(const o of all.slice(keep))t.objectStore("vid").delete(o.id);t.oncomplete=ok;t.onerror=ok})}catch(e){}}
+async function loadVids(){try{const all=await mAll();for(const r of all){if(r.blob&&!vidUrls[r.id])vidUrls[r.id]=URL.createObjectURL(r.blob)}}catch(e){}}
 async function uploadGradio(base,dataUrl){const b=await (await fetch(dataUrl)).blob();const fd=new FormData();fd.append("files",b,"in.jpg");const r=await fetch(base+"/upload?upload_id="+Math.random().toString(36).slice(2),{method:"POST",body:fd,signal:ctl&&ctl.signal});if(!r.ok)throw new Error("upload "+r.status);const j=await r.json();return {path:j[0],meta:{_type:"gradio.FileData"}}}
-async function gradioRun(base,fn,data,signal){const sh=Math.random().toString(36).slice(2,12);
+async function gradioRun(base,fn,data,signal){
+ const sh=Math.random().toString(36).slice(2,12);
  const jr=await fetch(base+"/queue/join",{method:"POST",headers:{"Content-Type":"application/json"},signal,body:JSON.stringify({data,fn_index:fn,session_hash:sh,trigger_id:null,event_data:null})});
  if(!jr.ok)throw new Error("join "+jr.status);
  const r=await fetch(base+"/queue/data?session_hash="+sh,{signal});if(!r.ok||!r.body)throw new Error("stream "+r.status);
@@ -407,19 +424,32 @@ async function gradioRun(base,fn,data,signal){const sh=Math.random().toString(36
   if(out)break}
  if(!out)throw new Error("no result");
  if(out.success===false||!out.output||!out.output.data){const er=String((out.output&&out.output.error)||"failed");
-  if(/quota|ZeroGPU|GPU limit|runs limit/i.test(er))throw new Error("quota");throw new Error(er.slice(0,110))}
+  if(/quota|ZeroGPU|GPU limit|runs limit|exceeded/i.test(er))throw new Error("quota");throw new Error(er.slice(0,110))}
  return out.output.data}
 const WAN="https://zerogpu-aoti-wan2-2-fp8da-aoti-faster.hf.space/gradio_api";
+const VID_NEG="blurry, static, low quality, subtitles, watermark, deformed, distorted, extra fingers, bad hands";
 const VID_ROUTES=[
- {name:"wan",base:WAN,fn:0,mk:(img,en,sec,land)=>[img,en,6,"è²è°è³ä¸½, è¿æ, éæ, ç»èæ¨¡ç³ä¸æ¸, å­å¹, ç»ä½, éæ­¢, ä½è´¨é, ä¸éç, ç¸å½¢ç",Math.min(5,Math.max(2,sec)),1,1,Math.floor(Math.random()*1e9),false]},
+ {name:"wan",base:WAN,fn:0,mk:(img,en,sec,land)=>[img,en,6,VID_NEG,Math.min(5,Math.max(2,sec)),1,1,Math.floor(Math.random()*1e9),false]},
  {name:"ltx",base:VSPACE,fn:2,mk:(img,en,sec,land)=>[en,img,land?512:832,land?832:512,Math.min(5,Math.max(2,sec)),Math.floor(Math.random()*1e9),"conv",false,false,false]}
 ];
-async function stillForVideo(prompt){const en=addLandmarks(await toEnglish(prompt.replace(/ÙÙØ¯ÙÙ|ÙÙØ·Ø¹|Ø±ÙÙ/g,"ØµÙØ±Ø©"),"image"),prompt);
+async function stillForVideo(prompt){
+ const clean=String(prompt||"").replace(/فيديو|فيديوهات|مقطع|ريل/g,"صورة");
+ const en=addLandmarks(await toEnglish(clean,"image"),prompt);
  const r=await post(CF+"/image",{prompt:en},ctl&&ctl.signal);const b=await r.blob();
  return await new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(b)})}
-function realVideo(url,ms){return new Promise(ok=>{const v=document.createElement("video");v.muted=true;v.playsInline=true;v.preload="auto";let done=false;
- const fin=r=>{if(done)return;done=true;ok(r)};v.onloadedmetadata=()=>fin(v.videoWidth>0&&v.duration>0.4);v.onerror=()=>fin(false);
- v.src=url;setTimeout(()=>fin(v.videoWidth>0&&v.duration>0.4),ms||15000)})}
+async function fetchVid(url,signal){
+ const r=await fetch(url,{signal});if(!r.ok)throw new Error("file "+r.status);const b=await r.blob();
+ const h=new Uint8Array(await b.slice(0,12).arrayBuffer());
+ const mp4=h[4]===0x66&&h[5]===0x74&&h[6]===0x79&&h[7]===0x70;
+ const webm=h[0]===0x1a&&h[1]===0x45&&h[2]===0xdf&&h[3]===0xa3;
+ if(!mp4&&!webm)throw new Error("notvideo");
+ if(b.size<20000)throw new Error("small");
+ return new Blob([b],{type:mp4?"video/mp4":"video/webm"})}
+function probeVideo(u,ms){return new Promise(ok=>{const v=document.createElement("video");v.muted=true;v.playsInline=true;v.setAttribute("playsinline","");v.setAttribute("webkit-playsinline","");v.preload="auto";v.style.cssText="position:fixed;left:-9999px;top:0;width:2px;height:2px;opacity:0";
+ let done=false;const fin=r=>{if(done)return;done=true;try{v.removeAttribute("src");v.load()}catch(e){}try{v.remove()}catch(e){}ok(r)};
+ v.onloadedmetadata=()=>fin(v.videoWidth>0&&v.duration>0.3);v.onerror=()=>fin(false);
+ document.body.appendChild(v);try{v.src=u;v.load()}catch(e){}
+ setTimeout(()=>fin(v.videoWidth>0&&v.duration>0.3),ms||12000)})}
 function kenBurns(src,secs){return new Promise((ok,no)=>{const im=new Image();im.onload=()=>{try{
  const W=720,H=720,cv=document.createElement("canvas");cv.width=W;cv.height=H;const g=cv.getContext("2d");
  const mt=["video/mp4","video/webm;codecs=vp9","video/webm"].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t));
@@ -434,58 +464,74 @@ function kenBurns(src,secs){return new Promise((ok,no)=>{const im=new Image();im
   if(p<1)requestAnimationFrame(draw);else setTimeout(()=>rec.stop(),150)};
  rec.start(250);draw()}catch(e){no(e)}};im.onerror=()=>no(new Error("img"));im.src=src})}
 async function motionFallback(prompt,c,d,srcIn){
- setA(d,"Ø¨Ø­ÙÙÙ Ø§ÙØµÙØ±Ø© ÙÙÙØ¯ÙÙ ÙØªØ­Ø±Ù... ðï¸");
+ setA(d,"بحوّل الصورة لفيديو متحرك... 🎞️");
  let src=srcIn;
- if(!src){const en=addLandmarks(await toEnglish(prompt.replace(/ÙÙØ¯ÙÙ|ÙÙØ·Ø¹|Ø±ÙÙ/g,"ØµÙØ±Ø©"),"image"),prompt);
+ if(!src){const clean=String(prompt||"").replace(/فيديو|فيديوهات|مقطع|ريل/g,"صورة");
+  const en=addLandmarks(await toEnglish(clean,"image"),prompt);
   const r=await post(CF+"/image",{prompt:en},ctl.signal);const b=await r.blob();
   src=await new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(b)})}
  const vb=await kenBurns(src,6);const url=URL.createObjectURL(vb);
  d.textContent="";const v=mediaEl({type:"video",url});v.muted=true;v.autoplay=true;d.appendChild(v);
  vidBlobs[url]=new File([vb],vb.type==="video/mp4"?"rambo.mp4":"rambo.webm",{type:vb.type});
  vidActs(d,url,prompt);
- const cap=document.createElement("div");cap.className="src";cap.textContent="(Ø¯Ù ØµÙØ±Ø© ÙØªØ­Ø±ÙØ©Ø ÙØ´ ÙÙØ¯ÙÙ ÙØªÙÙÙØ¯ Ø­ÙÙÙÙ)";d.appendChild(cap);
- c.m.push({r:"assistant",c:"[ØµÙØ±Ø© ÙØªØ­Ø±ÙØ©] "+prompt,media:{type:"image",url:src},prompt:prompt});save()}
-async function genVideo(prompt,imgFull,c){const d=bubble("a","Ø¨Ø¬ÙÙØ² Ø§ÙÙÙØ¯ÙÙ... ð¬");
+ const cap=document.createElement("div");cap.className="src";cap.textContent="(دي صورة متحركة، مش فيديو متولّد حقيقي)";d.appendChild(cap);
+ c.m.push({r:"assistant",c:"[صورة متحركة] "+prompt,media:{type:"image",url:src},prompt:prompt});save()}
+async function genVideo(prompt,imgFull,c){const d=bubble("a","بجهّز الفيديو... 🎬");
  try{
-  const sec=Math.min(5,Math.max(2,parseInt((prompt.match(/(\d)\s*(Ø«ÙØ§ÙÙ|Ø«Ø§ÙÙØ©|Ø«Ø§ÙÙÙ|sec|s\b)/)||[])[1])||4));
-  const land=/Ø£ÙÙÙ|Ø§ÙÙÙ|landscape|Ø¹Ø±ÙØ¶/.test(prompt);
-  const cart=/ÙØ±ØªÙÙ|Ø§ÙÙÙÙØ´Ù|Ø£ÙÙÙÙØ´Ù|Ø±Ø³ÙÙ ÙØªØ­Ø±ÙØ©|animat|cartoon/i.test(prompt);
+  const sec=Math.min(5,Math.max(2,parseInt((String(prompt||"").match(/(\d)\s*(ثواني|ثانية|ثانيه|ثانيتين|sec|s\b)/)||[])[1])||4));
+  const land=/أفقي|افقي|landscape|عريض/.test(prompt||"");
+  const cart=/كرتون|انيميشن|أنيميشن|رسوم متحركة|animat|cartoon/i.test(prompt||"");
   let en=addLandmarks((await toEnglish(prompt,"video")).slice(0,520),prompt).slice(0,900);
   if(cart&&!/cartoon|animated/i.test(en))en="3D animated cartoon style like a Pixar movie, NOT realistic, NOT live action. "+en;
   let src=imgFull;
-  if(!src){setA(d,"Ø¨Ø±Ø³Ù Ø£ÙÙ ÙÙØ·Ø© ÙÙÙÙØ¯ÙÙ... ð¨");src=await stillForVideo(prompt)}
-  setA(d,"Ø¨Ø±ÙØ¹ Ø§ÙØµÙØ±Ø© ÙØ¨Ø¬ÙÙØ² Ø§ÙØªÙÙÙØ¯... ð¬");
-  let url=null,quota=false,lastErr="";
-  for(const rt of VID_ROUTES){if(url)break;
+  if(!src){setA(d,"برسم أول لقطة للفيديو... 🎨");src=await stillForVideo(prompt)}
+  setA(d,"برفع الصورة وبهيّئ التوليد... 🎬");
+  let blob=null,quota=false,lastErr="",directUrl=null;
+  for(const rt of VID_ROUTES){if(blob||directUrl)break;
    try{
-    setA(d,"Ø¨ÙØªÙÙÙØ¯ Ø§ÙÙÙØ¯ÙÙ... ð¥ (ÙÙÙÙ ÙØ§Ø®Ø¯ Ø¯ÙÙÙØ©)");
+    setA(d,"بتولّد الفيديو... 🎥 (ممكن ياخد دقيقة)");
     const img=await uploadGradio(rt.base,src);
     const data=rt.mk(img,en+(cart?", smooth cartoon animation, vibrant colors":", cinematic, natural motion"),sec,land);
     const out=await gradioRun(rt.base,rt.fn,data,ctl&&ctl.signal);
     const f=out&&out[0];const u=f&&(f.url||(f.path&&rt.base+"/file="+f.path));
-    if(u&&await realVideo(u))url=u;else lastErr="notvideo";
+    if(!u)throw new Error("nofile");
+    try{blob=await fetchVid(u,ctl&&ctl.signal)}
+    catch(e){if(/stopped|abort/i.test(String(e.message||e)))throw e;
+     if(await probeVideo(u,12000))directUrl=u;else throw e}
    }catch(e){if(/stopped|abort/i.test(String(e.message||e)))throw e;
     if(e.message==="quota")quota=true;else lastErr=String(e.message||e).slice(0,90)}
   }
-  if(!url)throw new Error(quota?"quota":"fail");
-  d.textContent="";d.appendChild(mediaEl({type:"video",url}));
+  if(!blob&&!directUrl)throw new Error(quota?"quota":"fail");
+  let id=null,url=directUrl;
+  if(blob){
+   id="v"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+   await mPut(id,blob);mTrim(8);
+   url=URL.createObjectURL(blob);vidUrls[id]=url;
+   vidBlobs[url]=new File([blob],"rambo.mp4",{type:blob.type});
+  }
+  d.textContent="";const v=mediaEl({type:"video",id,url});d.appendChild(v);
+  const cap=document.createElement("div");cap.className="src";
+  cap.textContent=blob?"🎬 فيديو حقيقي — بيتشغّل لوحده، ومحفوظ عندك جوه التطبيق":"🎬 فيديو حقيقي — بيتشغّل لوحده (النسخة دي مش محفوظة عندك، حمّلها لو عايز تحتفظ بيها)";
+  d.appendChild(cap);
   vidActs(d,url,prompt);
-  c.m.push({r:"assistant",c:"[ÙÙØ¯ÙÙ] "+prompt,media:{type:"video",url},vprompt:prompt});save();
+  const nm={r:"assistant",c:"[فيديو] "+prompt,media:{type:"video",id:id,url:url},vprompt:prompt};
+  c.m.push(nm);save();
  }catch(e){
-  if(/stopped|abort/i.test(String(e.message||e))){d.textContent="Ø§ØªÙÙÙ."}
+  if(/stopped|abort/i.test(String(e.message||e))){d.textContent="اتوقف."}
   else{
    d.textContent=e.message==="quota"
-    ?"Ø­ØµØ© ØªÙÙÙØ¯ Ø§ÙÙÙØ¯ÙÙ Ø§ÙÙØ¬Ø§ÙÙØ© Ø®ÙØµØª Ø¯ÙÙÙØªÙ (Ø¨ØªØªØ¬Ø¯Ø¯ ÙÙ Ù¢Ù¤ Ø³Ø§Ø¹Ø©). Ø¬Ø±ÙØ¨ ØªØ§ÙÙ Ø¨Ø¹Ø¯ÙÙØ Ø£Ù Ø£ÙØ¯Ø± Ø£Ø¹ÙÙÙ ØµÙØ±Ø© ÙØªØ­Ø±ÙØ© ÙÙ ØµÙØ±Ø© ÙØ±ØªÙÙÙØ©."
-    :"ÙÙØ¯Ø±ØªØ´ Ø£ÙÙÙØ¯ ÙÙØ¯ÙÙ Ø­ÙÙÙÙ Ø¯ÙÙÙØªÙ. Ø¬Ø±ÙØ¨ ØªØ§ÙÙØ Ø£Ù Ø®ÙÙÙÙÙ Ø£Ø¹ÙÙÙ ØµÙØ±Ø© ÙØªØ­Ø±ÙØ©.";
-   const rg=document.createElement("button");rg.className="chip";rg.textContent="ð Ø¬Ø±ÙØ¨ ØªØ§ÙÙ";
+    ?"حصة توليد الفيديو المجانية خلصت دلوقتي (بتتجدّد بعد ٢٤ ساعة تقريبًا). مش هعرضلك صورة وأقولك دي فيديو. جرّب بعدين، أو اطلب مني صورة متحركة وانا هقولك صريح إنها صورة متحركة."
+    :"مقدرتش أولّد فيديو حقيقي دلوقتي (السيرفرات المجانية مشغولة). مش هعرضلك صورة وأقولك دي فيديو.";
+   const rg=document.createElement("button");rg.className="chip";rg.textContent="🔄 جرّب تاني";
    rg.onclick=()=>{if(busy)return;send(prompt,imgFull?{full:imgFull,thumb:null}:null,{mode:"vid"})};d.appendChild(rg);
-   const mv=document.createElement("button");mv.className="chip";mv.textContent="ðï¸ Ø§Ø¹ÙÙÙØ§ ØµÙØ±Ø© ÙØªØ­Ø±ÙØ©";
+   const mv=document.createElement("button");mv.className="chip";mv.textContent="🎞️ صورة متحركة (مش فيديو حقيقي)";
    mv.onclick=async()=>{if(busy)return;busy=true;setBusy(true);ctl=new AbortController();
-    try{await motionFallback(prompt,c,d,imgFull)}catch(e2){d.textContent="ÙÙØ¯Ø±ØªØ´ Ø£Ø¹ÙÙÙØ§ Ø¯ÙÙÙØªÙ."}finally{busy=false;setBusy(false)}};
+    try{await motionFallback(prompt,c,d,imgFull)}catch(e2){d.textContent="مقدرتش أعملها دلوقتي."}finally{busy=false;setBusy(false)}};
    d.appendChild(mv);
   }
  }finally{busy=false;setBusy(false);hint("")}
 }
+
 // ---------- dictation
 let SR=null,dict=false,dtxt="";
 $("bMic").onclick=()=>{const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R){hint("الإملاء مش متاح هنا. استخدم زرار الميكروفون في كيبورد الآيفون.");return}
@@ -686,7 +732,7 @@ $("bSet").onclick=()=>{$("sModel").value=S.model;$("sVoice").value=S.voice;$("sL
 $("cS").onclick=()=>{S.model=$("sModel").value;S.voice=$("sVoice").value;S.lang=$("sLang").value;S.mem=$("sMem").value.slice(0,800);save();$("shSet").classList.remove("on")};
 $("bClr").onclick=()=>{if($("bClr").dataset.s){CH=[];S.cur=null;save();render();$("bClr").dataset.s="";$("bClr").textContent="مسح كل المحادثات";$("shSet").classList.remove("on")}else{$("bClr").dataset.s=1;$("bClr").textContent="اضغط تاني للتأكيد"}};
 addEventListener("offline",()=>hint("مفيش إنترنت. رامبو أونلاين محتاج نت. "));
-modesUI();render();
+modesUI();render();loadVids().then(()=>render());
 setTimeout(()=>{try{recoverRec()}catch(e){}},2500);
 {const al=$("aLang");al.value=S.alang||"auto";al.onchange=()=>{S.alang=al.value;save()}}
 </script>
