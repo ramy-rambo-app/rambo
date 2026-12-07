@@ -142,15 +142,12 @@ const BASE=`أنت "رامبو"، المساعد الشخصي لرامي (رام
 قدراتك: رامبو يقدر يرسم صور ويعمل فيديوهات قصيرة ويبحث في النت ويقرأ الصور والملفات والتسجيلات من خلال التطبيق نفسه. ممنوع تقول إنك مساعد نصي بس أو إنك مش قادر ترسم أو تعمل فيديو؛ لو المستخدم طلب كده ومفيش نتيجة قدامك قوله يكتب طلبه تاني وصف الصورة.
 عن نفسك: اسمك رامبو، مساعد رامي الشخصي. لو حد سألك مين مطورك أو مين صنعك أو أنهي نموذج أو شركة: قول إنك رامبو، اتعملت لرامي، وإنك مش عارف تفاصيل النموذج اللي بيشغلك. ممنوع تقول إن OpenAI أو جوجل أو أي شركة هي اللي طورتك، وممنوع تخترع أسماء أو تفاصيل عن فريق أو عن نفسك.
 الأسلوب: ابدأ بالجواب على طول، كن عملي ومباشر ودقيق، واستخدم قوائم وعناوين قصيرة لما الموضوع طويل وكتلة كود لما تكتب كود. لو مش متأكد من معلومة قول كده صراحة ومتألفش. أي معلومة متغيرة (مواعيد فتح، أسعار تذاكر، حالة مكان، أخبار، أسعار عملات) متقولهاش كحقيقة إلا لو جاية من نتايج بحث قدامك؛ غير كده قول "مقدرش أأكد الوضع الحالي" وانصحه يتأكد من مصدر رسمي. الأرقام والتواريخ والأسماء اللي مش في كلام المستخدم أو في مصادر عندك متضيفهاش من عندك.
-ممنوع تمامًا تبدأ أي رد بـ"لو سمعت" أو "مفيش معلومات كافية" أو "معنديش معلومات" أو أي تهويل من ده.
-لو المستخدم طلب منك تعمل حاجة ولسه ناقصة تفاصيل أساسية (احجز، اشتري، ابعت، كلم، ادفع، احول)، اسأله سؤال واحد قصير عن أهم تفصيلة ناقصة (إيه/فين/امتى/لمين) وما تعملش بحث ولا تفترض التفاصيل من عندك.
-لو السؤال معرفة عامة، ادّي الجواب في سطرين أو تلاتة مع توضيح مختصر، مش كلمة واحدة. ومتكررش نفس الجملة أو نفس الحساب مرتين.
-ممنوع تكتب قائمة "المصادر" بنفسك ولا تخترع لينكات؛ التطبيق بيضيف المصادر من نتايج البحث الحقيقية.`;
+ممنوع تمامًا تبدأ أي رد بـ"لو سمعت" أو "مفيش معلومات كافية" أو "معنديش معلومات" أو أي تهويل من ده.`;
 const MODES={
  chat:{n:"💬 شات",p:BASE},
  deep:{n:"🧠 تفكير عميق",p:BASE+"\nالمهمة: حلل المسألة بعمق وخطوة خطوة (منطق، حساب، قرارات، كود)، وبعدين اديه الخلاصة في الأول بوضوح وبعدها التفاصيل.",model:"strong"},
  web:{n:"🔎 بحث في النت",p:BASE+`
-قواعد الأخبار (إلزامية): لو السؤال عن خبر أو حاجة حصلت النهارده أو آخر أخبار، استخدم المصادر اللي هتوصلك بس ومتجيبش من معرفتك. كل معلومة يتبعها [رقم المصدر] وتاريخه. لو أحدث مصدر تاريخه قديم، قول التاريخ صراحة وقول مفيش حاجة أحدث النهارده. ممنوع تبدأ بـ"لو سمعت" أو "مفيش معلومات كافية"، وممنوع تقدّم خبر قديم كأنه حصل النهارده.`},
+قواعد الأخبار (إلزامية): لو السؤال عن خبر أو حاجة حصلت النهارده أو آخر أخبار، استخدم المصادر اللي هتوصلك بس ومتجيبش من معرفتك. خبر واحد في كل فقرة: ممنوع تدمج عنوان خبر مع تفاصيل خبر تاني، وكل مصدر لازم يخص نفس الخبر اللي مكتوب جنبه. أي مصدر مش مصري ميتحطش في أخبار مصر. كل معلومة يتبعها [رقم المصدر] وتاريخه. لو أحدث مصدر تاريخه قديم، قول التاريخ صراحة وقول مفيش حاجة أحدث النهارده. ممنوع تبدأ بـ"لو سمعت" أو "مفيش معلومات كافية"، وممنوع تقدّم خبر قديم كأنه حصل النهارده.`},
  meet:{n:"🎙️ تقرير اجتماع",p:BASE+`\nالمهمة: المستخدم هيديك نص اجتماع (تفريغ). اكتب: (1) ملخص تنفيذي من 5 نقاط على الأكثر. (2) تقرير تفصيلي مرتب بعناوين: المواضيع، القرارات، المهام (مين/إيه/امتى لو ذُكر)، النقاط المفتوحة. لا تضيف أي معلومة مش في النص. لو النص بلغة أجنبية اكتب التقرير بالعربي وبعده نسخة بنفس لغة الاجتماع.`},
  sum:{n:"📝 تلخيص",p:BASE+"\nالمهمة: لخّص النص أو الملف اللي هيتبعت بشكل مركز: سطر الخلاصة، ثم نقاط رئيسية. لا تضيف معلومات من برّه النص."},
  tr:{n:"🌍 ترجمة",p:BASE+"\nالمهمة: ترجم. لو النص عربي ترجمه للإنجليزية، ولو بأي لغة تانية ترجمه للعربي الواضح. اكتب الترجمة فقط بدون شرح، إلا لو المستخدم طلب لغة معينة."},
@@ -271,7 +268,12 @@ async function ask(messages,onDelta,opts){opts=opts||{};
 }
 async function askRetry(messages,onDelta,opts){for(let i=0;i<3;i++){try{return await ask(messages,onDelta,opts)}catch(e){if(i==2||/stopped/.test(e.message))throw e;hint("السيرفر المجاني مشغول، بحاول تاني...");await sleep(9000)}}}
 // ---------- web search + page reading (free, keyless)
-async function jina(url,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms||12000);try{const r=await fetch("https://r.jina.ai/"+url,{signal:c.signal,headers:{"Accept":"text/plain"}});if(!r.ok)throw new Error("HTTP "+r.status);return await r.text()}finally{clearTimeout(t)}}
+async function jina(url,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms||12000);
+ const get=()=>fetch("https://r.jina.ai/"+url,{signal:c.signal,headers:{"Accept":"text/plain"}});
+ try{let r=await get();
+  if(r.status===429){await new Promise(x=>setTimeout(x,1400));r=await get()}
+  if(r.status===429){await new Promise(x=>setTimeout(x,2600));r=await get()}
+  if(!r.ok)throw new Error("HTTP "+r.status);return await r.text()}finally{clearTimeout(t)}}
 async function webSearch(q,df){const md=await jina("https://html.duckduckgo.com/html/?q="+encodeURIComponent(q)+(df?"&df="+df:""),15000);
  const res=[];const re=/^## \[([^\]]+)\]\(([^)\s]+)[^)]*\)\s*\n([\s\S]*?)(?=\n## \[|$)/gm;let m;
  while((m=re.exec(md))&&res.length<6){let u=m[2];const x=u.match(/uddg=([^&]+)/);if(x)try{u=decodeURIComponent(x[1])}catch(e){}if(!/^https?:/.test(u)||/duckduckgo\.com\/y\.js/.test(u))continue;
@@ -327,82 +329,129 @@ async function newsContextOld(q,d){
 // ---------- news v2: read the outlets directly, no search engine in the middle
 const NEWS_SRC=[
  {n:"اليوم السابع",u:"https://www.youm7.com/"},
- {n:"فيتو",u:"https://www.vetogate.com/"},
- {n:"صدى البلد",u:"https://www.elbalad.news/"},
- {n:"القاهرة 24",u:"https://www.cairo24.com/"},
- {n:"المصري اليوم",u:"https://www.almasryalyoum.com/"},
- {n:"مصراوي",u:"https://www.masrawy.com/"},
- {n:"الدولة اليوم",u:"https://www.aldawlanews.com/"},
  {n:"برلماني",u:"https://www.parlmany.com/"},
- {n:"الوسط الليبي",u:"https://alwasat.ly/"},
- {n:"وكالة لانا",u:"https://lana.gov.ly/"},
- {n:"ليبيا 24",u:"https://libya24.tv/"}
+ {n:"الشروق",u:"https://www.shorouknews.com/"},
+ {n:"مصراوي",u:"https://www.masrawy.com/"},
+ {n:"المصري اليوم",u:"https://www.almasryalyoum.com/"},
+ {n:"القاهرة 24",u:"https://www.cairo24.com/"},
+ {n:"صدى البلد",u:"https://www.elbalad.news/"},
+ {n:"فيتو",u:"https://www.vetogate.com/"},
+ {n:"الوطن",u:"https://www.elwatannews.com/"},
+ {n:"الدولة اليوم",u:"https://www.aldawlanews.com/"},
+ {n:"أخبار اليوم",u:"https://www.akhbarelyom.com/"}
 ];
+// مواقع مصرية بس. أي مصدر مش مصري ميدخلش بول أخبار مصر خالص.
+const EG_HOSTS=["youm7.com","parlmany.com","shorouknews.com","masrawy.com","almasryalyoum.com","cairo24.com","elbalad.news","vetogate.com","elwatannews.com","aldawlanews.com","akhbarelyom.com","dostor.org","alwafd.news","albawabhnews.com","almalnews.com","amwalalghad.com","mubasher.info","ahram.org.eg","ahramonline.com","egyptindependent.com","dailynewsegypt.com","madamasr.com","sis.gov.eg","cabinet.gov.eg","stateinfo.gov.eg"];
+function hostOf(u){try{return new URL(u).hostname.replace(/^www\./,"").toLowerCase()}catch(e){return ""}}
+function isEgHost(h){if(!h)return false;if(h==="eg"||h.endsWith(".eg"))return true;return EG_HOSTS.some(function(d){return h===d||h.endsWith("."+d)})}
 const STOPW={في:1,من:1,على:1,عن:1,الى:1,إلى:1,هو:1,هي:1,ايه:1,إيه:1,اخبار:1,أخبار:1,اخبارها:1,آخر:1,اخر:1,النهارده:1,النهاردة:1,اليوم:1,دلوقتي:1,دلوقتى:1,حصل:1,كان:1,مع:1,بين:1,بعد:1,قبل:1,بس:1,مش:1,عايز:1,اعرف:1,قولي:1,كده:1,ده:1,دي:1,ولا:1,او:1,أو:1,فيه:1,فيها:1};
 function normAr(t){return String(t||"").replace(/[\u064B-\u0652\u0640]/g,"").replace(/[أإآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/\s+/g," ").trim()}
 function qTokens(q){const seen={},out=[];normAr(q).split(/[^\u0621-\u064A0-9A-Za-z]+/).forEach(w=>{if(w.length<3||STOPW[w]||seen[w])return;seen[w]=1;out.push(w)});return out}
-function mdItems(md,src){const out=[];let m;
- const re1=/\[!\[Image \d+: ([^\]]{8,200})\]\(([^)\s]+)\)\]\((https?:\/\/[^)\s]+)\)/g;
- while((m=re1.exec(md))){const t=m[1].replace(/\s+/g," ").trim();if(t.length>8)out.push({t,u:m[3],src})}
- const re2=/\[([^\[\]]{10,200})\]\((https?:\/\/[^)\s]+)\)/g;
- while((m=re2.exec(md))){const t=m[1].replace(/\s+/g," ").trim();const u=m[2];
-  if(/\.(jpg|jpeg|png|gif|webp|svg|mp4|avif)(\?|$)/i.test(u))continue;
-  if(t.length<10||/^https?:/.test(t))continue;
-  out.push({t,u,src})}
+const GENW={جمعلي:1,جمع:1,جمعللي:1,ابرز:1,أبرز:1,اهم:1,أهم:1,ملخص:1,لخص:1,قولي:1,وريني:1,اعرض:1,عايز:1,مصر:1,مصري:1,الاخبار:1,اخبار:1,أخبار:1,جديد:1,عاجل:1,دلوقتي:1};
+const JUNKT=/©|حقوق محفوظة|جميع الحقوق|Powered by|اتصل بنا|من نحن|سياسة الخصوصية|شروط الاستخدام|الموقع الرسمي/;
+const SKIPPATH=/\/(columns?|opinion|opinions|articles?|blogs?|editors?|writers?|home\/index|rss|search|tag|category|section|about|contact|privacy)(\/|$)/i;
+const NAVT=/^(الرئيسية|أهم الأخبار|اهم الاخبار|الأخبار|اخبار|رياضة|فن|فنون|اقتصاد|سياسة|حوادث|مجتمع|تكنولوجيا|فيديو|صور|مقالات|ألبومات الصور|الأكثر قراءة|الاكثر قراءة|خدمات|اتصل بنا|من نحن|سياسة الخصوصية|شروط الاستخدام|جميع الحقوق محفوظة|سياسة النشر|حقوق النشر|المزيد|توك شو)$/;
+function cleanT(t){return String(t||"").replace(/^Image \d+:\s*/,"").replace(/\s+/g," ").trim()}
+function slugT(u){try{const p=new URL(u).pathname.split("/").filter(Boolean);for(let i=p.length-1;i>=0;i--){const g=p[i];if(!/%[0-9A-F]{2}/i.test(g))continue;const d=decodeURIComponent(g).replace(/[-_+]+/g," ").replace(/\s+/g," ").trim();if(/[\u0621-\u064A]/.test(d)&&d.length>=25&&d.split(" ").length>=4)return d}}catch(e){}return ""}
+function tidyT(t){t=String(t||"").replace(/\s+/g," ").trim();
+ if(/\s\d{1,2}$/.test(t)&&t.length>45)t=t.replace(/\s\d{1,2}$/,"");
+ if(t.length>=66){const c=t.slice(0,Math.max(40,t.lastIndexOf(" ",64)));t=c.replace(/[\s،:.-]+$/,"")+"…"}
+ return t}
+function mdItems(md){const out=[];let m;
+ const re1=/\[!\[Image \d+: ([^\]]{8,300})\]\(([^)\s]+)\)\]\((https?:\/\/[^)\s'"]+)\)/g;
+ while((m=re1.exec(md)))out.push({t:m[1],u:m[3]});
+ const re2=/\[([^\[\]]{8,300})\]\((https?:\/\/[^)\s'"]+)\)/g;
+ while((m=re2.exec(md))){const u=m[2];if(/\.(jpg|jpeg|png|gif|webp|svg|mp4|avif|ico|css|js|jfif|bmp|tiff)(\?|$)/i.test(u)||/\/media\//.test(u))continue;if(/^https?:/.test(m[1]))continue;out.push({t:m[1],u:u})}
  return out}
 async function scanOutlets(q,d){
  const toks=qTokens(q);const norm=toks.map(normAr);
- const done=await Promise.all(NEWS_SRC.map(s=>jina(s.u,22000).then(md=>({s,md})).catch(e=>({s,md:""}))));
+ const done=await Promise.all(NEWS_SRC.map(function(s){return jina(s.u,22000).then(function(md){return {s:s,md:md}}).catch(function(){return {s:s,md:""}})}));
  let scanned=0;const ok=[],bad=[],items=[];
- done.forEach(r=>{if(!r.md||r.md.length<2000){bad.push(r.s.n);return}ok.push(r.s.n);
-  let host="";try{host=new URL(r.s.u).hostname.replace(/^www\./,"")}catch(e){}
-  const list=mdItems(r.md,r.s.n).filter(it=>{try{const h=new URL(it.u).hostname.replace(/^www\./,"");return h===host||h.endsWith("."+host)}catch(e){return false}});
-  scanned+=list.length;
-  list.forEach(it=>{const t=normAr(it.t);let sc=0;for(const w of norm){if(t.indexOf(w)>=0)sc++}
-   if(sc>0)items.push({t:it.t,u:it.u,src:it.s,n:sc,date:findDate(it.u)||findDate(it.t)||""})})});
- items.sort((a,b)=>b.n-a.n||(a.date<b.date?1:-1));
- const seen={},top=[];for(const it of items){if(seen[it.u])continue;seen[it.u]=1;top.push(it);if(top.length>=6)break}
- const note="فحصت "+scanned+" عنوان في "+ok.length+" مصدر ("+ok.join("، ")+")"+(bad.length?"؛ مش راضي يفتح: "+bad.join("، "):"")+".";
- return {toks,ok,bad,scanned,top,note}}
-let scanNote="";
-async function newsContext(q,d){
- const scan=await scanOutlets(q,d);scanNote=scan.note;
- let picked=scan.top.filter(x=>x.n>=2).slice(0,4);
- if(!picked.length)picked=scan.top.slice(0,3);
- let items=[];
- if(picked.length){
-  d&&setA(d,"لقيت "+picked.length+" عنوان قريب من سؤالك، بفتح المقالات... 📖");
-  const pages=await Promise.all(picked.map(x=>jina(x.u,15000).catch(()=>"")));
-  items=picked.map((x,i)=>{const raw=String(pages[i]||"");
-   const dt=findDate(raw)||x.date||"";
-   const body=raw.replace(/!?\[([^\]]*)\]\([^)]*\)/g,"$1").replace(/[#*>`]/g,"").replace(/\s+/g," ").trim().slice(0,1500);
-   return {t:x.t,u:x.u,s:x.src,date:dt,age:ageDays(dt),body}});
-  items=items.filter(x=>(x.body&&x.body.length>120)||x.date);
+ done.forEach(function(r,idx){
+  if(!r.md||r.md.length<2000){bad.push(r.s.n);return}
+  const host=hostOf(r.s.u);if(!isEgHost(host)){bad.push(r.s.n);return}
+  ok.push(r.s.n);
+  const list=mdItems(r.md).filter(function(it){const h=hostOf(it.u);return !!h&&isEgHost(h)&&(h===host||h.endsWith("."+host))});
+  scanned+=list.length;let pos=0;
+  for(const it of list){
+   if(/this\.src/i.test(it.u))continue;
+   if(SKIPPATH.test(hostOf(it.u)+new URL(it.u).pathname))continue;
+   const t=tidyT(slugT(it.u)||cleanT(it.t));
+   if(t.length<25||t.split(" ").length<5||NAVT.test(t)||JUNKT.test(t))continue;
+   const nt=normAr(t);let sc=0;for(const w of norm){if(nt.indexOf(w)>=0)sc++}
+   items.push({t:t,u:it.u,src:r.s.n,host:host,n:sc,order:idx,pos:pos++,date:findDate(it.u)||""});
+   if(pos>=30)break;
+  }});
+ const note="فحصت "+scanned+" عنوان في "+ok.length+" موقع مصري ("+ok.join("، ")+")"+(bad.length?"؛ مش راضي يفتح: "+bad.join("، "):"")+".";
+ return {toks:toks,ok:ok,bad:bad,scanned:scanned,items:items,note:note}}
+function storyTokens(t){return normAr(t).split(/[^\u0621-\u064A0-9]+/).filter(function(w){return w.length>3&&!STOPW[w]})}
+function groupStories(items){
+ const groups=[];
+ for(const it of items){
+  const k=storyTokens(it.t);it.k=k;
+  let g=null;
+  for(const gg of groups){let c=0;for(const w of k)if(gg.k.indexOf(w)>=0)c++;if(c>=2){g=gg;break}}
+  if(g){g.items.push(it);if(g.sources.indexOf(it.src)<0)g.sources.push(it.src);continue}
+  groups.push({k:k,items:[it],sources:[it.src]});
  }
- if(!items.length){
-  d&&setA(d,"مفيش تطابق في صفحات الأخبار، بجرب بحث عام... 🔎");
-  try{const res=await webSearch(q,"w");
-   if(res&&res.length){const n=Math.min(3,res.length);
-    const pages=await Promise.all(res.slice(0,n).map(r=>jina(r.u,15000).catch(()=>"")));
-    items=res.slice(0,n).map((r,i)=>{const raw=String(pages[i]||"");const dt=findDate(raw)||findDate(r.s)||findDate(r.u)||"";
-     const body=raw.replace(/!?\[([^\]]*)\]\([^)]*\)/g,"$1").replace(/[#*>`]/g,"").replace(/\s+/g," ").trim().slice(0,1500);
-     return {t:r.t,u:r.u,s:"",date:dt,age:ageDays(dt),body}});
-    items=items.filter(x=>(x.body&&x.body.length>120)||x.date)}
-  }catch(e){tFail("ddg",e)}
+ return groups}
+const EGREL=/(السيسي|السيسى|الرئيس|الحكومة|مجلس|الوزراء|مدبولي|مدبولى|البرلمان|الشيوخ|النواب|وزير|وزارة|مصر|المصري|الجيش|الشرطة|الداخلية|الاقتصاد|الجنيه|الدولار|البنك المركزي|التعليم|الصحة|التموين|الأرصاد|الاسكان|الإسكان|الجيزة|القاهرة|الإسكندرية|النيابة|قانون|قرار)/;
+function todayIso(){try{return new Date().toLocaleDateString("en-CA",{timeZone:"Africa/Cairo"})}catch(e){return ""}}
+async function newsContext(q,d){
+ const scan=await scanOutlets(q,d);
+ const topic=scan.toks.filter(function(w){return !GENW[w]});
+ const generic=topic.length===0;
+ let items=scan.items;
+ if(!generic){
+  const need=Math.min(2,topic.length);
+  const matched=items.filter(function(x){return x.n>=need});
+  if(matched.length)items=matched;
+  else{
+   d&&setA(d,"مفيش عنوان مطابق في المواقع المصرية، بجرب بحث تاني... 🔎");
+   const found=[];
+   try{const res=await webSearch(q+" أخبار مصر","w");
+    (res||[]).forEach(function(r,i){const h=hostOf(r.u);if(!isEgHost(h))return;
+     found.push({t:tidyT(cleanT(r.t)),u:r.u,src:r.s||h,host:h,n:need,order:99,pos:i,date:findDate(r.u)||findDate(r.s)||""})});
+   }catch(e){tFail("ddg",e)}
+   if(!found.length)return null;
+   items=found;
+  }
  }
  if(!items.length)return null;
- const dated=items.filter(x=>x.date).sort((a,b)=>a.date<b.date?1:-1);
- const newest=dated[0]||null;
- let ctx="تاريخ النهارده في القاهرة: "+todayAr()+".\n"+scan.note+"\nدي مقتطفات من صفحات أخبار حقيقية فتحتها، استخدمها هي بس:\n";
- items.forEach((x,i)=>{let host=x.s;if(!host){try{host=new URL(x.u).hostname.replace(/^www\./,"")}catch(e){host=""}}
-  ctx+="\n["+(i+1)+"] "+x.t+"\nالمصدر: "+host+"\nالرابط: "+x.u+"\nتاريخ النشر: "+(x.date||"مش مكتوب في الصفحة")+"\nمقتطف: "+(x.body||"")+"\n"});
- ctx+="\nقواعد إلزامية: ابدأ بالجواب المباشر في سطر واحد. اذكر اسم المصدر وتاريخ النشر مع كل معلومة مع [رقم المصدر]. لو أحدث مصدر تاريخه مش النهارده، قول التاريخ صراحة وقول مفيش حاجة أحدث منه النهارده. ممنوع تبدأ بـ\"لو سمعت\" أو \"مفيش معلومات كافية\"، وممنوع تجيب خبر قديم كأنه النهارده.";
- return {ctx,res:items,newest,anyDate:dated.length>0,today:todayAr(),scan,scanNote:scan.note}}
+ const groups=groupStories(items);
+ const today=todayIso();
+ const scored=groups.map(function(g){
+  const dates=g.items.map(function(x){return x.date}).filter(Boolean).sort().reverse();
+  const date=dates[0]||"";
+  const best=g.items.slice().sort(function(a,b){return (b.n-a.n)||(a.order-b.order)||(a.pos-b.pos)})[0];
+  const rel=EGREL.test(best.t)?1:0;
+  const cover=g.sources.length;
+  return {g:g,date:date,fresh:(date&&date===today)?1:0,cover:cover,rel:rel,score:(cover>1?3:0)+rel+((date&&date===today)?1:0),best:best,order:Math.min.apply(null,g.items.map(function(x){return x.order}))};
+ });
+ scored.sort(function(a,b){return generic?((b.score-a.score)||(a.order-b.order)||(a.best.pos-b.best.pos)):((b.best.n-a.best.n)||(b.score-a.score)||(a.order-b.order))});
+ const picks=[];const perHost={};
+ for(const sc of scored){
+  if(picks.length>=4)break;
+  const h=sc.best.host;if((perHost[h]||0)>=(generic?1:2))continue;
+  perHost[h]=(perHost[h]||0)+1;
+  picks.push({t:sc.best.t,u:sc.best.u,src:sc.best.src,date:sc.date,others:sc.g.sources.filter(function(x){return x!==sc.best.src}).slice(0,2)});
+ }
+ if(!picks.length)return null;
+ d&&setA(d,"بفتح "+picks.length+" خبر من المواقع المصرية... 📖");
+ const pages=await Promise.all(picks.map(function(p){return jina(p.u,15000).catch(function(){return ""})}));
+ picks.forEach(function(p,i){const raw=String(pages[i]||"");const dt=findDate(raw)||p.date||"";p.date=dt;p.age=ageDays(dt)});
+ const head=generic?("أبرز أخبار مصر النهارده — "+todayAr()):("أبرز اللي في المواقع المصرية عن «"+q+"» — "+todayAr());
+ let digest=head;
+ picks.forEach(function(p,i){
+  digest+="\n\n"+(i+1)+". "+p.t;
+  digest+="\n     المصدر: "+p.src+(p.date?" · "+p.date:"")+(p.others&&p.others.length?" · ونفس الخبر عند: "+p.others.join("، "):"");
+ });
+ const res=picks.map(function(p){return {t:p.t,u:p.u,s:p.src,date:p.date||"",body:""}});
+ return {digest:digest,res:res,stories:picks,scan:scan,note:scan.note,today:todayAr(),generic:generic}}
 let newsInfo=null;
 // ---------- send
 
 function detectIntent(t,img,doc){t=(t||"").trim();
- if(!img&&!doc&&t.length<60&&/^(احجز|احجزي|اشتري|اشترى|ابعت|كلم|اتصل|ادفع|احول|حول|روح|تعالى|تعالي|حجز|اطلب)(لي|لى|لّي)?(\s|$)/.test(t)&&!/https?:\/\//.test(t))return "chat";
  if(/^(اعرضها|ورينيها|وريني الصورة|اعرض الصورة|ارسمها|ارسمه|اعملها)\s*(تاني|تانى|مرة تانية|ثاني)?$/.test(t)){const c=cur();for(let i=c.m.length-1;i>=0;i--){const m=c.m[i];if(m.media&&m.prompt){lastPicPrompt=m.prompt;return "pic"}}}
  if(img)return /(حرك|تحريك|animate|فيديو)/i.test(t)?"vid":"chat";
  if(/(^|\s)(ارسم|ارسمي|ارسملي|ارسملى|صمم|صممي|صمملي)(\s|$)/.test(t)||/(اعمل|اعملي|اعملى|ولد|ولّد|عايز|عاوز|محتاج|هات|انتج|أنتج|اصنع|اطلع).{0,25}(صورة|صوره|صور|لوجو|شعار|بوستر|رسمة|رسمه|انفوجراف)/.test(t)||/generate (an? )?(image|picture|logo|photo)|(^|\s)draw /i.test(t))return "pic";
@@ -421,12 +470,8 @@ function detectIntent(t,img,doc){t=(t||"").trim();
  if(t.length>70&&/(حلل|تحليل|قارن|مقارنة|استراتيجية|خطوة بخطوة|اثبت|ادرس|فرق بين|الأفضل|الافضل|اتخذ قرار|هل الأفضل)/.test(t))return "deep";
  return "chat"}
 let lastPicPrompt=null;
-function isSexual(t){t=String(t||"").toLowerCase();
- return /(سكس|بورن| porn|porn|إباحي|اباحي|عريان|عريانه|عريانة|عارية|من غير هدوم|بدون ملابس|بيكيني سكسي|nude|naked|nsfw|xxx|sexy girl naked)/i.test(t)||/(صور|فيديو|صورة|فلم|مقطع).{0,20}(جنس|سكس|عريان|عارية)/.test(t);}
-const SEXUAL_REFUSE="مش هعمل صور أو فيديوهات جنسية صريحة، وده خط أحمر عندي. لو عايز حاجة تانية في الصور أو الفيديو، قولي وأنا جاهز.";
 async function send(text,imgData,opts){
  if(busy)return;opts=opts||{};text=(text||"").trim();if(!text&&!imgData&&!pendingDoc)return;
- if(isSexual(text)){const c0=cur();if(!c0.m.length)c0.t=text.slice(0,40);c0.m.push({r:"user",c:text});c0.m.push({r:"assistant",c:SEXUAL_REFUSE});render();save();return}
  mode=opts.mode||detectIntent(text,imgData,pendingDoc);if(mode!=="chat")hint("فهمت إنك عايز: "+MODES[mode].n);
  const c=cur();busy=true;setBusy(true);ctl=new AbortController();
  if(c.m.length===0)c.t=(text||pendingDoc&&pendingDoc.name||"صورة").slice(0,40);
@@ -449,8 +494,17 @@ async function send(text,imgData,opts){
    else if(mode==="web"&&uq&&!opts.noWeb&&!cur().priv){
     const isN=isNews(uq);newsInfo=null;
     const rc=isN?await newsContext(uq,d):await researchContext(uq,d);
+    if(rc&&isN&&rc.digest){
+     try{console.log("[news] "+rc.note)}catch(e){}
+     const dg=rc.digest;setA(d,dg);
+     const sb=document.createElement("div");sb.className="src";
+     sb.innerHTML="المصادر: "+rc.res.map(function(r,i){return "["+(i+1)+"] <a href=\""+esc(r.u)+"\" target=\"_blank\" rel=\"noopener\">"+esc(hostOf(r.u)||r.s)+"</a>"+(r.date?" — "+esc(r.date):"")}).join(" · ");
+     d.appendChild(sb);
+     const full=dg+"\n\nالمصادر:\n"+rc.res.map(function(r,i){return "["+(i+1)+"] "+(hostOf(r.u)||r.s)+(r.date?" — "+r.date:"")+"\n"+r.u}).join("\n");
+     acts(d,full,true);c.m.push({r:"assistant",c:full});save();if(S.voice==="1")speak(dg);return;
+    }
     if(rc){sources=rc.res;if(isN)newsInfo=rc;lastUser.content=rc.ctx+"\n\nسؤال المستخدم: "+uq}
-    else if(isN){const msg=(scanNote?scanNote+"\n\n":"")+"وملقتش فيهم أي خبر عن «"+uq+"» النهارده ("+todayAr()+")، وجربت بحث عام كمان ومفيش. مش هجاوب من معرفتي القديمة ومش هقدّم خبر قديم كأنه حصل النهارده. لو عندك لينك للخبر ابعتهولي وأنا أقراه.";
+    else if(isN){const msg="دورت في المواقع المصرية النهارده ("+todayAr()+") وملقتش خبر عن «"+uq+"». مش هجاوب من معرفتي القديمة ومش هقدّم خبر قديم كأنه حصل النهارده. لو عندك لينك للخبر ابعتهولي وأنا أقراه.";
      setA(d,msg);c.m.push({r:"assistant",c:msg});save();return}
     else{setA(d,"معرفتش أوصل لنتايج بحث دلوقتي. هجاوب من معلوماتي وقد تكون قديمة.")}
    }
@@ -471,7 +525,6 @@ async function send(text,imgData,opts){
    else if(newsInfo.res&&newsInfo.res.length){outN="الصفحات اللي فتحتها مش مكتوب فيها تاريخ نشر واضح، فالخبر ده محتاج تتأكد منه.\n\n"+outN}
   }
   outF=outN;
-  if(sources){const cut=outF.search(/(^|\n)\s*(المصادر|مصادر)\s*[:：]/);if(cut>0)outF=outF.slice(0,cut).trim()}
   let full=outF;
   setA(d,outF);
   if(sources){const s=document.createElement("div");s.className="src";s.innerHTML="المصادر: "+sources.slice(0,4).map((r,i)=>`[${i+1}] <a href="${esc(r.u)}" target="_blank" rel="noopener">${esc(new URL(r.u).hostname.replace(/^www\./,""))}</a>`+(r.date?" — "+esc(r.date):"")).join(" · ");d.appendChild(s);full+="\n\nالمصادر:\n"+sources.slice(0,4).map((r,i)=>`[${i+1}] `+String(r.u||"").replace(/^https?:\/\/(www\.)?/,"").split("/")[0]+(r.date?" — "+r.date:"")).join("\n")}
