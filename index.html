@@ -353,7 +353,9 @@ async function scanOutlets(q,d){
  const done=await Promise.all(NEWS_SRC.map(s=>jina(s.u,22000).then(md=>({s,md})).catch(e=>({s,md:""}))));
  let scanned=0;const ok=[],bad=[],items=[];
  done.forEach(r=>{if(!r.md||r.md.length<2000){bad.push(r.s.n);return}ok.push(r.s.n);
-  const list=mdItems(r.md,r.s.n);scanned+=list.length;
+  let host="";try{host=new URL(r.s.u).hostname.replace(/^www\./,"")}catch(e){}
+  const list=mdItems(r.md,r.s.n).filter(it=>{try{const h=new URL(it.u).hostname.replace(/^www\./,"");return h===host||h.endsWith("."+host)}catch(e){return false}});
+  scanned+=list.length;
   list.forEach(it=>{const t=normAr(it.t);let sc=0;for(const w of norm){if(t.indexOf(w)>=0)sc++}
    if(sc>0)items.push({t:it.t,u:it.u,src:it.s,n:sc,date:findDate(it.u)||findDate(it.t)||""})})});
  items.sort((a,b)=>b.n-a.n||(a.date<b.date?1:-1));
