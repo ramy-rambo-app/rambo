@@ -514,7 +514,7 @@ async function newsContext(q,d){
   if(picks.length>=3)break;
   const h=sc.best.host;if((perHost[h]||0)>=(generic?1:2))continue;
   perHost[h]=(perHost[h]||0)+1;
-  picks.push({t:sc.best.t,u:sc.best.u,src:sc.best.src,date:sc.date,others:sc.g.sources.filter(function(x){return x!==sc.best.src}).slice(0,2)});
+  picks.push({t:sc.best.t,u:sc.best.u,src:sc.best.src,date:sc.date,sec:sc.best.sec?1:0,others:sc.g.sources.filter(function(x){return x!==sc.best.src}).slice(0,2)});
  }
  if(!picks.length)return null;
  d&&setA(d,"بفتح "+picks.length+" خبر من المواقع المصرية... 📖");
