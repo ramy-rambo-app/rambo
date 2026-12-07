@@ -69,6 +69,7 @@ label{font-size:13px;color:var(--mut)}
 .m video{max-width:100%;border-radius:10px;display:block;margin-top:6px}
 .rb.stop{background:var(--err);color:#fff;border:0}
 .src{font-size:12px;color:var(--mut);margin-top:6px}
+.ver{font-size:11px;color:var(--mut);opacity:.55;text-align:center;margin-top:3px}
 textarea.big{height:90px}
 </style>
 </head>
@@ -92,6 +93,7 @@ textarea.big{height:90px}
       <textarea id="in" rows="1" placeholder="اكتب لرامبو..."></textarea>
       <button class="rb send" id="bSend">➤</button>
     </div>
+    <div class="ver" id="verLine">رامبو نسخة 3.8 — 7 ديسمبر 2026</div>
   </div>
 </div>
 <input type="file" id="fImg" accept="image/*" hidden>
@@ -116,7 +118,7 @@ textarea.big{height:90px}
   <select id="sLang"><option value="ar-EG">عربي (مصر)</option><option value="en-US">English</option></select>
   <button class="big" id="bTools">🧰 الأدوات المجانية — الحالة والحدود</button>
   <button class="big" id="bClr">مسح كل المحادثات</button>
-  <div class="src" style="margin-top:10px;text-align:center">رامبو نسخة 3.7 — 7 ديسمبر 2026</div>
+  <div class="src" style="margin-top:10px;text-align:center">رامبو نسخة 3.8 — 7 ديسمبر 2026</div>
   <button class="big" id="cS">تم</button>
 </div></div>
 <div class="sheet" id="shTools"><div><h3>الأدوات المجانية</h3><div id="tList"></div><button class="big" id="tProbe">🔄 افحص الأدوات دلوقتي</button><button class="big" id="tClose">إغلاق</button></div></div>
@@ -447,8 +449,8 @@ const TOOLS=[
  {id:"pol-text",name:"Pollinations (شات)",kind:"chat",what:"احتياطي لو اللي فوق وقعوا",limit:"مجاني بدون مفتاح، أبطأ وبيرجع ٤٢٩ لو الزحمة عالية",verified:true,pri:3},
  {id:"cf-image",name:"Cloudflare FLUX schnell (صور)",kind:"image",what:"رسم الصور — أسرع وأحسن مصدر عندك",limit:"نفس حصة Cloudflare اليومية المجانية",verified:true,pri:1},
  {id:"flux",name:"FLUX.1 schnell (Hugging Face)",kind:"image",what:"رسم صور بجودة عالية لما الأول يكون مشغول",limit:"مجاني بدون مفتاح، طابور على جهاز مشترك وممكن ياخد دقيقة",verified:true,pri:2},
- {id:"horde",name:"Stable Horde (صور)",kind:"image",what:"شبكة تطوعية مجانية لرسم الصور — احتياطي بعيد",limit:"مجاني بدون مفتاح، الطابور ممكن يوصل دقيقتين",verified:false,pri:3},
- {id:"ovh-img",name:"OVH SDXL (صور)",kind:"image",what:"احتياطي للصور على OVH",limit:"مجاني بدون مفتاح مع حد للطلبات",verified:false,pri:4},
+ {id:"horde",name:"Stable Horde (صور)",kind:"image",what:"شبكة تطوعية مجانية لرسم الصور — احتياطي بعيد",limit:"مجاني بدون مفتاح، الطابور ممكن يوصل دقيقتين",verified:true,pri:3},
+ {id:"ovh-img",name:"OVH SDXL (صور)",kind:"image",what:"احتياطي للصور على OVH",limit:"مجاني بدون مفتاح مع حد للطلبات",verified:true,pri:4},
  {id:"pol-img",name:"Pollinations (صور)",kind:"image",what:"آخر احتياطي للصور",limit:"مجاني بدون مفتاح، جودة أقل",verified:true,pri:5},
  {id:"wan",name:"Wan 2.2 (فيديو)",kind:"video",what:"فيديو حقيقي من صورة — ٨٣٢×٤٨٠ أو ٦٤٠×٦٤٠، حوالي ٤ ثواني",limit:"مجاني على ZeroGPU: الحصة حوالي دقيقتين شغل في اليوم لكل IP = فيديو أو اتنين",verified:true,pri:1},
  {id:"ltx",name:"LTX (فيديو)",kind:"video",what:"احتياطي لتوليد الفيديو",limit:"مجاني على ZeroGPU بنفس الحصة اليومية",verified:false,pri:2},
