@@ -364,8 +364,9 @@ function isEgHost(h){if(!h||!hostOk(h))return false;if(h==="eg"||h.endsWith(".eg
 const STOPW={في:1,من:1,على:1,عن:1,الى:1,إلى:1,هو:1,هي:1,ايه:1,إيه:1,اخبار:1,أخبار:1,اخبارها:1,آخر:1,اخر:1,النهارده:1,النهاردة:1,اليوم:1,دلوقتي:1,دلوقتى:1,حصل:1,كان:1,مع:1,بين:1,بعد:1,قبل:1,بس:1,مش:1,عايز:1,اعرف:1,قولي:1,كده:1,ده:1,دي:1,ولا:1,او:1,أو:1,فيه:1,فيها:1};
 function normAr(t){return String(t||"").replace(/[\u064B-\u0652\u0640]/g,"").replace(/[أإآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/\s+/g," ").trim()}
 // مطابقة على الكلمة ككلمة كاملة: «الاقتصادية» مش «اقتصاد». أي موضوع بيتقارن كده في التطبيق.
-function wordsOf(t){const o={};normAr(t).split(/[^\u0621-\u064A0-9]+/).forEach(function(w){if(w)o[w]=1});return o}
-function hitsIn(t,list){const W=wordsOf(t);let n=0;for(const w of list)if(W[w])n++;return n}
+function wkey(w){return String(w||"").replace(/^ال/,"")}
+function wordsOf(t){const o={};normAr(t).split(/[^\u0621-\u064A0-9]+/).forEach(function(w){if(!w)return;o[w]=1;o[wkey(w)]=1});return o}
+function hitsIn(t,list){const W=wordsOf(t);let n=0;for(const w of list)if(W[wkey(w)])n++;return n}
 function qTokens(q){const seen={},out=[];normAr(q).split(/[^\u0621-\u064A0-9A-Za-z]+/).forEach(w=>{if(w.length<3||STOPW[w]||seen[w])return;seen[w]=1;out.push(w)});return out}
 const GENW={جمعلي:1,جمع:1,جمعللي:1,ابرز:1,أبرز:1,اهم:1,أهم:1,ملخص:1,لخص:1,قولي:1,وريني:1,اعرض:1,عايز:1,مصر:1,مصري:1,الاخبار:1,اخبار:1,أخبار:1,جديد:1,عاجل:1,دلوقتي:1};
 const JUNKT=/©|حقوق محفوظة|جميع الحقوق|Powered by|اتصل بنا|من نحن|سياسة الخصوصية|شروط الاستخدام|الموقع الرسمي/;
