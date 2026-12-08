@@ -95,7 +95,7 @@ textarea.big{height:90px}
       <textarea id="in" rows="1" placeholder="اكتب لرامبو..."></textarea>
       <button class="rb send" id="bSend">➤</button>
     </div>
-    <div class="ver" id="verLine">رامبو نسخة 3.44 — 8 ديسمبر 2026</div>
+    <div class="ver" id="verLine">رامبو نسخة 3.45 — 8 ديسمبر 2026</div>
   </div>
 </div>
 <input type="file" id="fImg" accept="image/*" hidden>
@@ -635,7 +635,7 @@ async function send(text,imgData,opts){
  if(imgData&&imgData.facts){const F=imgData.facts;model_text=(model_text||"اوصفلي الصورة دي")+"\n\n--- معلومات محسوبة من التطبيق عن الصورة (استخدمها زي ما هي ومتخمنش لونها) ---\nالأبعاد: "+F.w+"×"+F.h+". متوسط اللون: "+F.name+" (RGB "+F.rgb.join(", ")+"). "+(F.uniform?"الصورة شبه موحّدة — مفيش تفاصيل أو عناصر واضحة فيها، ولونها "+F.name+" وممنوع تقول لون تاني.":"فيها تفاصيل.")}
  const um={r:"user",c:model_text||"اوصفلي الصورة دي",show:show||"اوصفلي الصورة دي",img:imgData?imgData.thumb:undefined};
  if(!opts.regen){c.m.push(um)}render();
- const d=bubble("a","...");let sources=null;
+ const d=bubble("a","...");let sources=null,linkSrc=null;
  try{
   let msgs=[{role:"system",content:sysPrompt(MODES[mode].p||BASE)},...c.m.slice(-12).map(m=>m.media?({role:"system",content:"ملاحظة داخلية للسياق فقط، ممنوع تكررها أو تذكرها: المستخدم شاف "+(m.media.type==="video"?"فيديو":"صورة")+" اتعملت عن: "+(m.prompt||m.vprompt||String(m.c).replace(/^\[[^\]]*\]\s*/,""))}):({role:m.r,content:m.c}))];
   let lastUser=msgs[msgs.length-1];
@@ -644,7 +644,9 @@ async function send(text,imgData,opts){
    const uq=(text||"").trim();
    // read links the user pasted
    const urls=(uq.match(/https?:\/\/[^\s]+/g)||[]).slice(0,2);
-   if(urls.length){setA(d,"بقرا اللينك... 📖");let add="";for(const u of urls){try{add+="\n\n--- محتوى "+u+" ---\n"+(await jina(u,15000)).slice(0,9000)}catch(e){add+="\n\n(معرفتش أفتح "+u+")"}}lastUser.content+=add}
+   if(urls.length){setA(d,"بقرا اللينك... 📖");let add="";for(const u of urls){try{const md=String(await jina(u,15000));add+="\n\n--- محتوى "+u+" ---\n"+md.slice(0,9000);if(!linkSrc)linkSrc={u:u,host:hostOf(u)||u,date:findDate(md)}}catch(e){add+="\n\n(معرفتش أفتح "+u+")"}}
+    if(!linkSrc){const lm="مقدرتش أفتح اللينك ده — ممكن يكون مش موجود أو الموقع بيرفض القراءة. ابعت لينك تاني، أو الصق نص الخبر هنا وأنا ألخصه.";setA(d,lm);c.m.push({r:"assistant",c:lm});save();return}
+    lastUser.content+=add+"\n\n(المطلوب منك: لخّص من محتوى الصفحة اللي فوق بس. ممنوع تضيف أسباب أو تفاصيل أو نتايج مش مكتوبة فيها، ولو حاجة مهمة مش موجودة فيها قول إنها مش مذكورة في الخبر.)"}
    else if(mode==="web"&&uq&&!opts.noWeb&&!cur().priv){
     const isN=isNews(uq);newsInfo=null;
     const rc=isN?((await watchFirst(uq,d))||await newsContext(uq,d)):await researchContext(uq,d);
@@ -711,6 +713,7 @@ async function send(text,imgData,opts){
   outF=fixSums(outF);
   let full=outF;
   setA(d,outF);
+  if(linkSrc){const ls=document.createElement("div");ls.className="src";ls.textContent="المصدر: "+linkSrc.host+(linkSrc.date?" — "+linkSrc.date:"");d.appendChild(ls);full+="\n\nالمصدر: "+linkSrc.host+(linkSrc.date?" — "+linkSrc.date:"")}
   if(sources){const s=document.createElement("div");s.className="src";s.innerHTML="المصادر: "+sources.slice(0,4).map((r,i)=>`[${i+1}] <a href="${esc(r.u)}" target="_blank" rel="noopener">${esc(new URL(r.u).hostname.replace(/^www\./,""))}</a>`+(r.date?" — "+esc(r.date):"")).join(" · ");d.appendChild(s);full+="\n\nالمصادر:\n"+sources.slice(0,4).map((r,i)=>`[${i+1}] `+String(r.u||"").replace(/^https?:\/\/(www\.)?/,"").split("/")[0]+(r.date?" — "+r.date:"")).join("\n")}
   if(newsInfo&&newsInfo.scanNote){const sc=document.createElement("div");sc.className="src";sc.textContent=newsInfo.scanNote;d.appendChild(sc)}
   acts(d,full,true);c.m.push({r:"assistant",c:full});save();if(S.voice==="1")speak(outF);
