@@ -95,7 +95,7 @@ textarea.big{height:90px}
       <textarea id="in" rows="1" placeholder="اكتب لرامبو..."></textarea>
       <button class="rb send" id="bSend">➤</button>
     </div>
-    <div class="ver" id="verLine">رامبو نسخة 3.43 — 8 ديسمبر 2026</div>
+    <div class="ver" id="verLine">رامبو نسخة 3.44 — 8 ديسمبر 2026</div>
   </div>
 </div>
 <input type="file" id="fImg" accept="image/*" hidden>
@@ -1233,9 +1233,13 @@ async function loadWatch(){try{
  const j=await r.json();const items=(j.items||[]).slice(0,10);if(!items.length)return;
  const upd=String(j.updatedAt||"").slice(0,16).replace("T"," ");
  const bar=document.createElement("div");bar.className="watchbar";
- const sp=document.createElement("span");sp.textContent="📌 متابعة بيت الوطن — جديد: "+(j.newCount||0)+" · آخر تحديث: "+upd;
+ // «جديد» = الأخبار اللي اتضافت بعد آخر مرة رامي فتح المتابعة، مش رقم ثابت من الملف
+ const SK="rambo.watch.seen."+(j.topic||"beit-elwatan");let seen=0;try{seen=Number(localStorage.getItem(SK)||0)||0}catch(e){}
+ const unseen=items.filter(x=>{const t=Date.parse(x.firstSeen||"")||0;return !seen||t>seen}).length;
+ const cnt=seen?unseen:(j.newCount||0);
+ const sp=document.createElement("span");sp.textContent="📌 متابعة بيت الوطن — "+(cnt?"جديد: "+cnt:"مفيش جديد")+" · آخر تحديث: "+upd;
  const b=document.createElement("button");b.textContent="اعرض";
- b.onclick=()=>{let txt="📌 متابعة بيت الوطن — آخر تحديث: "+upd+"\n\n";
+ b.onclick=()=>{try{localStorage.setItem(SK,String(Date.now()))}catch(e){}let txt="📌 متابعة بيت الوطن — آخر تحديث: "+upd+"\n\n";
   items.forEach((x,i)=>{txt+=(i+1)+". "+x.t+"\n   المصدر: "+(x.src||"")+(x.date?" · "+x.date:"")+"\n"});
   const c=cur();c.m.push({r:"assistant",c:txt});render();bar.remove();
   // لينكات المصادر بتتضاف كأزرار حقيقية، مش URL مشفّر وسط الكلام
