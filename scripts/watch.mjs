@@ -105,11 +105,23 @@ async function resolve(it) {
       if (r.ok) break;
       if (r.status !== 403 && r.status !== 429) break;
     }
-    if (!r || !r.ok) { console.error('drop (http ' + (r ? r.status : 'err') + '): ' + title.slice(0, 60)); return null; }
-    const finalUrl = r.url || url;
+    let finalUrl = url;
+    let rawBody = null;
+    if (r && r.ok) {
+      finalUrl = r.url || url;
+      rawBody = await r.text();
+    } else {
+      // 403/429: الموقع رافض السيرفر بتاعنا. بنقرا نفس الصفحة من قارئ خارجي مجاني
+      // بدل ما نضيّع الخبر — ده بيحصل مع مواقع كتير من IP جيت هاب.
+      try {
+        const jr = await fetch('https://r.jina.ai/' + url, { headers: { accept: 'text/plain' }, signal: AbortSignal.timeout(20000) });
+        if (jr.ok) rawBody = await jr.text();
+      } catch (e) {}
+      if (!rawBody || rawBody.length < 500) { console.error('drop (http ' + (r ? r.status : 'err') + '): ' + title.slice(0, 60)); return null; }
+    }
     const h = hostOf(finalUrl);
     if (h && !/news\.google\.com$/.test(h)) { url = finalUrl; if (!src) src = h; }
-    let body = await r.text();
+    let body = rawBody;
     if (body.length < 500) { console.error('drop (empty page): ' + title.slice(0, 60)); return null; }
   } catch (e) {
     console.error('drop (' + e.message + '): ' + title.slice(0, 60));
