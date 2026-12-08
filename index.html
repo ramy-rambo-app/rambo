@@ -95,7 +95,7 @@ textarea.big{height:90px}
       <textarea id="in" rows="1" placeholder="اكتب لرامبو..."></textarea>
       <button class="rb send" id="bSend">➤</button>
     </div>
-    <div class="ver" id="verLine">رامبو نسخة 3.28 — 8 ديسمبر 2026</div>
+    <div class="ver" id="verLine">رامبو نسخة 3.29 — 8 ديسمبر 2026</div>
   </div>
 </div>
 <input type="file" id="fImg" accept="image/*" hidden>
@@ -789,8 +789,8 @@ async function gradioRun(base,fn,data,signal){
    if(m.msg==="process_completed"){out=m;break}}
   if(out)break}
  if(!out)throw new Error("no result");
- if(out.success===false||!out.output||!out.output.data){const er=String((out.output&&out.output.error)||"failed");
-  if(/quota|ZeroGPU|GPU limit|runs limit|exceeded/i.test(er))throw new Error("quota");throw new Error(er.slice(0,110))}
+ if(out.success===false||!out.output||!out.output.data){const er=(String((out.output&&out.output.error)||"failed")+" "+String(out.title||"")+" "+String((out.output&&out.output.title)||"")).trim();
+  if(/quota|ZeroGPU|GPU limit|runs limit|exceeded|runs limit/i.test(er))throw new Error("quota");throw new Error(er.slice(0,110))}
  return out.output.data}
 const WAN="https://zerogpu-aoti-wan2-2-fp8da-aoti-faster.hf.space/gradio_api";
 
