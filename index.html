@@ -95,7 +95,7 @@ textarea.big{height:90px}
       <textarea id="in" rows="1" placeholder="اكتب لرامبو..."></textarea>
       <button class="rb send" id="bSend">➤</button>
     </div>
-    <div class="ver" id="verLine">رامبو نسخة 3.30 — 8 ديسمبر 2026</div>
+    <div class="ver" id="verLine">رامبو نسخة 3.31 — 8 ديسمبر 2026</div>
   </div>
 </div>
 <input type="file" id="fImg" accept="image/*" hidden>
@@ -677,6 +677,7 @@ async function send(text,imgData,opts){
   acts(d,full,true);c.m.push({r:"assistant",c:full});save();if(S.voice==="1")speak(outF);
  }catch(e){
   if(/stopped/.test(e.message)){d.innerHTML+="<br><span class='src'>(اتوقف)</span>"}
+  else if(cur().priv){d.textContent="المحادثة دي فيها تسجيل صوتي خاص، فمش ببعت محتواها لمزوّد تالت. المزوّد الوحيد المسموح شغال عليه ضغط دلوقتي — افتح محادثة جديدة واسأل هناك.";d.style.borderColor="var(--err)";const nb=document.createElement("button");nb.className="chip";nb.textContent="➕ محادثة جديدة";nb.onclick=()=>{const b=$("bNew");if(b)b.click()};d.appendChild(nb)}
   else{d.textContent="السيرفرات المجانية مشغولة شوية دلوقتي 😅 استنى دقيقة وداس إعادة المحاولة، أو ابعت تاني.";d.style.borderColor="var(--err)"}
  }finally{busy=false;setBusy(false);hint("");save()}
 }
