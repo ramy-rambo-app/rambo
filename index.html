@@ -95,7 +95,7 @@ textarea.big{height:90px}
       <textarea id="in" rows="1" placeholder="اكتب لرامبو..."></textarea>
       <button class="rb send" id="bSend">➤</button>
     </div>
-    <div class="ver" id="verLine">رامبو نسخة 3.37 — 8 ديسمبر 2026</div>
+    <div class="ver" id="verLine">رامبو نسخة 3.38 — 8 ديسمبر 2026</div>
   </div>
 </div>
 <input type="file" id="fImg" accept="image/*" hidden>
@@ -240,6 +240,9 @@ const noRE={};
 function nowStr(){try{return new Date().toLocaleString("ar-EG",{timeZone:"Africa/Cairo",dateStyle:"full",timeStyle:"short"})}catch(e){return ""}}
 // الموديل بيجمع في دماغه وبيغلط (طلع ١٢٥٠٠٠ + ٨٧٥٠٠ + ٤٠٠٠٠ = ٢٥٠٠٠٠ وهو ٢٥٢٥٠٠).
 // لو كتب معادلة صريحة بنحسبها إحنا ونصحّح الناتج، ونقول للمستخدم إنه محسوب آليًا.
+// بنجمع مبالغ المستند إحنا ونديها للموديل جاهزة، بدل ما يجمّع في دماغه ويغلط.
+function _amounts(txt){return [...new Set((String(txt||"").match(/(?<![0-9\u0660-\u0669\-\/:])([0-9\u0660-\u0669]{4,})(?![0-9\u0660-\u0669\-\/:])/g)||[]).map(_numA).filter(v=>v!=null&&v>=1000&&!(v>=1900&&v<=2100)))]}
+function sumHint(txt,q){if(!/إجمالي|اجمالي|مجموع|كام|احسب|حساب|الفلوس|المدفوع/.test(String(q||"")))return null;const a=_amounts(txt);if(a.length<2)return null;return {list:a,sum:a.reduce((x,y)=>x+y,0)}}
 const AR_D="٠١٢٣٤٥٦٧٨٩";
 function _numA(s){const t=String(s).replace(/[٬,\s]/g,"");let o="";for(const ch of t){const i=AR_D.indexOf(ch);o+=i>=0?String(i):ch}const v=Number(o);return Number.isFinite(v)?v:null}
 function _fmtA(v,like){const s=String(Math.round(v));return /[٠-٩]/.test(String(like))?s.replace(/\d/g,d=>AR_D[+d]):s}
@@ -624,7 +627,7 @@ async function send(text,imgData,opts){
  if(mode==="pic"&&!imgData){c.m.push({r:"user",c:text});render();const pp=(/^(اعرضها|ورينيها|وريني الصورة|اعرض الصورة|ارسمها|ارسمه|اعملها)/.test(text)&&lastPicPrompt)?lastPicPrompt:text;return genImage(pp,c)}
  if(mode==="vid"){c.m.push({r:"user",c:text,img:imgData&&imgData.thumb});render();const v=pendingVid;pendingVid=null;return genVideo(text,imgData&&imgData.full,c)}
  let model_text=text,show=text;
- if(pendingDoc){model_text=(text||"لخّص الملف ده وطلّع أهم النقاط")+"\n\n--- محتوى الملف ("+pendingDoc.name+") ---\n"+pendingDoc.text;show="📎 "+pendingDoc.name+"\n"+(text||"لخّص الملف ده");pendingDoc=null;hint("")}
+ if(pendingDoc){const __docTxt=String(pendingDoc.text||"");model_text=(text||"لخّص الملف ده وطلّع أهم النقاط")+"\n\n--- محتوى الملف ("+pendingDoc.name+") ---\n"+pendingDoc.text;const __h=sumHint(__docTxt,text);if(__h)model_text+="\n\n--- حساب آلي من التطبيق (استخدم الرقم ده زي ما هو، متجمعهاش بنفسك) ---\nالمبالغ الظاهرة في الملف: "+__h.list.join("، ")+". مجموعها = "+__h.sum+".";show="📎 "+pendingDoc.name+"\n"+(text||"لخّص الملف ده");pendingDoc=null;hint("")}
  const um={r:"user",c:model_text||"اوصفلي الصورة دي",show:show||"اوصفلي الصورة دي",img:imgData?imgData.thumb:undefined};
  if(!opts.regen){c.m.push(um)}render();
  const d=bubble("a","...");let sources=null;
