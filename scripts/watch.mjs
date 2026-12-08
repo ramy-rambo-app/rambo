@@ -47,15 +47,8 @@ function key(s) { return normAr(s).slice(0, 120); }
 
 // لما الصفحة تتقرا من قارئ احتياطي (بروكسي) النص بيرجع الصفحة كلها بالمنيو ولينكات
 // الأخبار المشابهة، فمطابقة المكان على النص كله بتدخّل أخبار عامة بالغلط. في الحالة دي
-// بنطابق على مقدمة الخبر بس، ومن غير مطابقة حرف G لوحده (الحرف بيظهر في المنيو).
+// بنطابق على عنوان الخبر وملخص الناشر بس (ملخص الـRSS)، ومن غير مطابقة حرف G لوحده.
 const PLACE_LEAD = /القاهره?\s*الجديده?|التجمع|الحي\s*الثالث|حرف\s*G/i;
-function leadOf(text, title) {
-  const n = normAr(text);
-  const t = normAr(title);
-  const probe = t.slice(0, 40);
-  const i = probe ? n.indexOf(probe) : -1;
-  return n.slice(i < 0 ? 0 : i, (i < 0 ? 0 : i) + 1200);
-}
 
 function stripTags(s) {
   return String(s || '')
@@ -208,7 +201,7 @@ async function runTopic(topic) {
       const clean = await resolve(it);
       if (!clean) continue;            // source did not answer: never shown to the user
       const placeOk = clean.via === 'proxy'
-        ? PLACE_LEAD.test(leadOf(clean.t + ' ' + clean.body, clean.t) + ' ' + normAr(it.s || ''))
+        ? PLACE_LEAD.test(normAr(clean.t + ' ' + (it.s || '')))
         : topic.place.test(normAr(clean.t + ' ' + clean.body + ' ' + (it.s || '')));
       if (!placeOk) { console.error('drop (مكان مش مطابق): ' + clean.t.slice(0, 60) + (clean.via === 'proxy' ? ' | مقدمة' : '')); continue; }
       found.set(k, {
