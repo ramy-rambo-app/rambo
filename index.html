@@ -95,7 +95,7 @@ textarea.big{height:90px}
       <textarea id="in" rows="1" placeholder="اكتب لرامبو..."></textarea>
       <button class="rb send" id="bSend">➤</button>
     </div>
-    <div class="ver" id="verLine">رامبو نسخة 3.29 — 8 ديسمبر 2026</div>
+    <div class="ver" id="verLine">رامبو نسخة 3.30 — 8 ديسمبر 2026</div>
   </div>
 </div>
 <input type="file" id="fImg" accept="image/*" hidden>
@@ -873,8 +873,11 @@ const VID_ROUTES=[
 async function stillForVideo(prompt){
  const clean=String(prompt||"").replace(/فيديو|فيديوهات|مقطع|ريل/g,"صورة");
  const en=addLandmarks(await toEnglish(clean,"image"),prompt);
- const r=await post(CF+"/image",{prompt:en},ctl&&ctl.signal);const b=await r.blob();
- return await new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(b)})}
+ const asData=async u=>{const b=await (await fetch(u)).blob();if(!/image/.test(b.type))throw 0;return await new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(b)})};
+ try{const r=await post(CF+"/image",{prompt:en},ctl&&ctl.signal);const b=await r.blob();return await new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(b)})}
+ catch(e){if(ctl&&ctl.signal.aborted)throw e;
+  const u="https://image.pollinations.ai/prompt/"+encodeURIComponent(en)+"?width=768&height=768&nologo=true&seed="+Math.floor(Math.random()*1e6);
+  try{await loadImg(u,70000);return await asData(u)}catch(e2){throw new Error("down")}}}
 async function fetchVid(url,signal){
  const r=await fetch(url,{signal});if(!r.ok)throw new Error("file "+r.status);const b=await r.blob();
  const h=new Uint8Array(await b.slice(0,12).arrayBuffer());
