@@ -18,9 +18,9 @@ const TOPICS = [
       'بيت الوطن التجمع الثالث تخصيص اعتماد',
       'بيت الوطن القاهرة الجديدة كهرباء مياه صرف',
     ],
-    // المكان إلزامي: مشروع "بيت الوطن" موجود في مدن تانية بنفس الاسم، وأي خبر مش في
-    // القاهرة الجديدة/التجمع بيتشال حتى لو فيه اسم المشروع.
-    place: /القاهره?\s*الجديده?|التجمع|الحي\s*الثالث|حرف\s*G|\bG\b/i,
+    // المكان إلزامي وبالتحديد: «التجمع الثالث» أو «الحي الثالث» أو قسم/حرف G.
+    // «القاهرة الجديدة» لوحدها مش كفاية — المشروع موجود في التجمع الخامس وفي مدن تانية بنفس الاسم.
+    place: /التجمع\s*الثالث|الحي\s*الثالث|(?:حرف|قسم)\s*G/i,
     must: [
       /بيت\s*الوطن|بيت\s*وطن/,
     ],
@@ -45,10 +45,8 @@ function normAr(s) {
 }
 function key(s) { return normAr(s).slice(0, 120); }
 
-// لما الصفحة تتقرا من قارئ احتياطي (بروكسي) النص بيرجع الصفحة كلها بالمنيو ولينكات
-// الأخبار المشابهة، فمطابقة المكان على النص كله بتدخّل أخبار عامة بالغلط. في الحالة دي
-// بنطابق على عنوان الخبر وملخص الناشر بس (ملخص الـRSS)، ومن غير مطابقة حرف G لوحده.
-const PLACE_LEAD = /القاهره?\s*الجديده?|التجمع|الحي\s*الثالث|حرف\s*G/i;
+// المطابقة بتبقى على عنوان الخبر وملخص الناشر بس، مش على الصفحة كلها: الصفحة فيها
+// بلوكات «الأكثر قراءة» ولينكات أخبار مشابهة، والكلام اللي فيها بيدخّل أخبار مش عن المكان.
 
 function stripTags(s) {
   return String(s || '')
@@ -200,10 +198,7 @@ async function runTopic(topic) {
       if (!k || seen.has(k) || found.has(k)) continue;
       const clean = await resolve(it);
       if (!clean) continue;            // source did not answer: never shown to the user
-      const placeOk = clean.via === 'proxy'
-        ? PLACE_LEAD.test(normAr(clean.t + ' ' + (it.s || '')))
-        : topic.place.test(normAr(clean.t + ' ' + clean.body + ' ' + (it.s || '')));
-      if (!placeOk) { console.error('drop (مكان مش مطابق): ' + clean.t.slice(0, 60) + (clean.via === 'proxy' ? ' | مقدمة' : '')); continue; }
+      if (!topic.place.test(normAr(clean.t + ' ' + (it.s || '')))) { console.error('drop (مكان مش مطابق): ' + clean.t.slice(0, 60)); continue; }
       found.set(k, {
         k,
         t: clean.t.slice(0, 220),
