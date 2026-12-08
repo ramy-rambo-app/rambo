@@ -95,7 +95,7 @@ textarea.big{height:90px}
       <textarea id="in" rows="1" placeholder="اكتب لرامبو..."></textarea>
       <button class="rb send" id="bSend">➤</button>
     </div>
-    <div class="ver" id="verLine">رامبو نسخة 3.33 — 8 ديسمبر 2026</div>
+    <div class="ver" id="verLine">رامبو نسخة 3.34 — 8 ديسمبر 2026</div>
   </div>
 </div>
 <input type="file" id="fImg" accept="image/*" hidden>
@@ -543,13 +543,12 @@ async function newsContext(q,d){
  const oldOnly=!recent7.length;
  if(!oldOnly)picks=recent7;
  // العنوان مايتكتبش من نص السؤال — كل خبر بيحمل عنوانه، والعنوان هنا وصف للنتيجة بس.
- const head=generic?("أبرز أخبار مصر النهارده — "+todayAr()):("أبرز الأخبار النهارده — "+todayAr());
+ const head=oldOnly?("مفيش خبر جديد عن الموضوع ده النهارده — أحدث حاجة لقيتها بتاريخ "+((picks[0]&&picks[0].date)||"مش معروف")):(generic?("أبرز أخبار مصر النهارده — "+todayAr()):("أبرز الأخبار النهارده — "+todayAr()));
  let digest=head;
  picks.forEach(function(p,i){
   digest+="\n\n• "+p.t;
   digest+="\n     المصدر: "+p.src+(p.date?" · "+p.date:"")+(p.others&&p.others.length?" · ونفس الخبر عند: "+p.others.join("، "):"");
  });
- if(oldOnly&&picks[0]&&picks[0].date)digest="أحدث حاجة لقيتها بتاريخ "+picks[0].date+" (مش النهارده) — مفيش خبر جديد عن الموضوع ده النهارده.\n\n"+digest;
  const res=picks.map(function(p){return {t:p.t,u:p.u,s:p.src,date:p.date||"",body:""}});
  return {digest:digest,res:res,stories:picks,scan:scan,note:scan.note,today:todayAr(),generic:generic}}
 let newsInfo=null;
