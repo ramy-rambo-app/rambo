@@ -95,7 +95,7 @@ textarea.big{height:90px}
       <textarea id="in" rows="1" placeholder="اكتب لرامبو..."></textarea>
       <button class="rb send" id="bSend">➤</button>
     </div>
-    <div class="ver" id="verLine">رامبو نسخة 3.42 — 8 ديسمبر 2026</div>
+    <div class="ver" id="verLine">رامبو نسخة 3.43 — 8 ديسمبر 2026</div>
   </div>
 </div>
 <input type="file" id="fImg" accept="image/*" hidden>
@@ -242,8 +242,7 @@ function nowStr(){try{return new Date().toLocaleString("ar-EG",{timeZone:"Africa
 // لو كتب معادلة صريحة بنحسبها إحنا ونصحّح الناتج، ونقول للمستخدم إنه محسوب آليًا.
 // الموديل بيوصف لون الصورة غلط (صورة رمادية قال عليها زرقاء). بنحسب اللون والأبعاد إحنا.
 function colorName(r,g,b){const mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;if(d<18){if(mx>235)return "أبيض";if(mx<35)return "أسود";return "رمادي"}let h;if(mx===r)h=60*(((g-b)/d)%6);else if(mx===g)h=60*((b-r)/d+2);else h=60*((r-g)/d+4);if(h<0)h+=360;if(h<20||h>=345)return "أحمر";if(h<45)return "برتقالي";if(h<70)return "أصفر";if(h<160)return "أخضر";if(h<200)return "سماوي";if(h<250)return "أزرق";if(h<290)return "بنفسجي";return "وردي"}
-const COLORS_AR=["أحمر","برتقالي","أصفر","أخضر","سماوي","أزرق","بنفسجي","وردي","رمادي","أبيض","أسود"];
-function fixColor(txt,name){let s=String(txt||"");for(const c of COLORS_AR){if(c===name)continue;s=s.split(c).join(name)}return s}
+const COLOR_WORDS=/أحمر|حمراء|أزرق|زرقاء|أصفر|صفراء|أخضر|خضراء|أسود|سوداء|أبيض|بيضاء|رمادي|رمادية|برتقالي|برتقالية|بنفسجي|سماوي|وردي/;
 function imgFacts(img){try{const c=document.createElement("canvas"),s=32;c.width=s;c.height=s;const x=c.getContext("2d");x.drawImage(img,0,0,s,s);const d=x.getImageData(0,0,s,s).data;let r=0,g=0,b=0,n=0;const lum=[];for(let i=0;i<d.length;i+=4){r+=d[i];g+=d[i+1];b+=d[i+2];lum.push((d[i]+d[i+1]+d[i+2])/3);n++}r=Math.round(r/n);g=Math.round(g/n);b=Math.round(b/n);const mean=lum.reduce((a,v)=>a+v,0)/lum.length;const varr=lum.reduce((a,v)=>a+(v-mean)*(v-mean),0)/lum.length;return {w:img.width,h:img.height,rgb:[r,g,b],name:colorName(r,g,b),uniform:varr<25}}catch(e){return null}}
 // بنجمع مبالغ المستند إحنا ونديها للموديل جاهزة، بدل ما يجمّع في دماغه ويغلط.
 function _amounts(txt){const _t=String(txt||"").replace(/--- حساب آلي[\s\S]*$/,"");return [...new Set((_t.match(/(?<![0-9\u0660-\u0669\-\/:])([0-9\u0660-\u0669]{4,})(?![0-9\u0660-\u0669\-\/:])/g)||[]).map(_numA).filter(v=>v!=null&&v>=1000&&!(v>=1900&&v<=2100)))]}
@@ -708,7 +707,7 @@ async function send(text,imgData,opts){
     }
    }
   }catch(e){}
-  try{if(imgData&&imgData.facts&&imgData.facts.uniform)outF=fixColor(outF,imgData.facts.name)}catch(e){}
+  try{if(imgData&&imgData.facts&&imgData.facts.uniform){const __n=imgData.facts.name;if(COLOR_WORDS.test(outF)&&outF.indexOf(__n)<0)outF+="\n\n(ملاحظة: لون الصورة فعلاً "+__n+" — ده محسوب من الصورة نفسها مش تخمين.)"}}catch(e){}
   outF=fixSums(outF);
   let full=outF;
   setA(d,outF);
