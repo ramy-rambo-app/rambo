@@ -95,7 +95,7 @@ textarea.big{height:90px}
       <textarea id="in" rows="1" placeholder="اكتب لرامبو..."></textarea>
       <button class="rb send" id="bSend">➤</button>
     </div>
-    <div class="ver" id="verLine">رامبو نسخة 3.34 — 8 ديسمبر 2026</div>
+    <div class="ver" id="verLine">رامبو نسخة 3.35 — 8 ديسمبر 2026</div>
   </div>
 </div>
 <input type="file" id="fImg" accept="image/*" hidden>
@@ -993,12 +993,12 @@ $("bMic").onclick=()=>{const R=window.SpeechRecognition||window.webkitSpeechReco
 // بنشيلها قبل أي استخدام للنص، عشان متتحولش لقرار أو مهمة في التقرير.
 const HALLU=[/اشترك(وا|و|ي|ى)?\s*(في|فى)\s*القنا(ة|ه)/gi,/لا\s*تنس(وا|و|ي|ى)?\s*(الاشتراك|الاشترك|الاعجاب)/gi,/شكر(ا|اً|ًا)?\s*(للمشاهدة|على المشاهدة|علي المشاهدة|لمشاهدة)/gi,/ترجمة\s*(نانسي|نانسى)\s*قنقر/gi,/تابعونا\s*(على|فى|في)?[^.!؟]{0,30}/gi,/المزيد\s*من\s*الفيديوهات/gi,/أعجب(وا|و)?\s*بالفيديو/gi,/(زوروا|زورو)\s*(موقعنا|القناة|قناتنا)/gi,/(subscribe|thanks for watching|like and subscribe|subtitles by)[^.\n]{0,40}/gi];
 function cleanTx(t){let s=String(t||"");for(const re of HALLU)s=s.replace(re," ");s=s.replace(/\s{2,}/g," ").replace(/\s+([،.!؟])/g,"$1").trim();return s}
-async function transcribe(blob,name){
+async function transcribe(blob,name,onWait){
  if(blob.size<=6*1024*1024){for(let k=0;k<2;k++){try{
   const b64=await new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result).split(",")[1]);fr.onerror=no;fr.readAsDataURL(blob)});
-  const r=await post(CF+"/stt",{audio:b64,language:(S.alang||"auto")});const j=await r.json();if(j.text&&cleanTx(j.text).trim())return cleanTx(j.text);break}catch(e){if(k==1)break;await sleep(2500)}}}
+  const r=await post(CF+"/stt",{audio:b64,language:(S.alang||"auto")});const j=await r.json();if(j.text&&cleanTx(j.text).trim())return cleanTx(j.text);break}catch(e){if(k==1)break;onWait&&onWait(k+1);await sleep(2500)}}}
  const fd=new FormData();fd.append("file",blob,name||"a.m4a");fd.append("model","whisper-large-v3");if(S.alang&&S.alang!=="auto")fd.append("language",S.alang);fd.append("response_format","json");
- for(let i=0;i<5;i++){try{const r=await fetch(OVH+"/audio/transcriptions",{method:"POST",body:fd});if(r.ok)return cleanTx((await r.json()).text||"");if(r.status===429||r.status>=500){await sleep(12000);continue}throw new Error("HTTP "+r.status)}catch(e){if(i==4)throw e;await sleep(6000)}}return ""}
+ for(let i=0;i<5;i++){try{const r=await fetch(OVH+"/audio/transcriptions",{method:"POST",body:fd});if(r.ok)return cleanTx((await r.json()).text||"");if(r.status===429||r.status>=500){onWait&&onWait(i+1);await sleep(12000);continue}throw new Error("HTTP "+r.status)}catch(e){if(i==4)throw e;onWait&&onWait(i+1);await sleep(6000)}}return ""}
 // ---------- long audio: split m4a (AAC) into ADTS chunks without decoding
 async function mp4Index(file){
  const u32=(v,o)=>v.getUint32(o),rd=async(a,b)=>new DataView(await file.slice(a,b).arrayBuffer());
@@ -1037,7 +1037,7 @@ async function aacChunk(file,ix,a,b){const sm=ix.samples.slice(a,b),s0=sm[0][0];
  const buf=new Uint8Array(await file.slice(s0,e).arrayBuffer());const parts=[];for(const [o,z] of sm){parts.push(adts(ix,z));parts.push(buf.subarray(o-s0,o-s0+z))}
  return new Blob(parts,{type:"audio/aac"})}
 const sleepMs=ms=>new Promise(r=>setTimeout(r,ms));
-async function transcribeLong(file,onProg,secs){
+async function transcribeLong(file,onProg,secs,onWait){
  secs=secs||240;
  const key="rambo.tr."+file.name+"."+file.size+"."+file.lastModified;let done={};try{done=JSON.parse(localStorage.getItem(key)||"{}")}catch(e){}
  let chunks=[];
@@ -1050,7 +1050,7 @@ async function transcribeLong(file,onProg,secs){
  const N=chunks.length,out=new Array(N);let next=0,fin=0,fail=0;
  const one=async i=>{if(done[i]!=null){out[i]=done[i];fin++;onProg&&onProg(fin,N);return}
   const b=await chunks[i]();let t=null;
-  for(let k=0;k<4&&t==null;k++){try{t=await transcribe(b,"part"+i+(b.type==="audio/aac"?".aac":".m4a"))}catch(e){await sleepMs(6000*(k+1))}}
+  for(let k=0;k<4&&t==null;k++){try{t=await transcribe(b,"part"+i+(b.type==="audio/aac"?".aac":".m4a"),onWait)}catch(e){await sleepMs(6000*(k+1))}}
   if(t==null){fail++;out[i]="[جزء "+(i+1)+" مفقود]"}else{out[i]=t;if(t.trim()){done[i]=t;try{localStorage.setItem(key,JSON.stringify(done))}catch(e){}}}
   fin++;onProg&&onProg(fin,N)};
  const worker=async()=>{while(next<N){const i=next++;await one(i)}};
@@ -1083,9 +1083,11 @@ async function transcribeBig(file){ // OVH limit is per request; split big files
 $("fAud").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f||busy)return;busy=true;const c=cur();c.m.length||(c.t="تفريغ: "+f.name.slice(0,30));
  c.m.push({r:"user",c:"📂 تسجيل: "+f.name+" ("+(f.size<1048576?Math.max(1,Math.round(f.size/1024))+" كيلو":Math.round(f.size/1048576)+" ميجا")+")"});render();const d=bubble("a","بجهّز الملف وأقسّمه...");
  await wlOn();
- try{const r=await transcribeLong(f,(a,n)=>setA(d,"بفرّغ التسجيل... "+a+" من "+n+" ("+Math.round(a*100/n)+"%) 🎙️ سيب الشاشة شغالة ومتقفلش التطبيق. لو وقف، اختار نفس الملف تاني وهيكمل من حيث وقف."),240);
+ try{const r=await transcribeLong(f,(a,n)=>setA(d,"بفرّغ التسجيل... "+a+" من "+n+" ("+Math.round(a*100/n)+"%) 🎙️ سيب الشاشة شغالة ومتقفلش التطبيق. لو وقف، اختار نفس الملف تاني وهيكمل من حيث وقف."),240,n=>setA(d,"بحاول أفرّغ التسجيل... خدمة التفريغ المجانية بترد ببطء دلوقتي (محاولة "+n+"). سيب الصفحة مفتوحة."));
   wlOff();const t=r.text;const __w=(String(t).match(/[\u0621-\u064A]{2,}|[A-Za-z]{2,}/g)||[]).length;
-  if(!t.replace(/\[جزء \d+ مفقود\]/g,"").trim()||__w<12)throw new Error("مفيش كلام مفهوم في التسجيل — اللي طلع منه: «"+String(t).trim().slice(0,80)+"». مش هعمل تقرير من غير كلام حقيقي.");
+  const __tx=String(t).replace(/\[جزء \d+ مفقود\]/g,"").trim();
+  if(!__tx){if(r.fail)throw new Error("مش قادر أوصل لخدمة التفريغ المجانية دلوقتي — مفيش ولا جزء اتفّرغ، فمش هعمل تقرير من نص مش موجود. جرّب تاني بعد شوية.");throw new Error("مفيش كلام مفهوم في التسجيل (التفريغ رجع فاضي). مش هعمل تقرير من غير كلام حقيقي.")}
+  if(__w<12)throw new Error("مفيش كلام مفهوم كفاية في التسجيل — اللي طلع منه: «"+__tx.slice(0,80)+"». مش هعمل تقرير من غير كلام حقيقي.");
   d.textContent="";busy=false;if(r.fail)hint("⚠️ "+r.fail+" جزء مفقود. اختار نفس الملف تاني لإكمالهم.");
   await afterTranscript(t,d,c)}
  catch(er){wlOff();d.textContent="معرفتش أفرّغ التسجيل: "+(er.message||er);busy=false}};
