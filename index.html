@@ -95,7 +95,7 @@ textarea.big{height:90px}
       <textarea id="in" rows="1" placeholder="اكتب لرامبو..."></textarea>
       <button class="rb send" id="bSend">➤</button>
     </div>
-    <div class="ver" id="verLine">رامبو نسخة 3.24 — 8 ديسمبر 2026</div>
+    <div class="ver" id="verLine">رامبو نسخة 3.25 — 8 ديسمبر 2026</div>
   </div>
 </div>
 <input type="file" id="fImg" accept="image/*" hidden>
@@ -655,10 +655,17 @@ async function send(text,imgData,opts){
    else if(newsInfo.res&&newsInfo.res.length){outN="الصفحات اللي فتحتها مش مكتوب فيها تاريخ نشر واضح، فالخبر ده محتاج تتأكد منه.\n\n"+outN}
   }
   outF=outN;
-  if(mode==="plan"&&!ctl.signal.aborted){const need=wantDays(text);if(need>1&&planDays(outF)<need){
-   hint("الخطة ناقصة أيام، بكمّلها...");
-   try{const fx=await askRetry([{role:"system",content:sysPrompt(MODES.plan.p)},{role:"user",content:"الخطة اللي كتبتها ناقصة: المطلوب "+need+" يوم بالظبط، من اليوم 1 لحد اليوم "+need+". اكتب الخطة كاملة تاني، كل يوم لوحده في سطر (اليوم 1: ... اليوم 2: ...) لحد اليوم "+need+"، وممنوع تدمج يومين مع بعض أو تسيب يوم ناقص، ونفس عدد الساعات اليومية اللي اتطلب.\n\nالطلب الأصلي: "+text}],t=>setA(d,t),{signal:ctl.signal,temp:.4});
-    if(fx&&planDays(fx)>=need)outF=String(fx).trim()}catch(e){}}}
+  if(mode==="plan"&&!ctl.signal.aborted){const need=wantDays(text);
+   if(need>1&&planDays(outF)<need){
+    hint("الخطة ناقصة أيام، بكمّلها...");
+    const per=14;const parts=[];let failed=false;
+    for(let s0=1;s0<=need;s0+=per){const e0=Math.min(need,s0+per-1);
+     try{const r=await askRetry([{role:"system",content:sysPrompt(MODES.plan.p)},{role:"user",content:"اكتب جزء من خطة زمنية: من اليوم "+s0+" لحد اليوم "+e0+" بس (الخطة كلها "+need+" يوم). كل يوم لوحده في سطر بالشكل «اليوم N: ...» بنفس عدد الساعات اليومية اللي في الطلب، وممنوع تدمج يومين أو تسيب يوم ناقص، وممنوع أي مقدمة أو خاتمة أو كلام عن باقي الأيام.\n\nالطلب الأصلي: "+text}],t=>setA(d,t),{signal:ctl.signal,temp:.4});
+      parts.push(String(r||"").trim())}catch(er){failed=true;break}}
+    const joined=parts.join("\n\n");
+    if(!failed&&planDays(joined)>=need)outF=joined;
+    else{if(planDays(joined)>planDays(outF))outF=joined;
+     outF=outF+"\n\n(الخطة دي طلعت ناقصة: مطلوب "+need+" يوم وطلع "+planDays(outF)+" — اطلبها على أسبوعين لو تحب أدق.)"}}}
   if(sources){const cut=outF.search(/(^|\n)\s*(المصادر|مصادر)\s*[:：]/);if(cut>0)outF=outF.slice(0,cut).trim()}
   let full=outF;
   setA(d,outF);
