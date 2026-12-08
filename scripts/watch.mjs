@@ -86,47 +86,59 @@ const UA_DESK = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537
 const UA_SHARE = 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)';
 function hostOf(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } }
 
+const UA_BOT = 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)';
+// مواقع مصرية كتير بترد 403 على IP جيت هاب مهما كان الـuser-agent.
+// بنجرب: متصفح عادي، عميل مشاركة، جوجل بوت، وبعدين بروكسي نصي مجاني، وبعدين أرشيف الويب.
+const PROXIES = [
+  u => 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(u),
+  u => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u),
+  u => 'https://r.jina.ai/' + u,
+  u => 'https://web.archive.org/web/2026id_/' + u,
+];
+
+async function readPage(url) {
+  let last = 'err';
+  for (const ua of [UA_DESK, UA_SHARE, UA_BOT]) {
+    try {
+      const r = await fetch(url, {
+        redirect: 'follow',
+        headers: { 'user-agent': ua, 'accept-language': 'ar,en;q=0.8' },
+        signal: AbortSignal.timeout(15000),
+      });
+      if (r.ok) {
+        const b = await r.text();
+        if (b.length >= 500) return { body: b, finalUrl: r.url || url, via: 'direct' };
+      }
+      last = r.status;
+      if (r.status !== 403 && r.status !== 429) break;
+    } catch (e) { last = e.message; }
+  }
+  for (const p of PROXIES) {
+    const pu = p(url);
+    try {
+      const r = await fetch(pu, { headers: { accept: 'text/plain,*/*' }, signal: AbortSignal.timeout(20000) });
+      if (!r.ok) { console.error('  proxy ' + r.status + ' | ' + hostOf(pu)); continue; }
+      const b = await r.text();
+      if (b.length >= 500) { console.error('  proxy ok | ' + hostOf(pu)); return { body: b, finalUrl: url, via: 'proxy' }; }
+      console.error('  proxy short ' + b.length + ' | ' + hostOf(pu));
+    } catch (e) { console.error('  proxy err ' + String(e.message).slice(0, 40) + ' | ' + hostOf(pu)); }
+  }
+  return { body: null, status: last };
+}
+
 async function resolve(it) {
   const title = tidyTitle(it.t);
   let url = it.u;
   let src = (it.src || '').trim();
   let body = '';
   if (/^https?:\/\//i.test(src)) src = hostOf(src);
-  try {
-    // بعض المواقع بترفض متصفح عادي (403) لكن بترد على عميل مشاركة الروابط. بنجرب الاتنين
-    // قبل ما نحكم إن المصدر مش رادّ.
-    let r = null;
-    for (const ua of [UA_DESK, UA_SHARE]) {
-      r = await fetch(url, {
-        redirect: 'follow',
-        headers: { 'user-agent': ua, 'accept-language': 'ar,en;q=0.8' },
-        signal: AbortSignal.timeout(15000),
-      });
-      if (r.ok) break;
-      if (r.status !== 403 && r.status !== 429) break;
-    }
-    let finalUrl = url;
-    let rawBody = null;
-    if (r && r.ok) {
-      finalUrl = r.url || url;
-      rawBody = await r.text();
-    } else {
-      // 403/429: الموقع رافض السيرفر بتاعنا. بنقرا نفس الصفحة من قارئ خارجي مجاني
-      // بدل ما نضيّع الخبر — ده بيحصل مع مواقع كتير من IP جيت هاب.
-      try {
-        const jr = await fetch('https://r.jina.ai/' + url, { headers: { accept: 'text/plain' }, signal: AbortSignal.timeout(20000) });
-        if (jr.ok) rawBody = await jr.text();
-      } catch (e) {}
-      if (!rawBody || rawBody.length < 500) { console.error('drop (http ' + (r ? r.status : 'err') + '): ' + title.slice(0, 60)); return null; }
-    }
-    const h = hostOf(finalUrl);
-    if (h && !/news\.google\.com$/.test(h)) { url = finalUrl; if (!src) src = h; }
-    let body = rawBody;
-    if (body.length < 500) { console.error('drop (empty page): ' + title.slice(0, 60)); return null; }
-  } catch (e) {
-    console.error('drop (' + e.message + '): ' + title.slice(0, 60));
-    return null;
-  }
+  const got = await readPage(url);
+  if (!got.body) { console.error('drop (http ' + (got.status || 'err') + '): ' + title.slice(0, 60) + ' | ' + hostOf(url)); return null; }
+  const finalUrl = got.finalUrl || url;
+  const h = hostOf(finalUrl);
+  if (h && !/news\.google\.com$/.test(h)) { url = finalUrl; if (!src) src = h; }
+  body = got.body;
+  if (body.length < 500) { console.error('drop (empty page): ' + title.slice(0, 60)); return null; }
   body = String(body).replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 6000);
   if (!src) src = hostOf(url);
   let t2 = title;
