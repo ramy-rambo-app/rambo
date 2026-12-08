@@ -95,7 +95,7 @@ textarea.big{height:90px}
       <textarea id="in" rows="1" placeholder="اكتب لرامبو..."></textarea>
       <button class="rb send" id="bSend">➤</button>
     </div>
-    <div class="ver" id="verLine">رامبو نسخة 3.35 — 8 ديسمبر 2026</div>
+    <div class="ver" id="verLine">رامبو نسخة 3.36 — 8 ديسمبر 2026</div>
   </div>
 </div>
 <input type="file" id="fImg" accept="image/*" hidden>
@@ -238,7 +238,21 @@ async function post(url,body,signal){const r=await fetch(url,{method:"POST",head
 function clean(t){return (t||"").replace(/<think>[\s\S]*?<\/think>/g,"").replace(/\((رامبو ولّد|ملاحظة داخلية)[^)]*\)?/g,"").trim()}
 const noRE={};
 function nowStr(){try{return new Date().toLocaleString("ar-EG",{timeZone:"Africa/Cairo",dateStyle:"full",timeStyle:"short"})}catch(e){return ""}}
-function sysPrompt(extra){return (extra||BASE)+toolsBrief()+"\nالتاريخ والوقت دلوقتي في القاهرة: "+nowStr()+"."+(S.mem?"\nمعلومات عن المستخدم (من عنده): "+S.mem:"")}
+// الموديل بيجمع في دماغه وبيغلط (طلع ١٢٥٠٠٠ + ٨٧٥٠٠ + ٤٠٠٠٠ = ٢٥٠٠٠٠ وهو ٢٥٢٥٠٠).
+// لو كتب معادلة صريحة بنحسبها إحنا ونصحّح الناتج، ونقول للمستخدم إنه محسوب آليًا.
+const AR_D="٠١٢٣٤٥٦٧٨٩";
+function _numA(s){const t=String(s).replace(/[٬,\s]/g,"");let o="";for(const ch of t){const i=AR_D.indexOf(ch);o+=i>=0?String(i):ch}const v=Number(o);return Number.isFinite(v)?v:null}
+function _fmtA(v,like){const s=String(Math.round(v));return /[٠-٩]/.test(String(like))?s.replace(/\d/g,d=>AR_D[+d]):s}
+function fixSums(text){
+ return String(text||"").replace(/([٠-٩0-9][٠-٩0-9٬,]*(?:\s*\+\s*[٠-٩0-9][٠-٩0-9٬,]*)+)\s*=\s*([٠-٩0-9][٠-٩0-9٬,]*)/g,(m,ops,res)=>{
+  const parts=String(ops).split("+").map(_numA).filter(x=>x!=null),got=_numA(res);
+  if(parts.length<2||got==null)return m;
+  const sum=parts.reduce((a,b)=>a+b,0);
+  if(Math.abs(sum-got)<0.5)return m;
+  return ops+" = "+_fmtA(sum,res)+" (المجموع اتحسب آليًا)";
+ });
+}
+function sysPrompt(extra){return (extra||BASE)+toolsBrief()+"\nلو السؤال فيه جمع أو إجمالي أو حساب لأرقام (من مستند أو رسالة)، اكتب المعادلة كاملة في سطر واحد بالشكل: رقم + رقم + رقم = الناتج، ومتكتبش ناتج جمع من غير المعادلة."+"\nالتاريخ والوقت دلوقتي في القاهرة: "+nowStr()+"."+(S.mem?"\nمعلومات عن المستخدم (من عنده): "+S.mem:"")}
 function modelList(text,vision){if(vision)return [VISION];let m=MODELS[S.model||"auto"]||MODELS.auto;const t=String(text||"");
  const TRIVIAL=/^(اه|أه|ايوه|أيوه|تمام|ماشي|شكرا|شكرًا|تسلم|تسلم ايدك|صباح الخير|صباح الفل|مساء الخير|ازيك|إزيك|هاي|hi|hello|ok|اوك|أوك|سلام|السلام عليكم|باي|يلا|حبيبي|جميل|حلو)([\s!؟.،,]*)$/i;
  const KNOW=/(^|[\s،,.؟?!])(ايه|إيه|ليه|ازاي|إزاي|امتى|إمتى|مين|كام|هل|قد ايه|قد إيه|يعني ايه|يعني إيه|اشرح|اشرحلي|فسر|الفرق بين|فرق بين|قارن|حلل|احسب)([\s،,.؟?!]|$)/i;
@@ -673,6 +687,7 @@ async function send(text,imgData,opts){
     else{if(planDays(joined)>planDays(outF))outF=joined;
      outF=outF+"\n\n(الخطة دي طلعت ناقصة: مطلوب "+need+" يوم وطلع "+planDays(outF)+" — اطلبها على أسبوعين لو تحب أدق.)"}}}
   if(sources){const cut=outF.search(/(^|\n)\s*(المصادر|مصادر)\s*[:：]/);if(cut>0)outF=outF.slice(0,cut).trim()}
+  outF=fixSums(outF);
   let full=outF;
   setA(d,outF);
   if(sources){const s=document.createElement("div");s.className="src";s.innerHTML="المصادر: "+sources.slice(0,4).map((r,i)=>`[${i+1}] <a href="${esc(r.u)}" target="_blank" rel="noopener">${esc(new URL(r.u).hostname.replace(/^www\./,""))}</a>`+(r.date?" — "+esc(r.date):"")).join(" · ");d.appendChild(s);full+="\n\nالمصادر:\n"+sources.slice(0,4).map((r,i)=>`[${i+1}] `+String(r.u||"").replace(/^https?:\/\/(www\.)?/,"").split("/")[0]+(r.date?" — "+r.date:"")).join("\n")}
