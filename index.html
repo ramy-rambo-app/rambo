@@ -95,7 +95,7 @@ textarea.big{height:90px}
       <textarea id="in" rows="1" placeholder="اكتب لرامبو..."></textarea>
       <button class="rb send" id="bSend">➤</button>
     </div>
-    <div class="ver" id="verLine">رامبو نسخة 3.39 — 8 ديسمبر 2026</div>
+    <div class="ver" id="verLine">رامبو نسخة 3.40 — 8 ديسمبر 2026</div>
   </div>
 </div>
 <input type="file" id="fImg" accept="image/*" hidden>
@@ -693,8 +693,7 @@ async function send(text,imgData,opts){
   try{ // لو السؤال عن إجمالي/مجموع، بنحسب المبالغ الظاهرة في المستند إحنا ونقارن برقم الإجابة
    if(/إجمالي|اجمالي|مجموع|كام|احسب|حساب|الفلوس|المدفوع/.test(String(text||""))){
     const docTxt=String((lastUser&&lastUser.content)||"");
-    const raw=(docTxt.match(/(?<![0-9\u0660-\u0669\-\/:])([0-9\u0660-\u0669]{4,})(?![0-9\u0660-\u0669\-\/:])/g)||[]).map(_numA).filter(v=>v!=null&&v>=1000&&!(v>=1900&&v<=2100));
-    const uniq=[...new Set(raw)];
+    const uniq=_amounts(docTxt);
     if(uniq.length>=2){
      const sum=uniq.reduce((a,b)=>a+b,0);
      const st=(outF.match(/(?:الإجمالي|اجمالي|المجموع|مجموع)[^\n0-9\u0660-\u0669]{0,25}([0-9\u0660-\u0669][0-9\u0660-\u0669٬,]{2,})/)||[])[1];
