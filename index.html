@@ -95,7 +95,7 @@ textarea.big{height:90px}
       <textarea id="in" rows="1" placeholder="اكتب لرامبو..."></textarea>
       <button class="rb send" id="bSend">➤</button>
     </div>
-    <div class="ver" id="verLine">رامبو نسخة 3.32 — 8 ديسمبر 2026</div>
+    <div class="ver" id="verLine">رامبو نسخة 3.33 — 8 ديسمبر 2026</div>
   </div>
 </div>
 <input type="file" id="fImg" accept="image/*" hidden>
@@ -377,6 +377,8 @@ const SKIPPATH=/\/(columns?|opinion|opinions|articles?|blogs?|editors?|writers?|
 // صفحات الأقسام مش أخبار: لازم عنوان خبر حقيقي مش اسم قسم أو اسم الموقع.
 const SECTITLE=/^(جميع الأخبار|كل الأخبار|آخر الأخبار|اهم الاخبار|أهم الأخبار|الرئيسية|أخبار مصر|اخبار مصر|مصر|فن|رياضة|اقتصاد|سياسة|حوادث|مقالات|فيديو|صور|بوابة [^\s]{2,20}|[^\s]{2,20}\.(com|net|org|news))(\s*[-–—|·]\s*.{0,30})?$/;
 const SECPATH=/\/(allnews|all-news|latest|latest-news|news|egypt|sections?|category|tags?|search|rss|archive)(\/|$)/i;
+// صفحة رئيسية مش خبر: لو المسار فاضي يبقى ده موقع مش مقال
+const HOMEURL=u=>{try{return new URL(u).pathname.replace(/\/+$/,"")===""}catch(e){return true}};
 const NAVT=/^(الرئيسية|أهم الأخبار|اهم الاخبار|الأخبار|اخبار|رياضة|فن|فنون|اقتصاد|سياسة|حوادث|مجتمع|تكنولوجيا|فيديو|صور|مقالات|ألبومات الصور|الأكثر قراءة|الاكثر قراءة|خدمات|اتصل بنا|من نحن|سياسة الخصوصية|شروط الاستخدام|جميع الحقوق محفوظة|سياسة النشر|حقوق النشر|المزيد|توك شو)$/;
 function cleanT(t){return String(t||"").replace(/^Image \d+:\s*/,"").replace(/\s+/g," ").trim()}
 function slugT(u){try{const p=new URL(u).pathname.split("/").filter(Boolean);for(let i=p.length-1;i>=0;i--){const g=p[i];if(!/%[0-9A-F]{2}/i.test(g))continue;const d=decodeURIComponent(g).replace(/[-_+]+/g," ").replace(/\s+/g," ").trim();if(/[\u0621-\u064A]/.test(d)&&d.length>=25&&d.split(" ").length>=4)return d}}catch(e){}return ""}
@@ -411,7 +413,7 @@ async function scanOutlets(q,d){
   for(const it of list){
    if(/this\.src/i.test(it.u))continue;
    if(SKIPPATH.test(hostOf(it.u)+new URL(it.u).pathname))continue;
-   if(SECPATH.test(new URL(it.u).pathname))continue;
+   if(HOMEURL(it.u)||SECPATH.test(new URL(it.u).pathname))continue;
    const t=tidyT(slugT(it.u)||cleanT(it.t));
    if(t.length<25||t.split(" ").length<5||NAVT.test(t)||JUNKT.test(t)||SECTITLE.test(t))continue;
    let sc=hitsIn(t,norm);
@@ -457,7 +459,7 @@ async function fromSections(topicNorm,d){
   for(const it of mdItems(md)){
    if(n>=6)break;
    const h=hostOf(it.u);if(!isEgHost(h))continue;
-   if(SECPATH.test(new URL(it.u).pathname))continue;
+   if(HOMEURL(it.u)||SECPATH.test(new URL(it.u).pathname))continue;
    const t=tidyT(slugT(it.u)||cleanT(it.t));
    if(t.length<25||NAVT.test(t)||SECTITLE.test(t))continue;
    // القسم نفسه هو فلتر الموضوع (قسم اقتصاد = أخبار اقتصاد)، فمش بنشترط كلمة الموضوع
@@ -488,7 +490,7 @@ async function newsContext(q,d){
   const res=both[0]||[], secItems=both[1]||[];
   const seen={};
   (res||[]).forEach(function(r,i){
-   const h=hostOf(r.u);if(!isEgHost(h)||!hostOk(h)||seen[r.u])return;seen[r.u]=1;
+   const h=hostOf(r.u);if(!isEgHost(h)||!hostOk(h)||seen[r.u]||HOMEURL(r.u))return;seen[r.u]=1;
    const t=tidyT(cleanT(r.t));if(!t||SECTITLE.test(t))return;
    const nn=hitsIn(t,topicNorm);
    if(!nn)return;
@@ -523,7 +525,7 @@ async function newsContext(q,d){
  d&&setA(d,"بفتح "+picks.length+" خبر من المواقع المصرية... 📖");
  const pages=await Promise.all(picks.map(function(p){return jina(p.u,15000).catch(function(){return ""})}));
  const live=[];
- picks.forEach(function(p,i){const raw=String(pages[i]||"");if(raw.length<400)return;
+ picks.forEach(function(p,i){if(HOMEURL(p.u))return;const raw=String(pages[i]||"");if(raw.length<400)return;
   if(/^\s*\{/.test(raw)&&/error/i.test(raw.slice(0,300)))return;
   const ft=pageTitle(raw,p.src);
   if(ft&&SECTITLE.test(ft)){try{console.log("[news] drop (صفحة قسم): "+ft)}catch(e){}return}
