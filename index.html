@@ -95,7 +95,7 @@ textarea.big{height:90px}
       <textarea id="in" rows="1" placeholder="اكتب لرامبو..."></textarea>
       <button class="rb send" id="bSend">➤</button>
     </div>
-    <div class="ver" id="verLine">رامبو نسخة 3.31 — 8 ديسمبر 2026</div>
+    <div class="ver" id="verLine">رامبو نسخة 3.32 — 8 ديسمبر 2026</div>
   </div>
 </div>
 <input type="file" id="fImg" accept="image/*" hidden>
@@ -246,6 +246,8 @@ function modelList(text,vision){if(vision)return [VISION];let m=MODELS[S.model||
  else if(S.model==="auto"&&mode==="chat"&&KNOW.test(t))m=MODELS.strong;
  if(MODES[mode]&&MODES[mode].model)m=MODELS[MODES[mode].model];return m}
 // chat with streaming + failover across free keyless backends
+// حارس الخمول: لو المزوّد فتح الاتصال وما بعتش ولا كلمة في ٢٥ ثانية، بنقطعه ونروح لمزوّد تاني
+const idleGuard=(rd,ms)=>{let t=setTimeout(()=>{try{rd.cancel()}catch(e){}},ms);const arm=()=>{clearTimeout(t);t=setTimeout(()=>{try{rd.cancel()}catch(e){}},ms)};return {kick:arm,stop:()=>clearTimeout(t)}};
 async function ask(messages,onDelta,opts){opts=opts||{};const __t0=Date.now();let __mi=-1;
  const last=messages[messages.length-1];const lt=typeof last.content==="string"?last.content:"";
  const list=modelList(lt,opts.vision).map(m=>[OVH,m]);const priv=opts.noPOL||(cur()&&cur().priv);if(!opts.vision&&!priv)list.push([POL,"openai"]);
@@ -254,10 +256,10 @@ async function ask(messages,onDelta,opts){opts=opts||{};const __t0=Date.now();le
  if(!opts.vision&&!opts.noCF&&(!window.__cfDown||Date.now()-window.__cfDown>120000)){try{
   hint("بفكر...");const key=opts.key||(mode==="deep"?"think":(lt.length<140?"fast":"strong"));
   const r=await post(CF+"/chat",{model:key,messages,temperature:opts.temp??0.5},opts.signal);
-  const rd=r.body.getReader(),dec=new TextDecoder();let buf="",acc="";
-  for(;;){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let i;
+  const rd=r.body.getReader(),dec=new TextDecoder();let buf="",acc="";const g=idleGuard(rd,25000);
+  for(;;){const {done,value}=await rd.read();if(done)break;g.kick();buf+=dec.decode(value,{stream:true});let i;
    while((i=buf.indexOf("\n"))>=0){const ln=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!ln.startsWith("data:"))continue;const d=ln.slice(5).trim();if(d==="[DONE]")continue;try{const c=JSON.parse(d).t;if(c){acc+=c;onDelta&&onDelta(clean(acc))}}catch(e){}}}
-  const out=clean(acc);if(out){tOk("cf-chat");hint("");window.__ms=Date.now()-__t0;window.__weak=0;return out}
+  g.stop();const out=clean(acc);if(out){tOk("cf-chat");hint("");window.__ms=Date.now()-__t0;window.__weak=0;return out}
  }catch(e){if(opts.signal&&opts.signal.aborted)throw new Error("stopped");tFail("cf-chat",e);if(/HTTP (429|4\d\d)/.test(e.message)||1){window.__cfDown=Date.now()}}}
  for(let __i=0;__i<list.length;__i++){const [base,model]=list[__i];__mi=__i;
   if(opts.signal&&opts.signal.aborted)throw new Error("stopped");
@@ -267,11 +269,11 @@ async function ask(messages,onDelta,opts){opts=opts||{};const __t0=Date.now();le
    const body={model,messages,stream:true,temperature:opts.temp??0.5};
    if(base===OVH&&/gpt-oss/.test(model)&&!noRE[model])body.reasoning_effort=(mode==="deep"?"medium":"low");
    let r;try{r=await post(base===OVH?OVH+"/chat/completions":POL,body,opts.signal)}catch(e){if(body.reasoning_effort&&/HTTP 400/.test(e.message)){noRE[model]=1;delete body.reasoning_effort;r=await post(OVH+"/chat/completions",body,opts.signal)}else throw e}
-   const rd=r.body.getReader(),dec=new TextDecoder();let buf="",acc="";
-   for(;;){const {done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});
+   const rd=r.body.getReader(),dec=new TextDecoder();let buf="",acc="";const g=idleGuard(rd,25000);
+   for(;;){const {done,value}=await rd.read();if(done)break;g.kick();buf+=dec.decode(value,{stream:true});
     let i;while((i=buf.indexOf("\n"))>=0){const ln=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!ln.startsWith("data:"))continue;const d=ln.slice(5).trim();if(d==="[DONE]")continue;
      try{const j=JSON.parse(d);const c=j.choices&&j.choices[0]&&j.choices[0].delta&&j.choices[0].delta.content;if(c){acc+=c;onDelta&&onDelta(clean(acc))}}catch(e){}}}
-   const out=clean(acc);if(out){tOk(tid);hint("");window.__ms=Date.now()-__t0;window.__weak=(model!==list[0][1])?1:0;return out}
+   g.stop();const out=clean(acc);if(out){tOk(tid);hint("");window.__ms=Date.now()-__t0;window.__weak=(model!==list[0][1])?1:0;return out}
    throw new Error("empty")
   }catch(e){if(opts.signal&&opts.signal.aborted)throw new Error("stopped");tFail(tid,e);err=e;
    if(__i===0&&!window.__retryOnce){window.__retryOnce=1;list.splice(1,0,[base,model]);hint("بحاول تاني بسرعة...")}}
