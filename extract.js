@@ -3543,7 +3543,9 @@ function pdfLines(items){
    if(i>0){const pv=seq[i-1];
     const gap=rtl?(pv.x-(it.x+it.w)):(it.x-(pv.x+pv.w));
     const need=gap>Math.max(1,(it.h||10)*0.18);
-    if(need&&!/\s$/.test(line)&&!/^\s/.test(it.s))line+=" "}
+    const lastCh=line.slice(-1),firstCh=String(it.s).slice(0,1);
+    const isDig=c=>c>="0"&&c<="9"||c>="\u0660"&&c<="\u0669";
+    if(need&&!/\s$/.test(line)&&!/^\s/.test(it.s)&&!(isDig(lastCh)&&isDig(firstCh)))line+=" "}
    starts.push(line.length);line+=it.s}
   line=fixDigitRuns(line,starts);
   line=line.replace(/[\u200e\u200f\u202a-\u202e]/g,"").replace(/\s+/g," ").trim().normalize("NFKC").trim();
