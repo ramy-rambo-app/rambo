@@ -3600,7 +3600,7 @@ function looksBroken(t){
  const letters=s.match(AR_LETTER)||[];
  if(letters.length<40)return false;
  const odd=(s.match(AR_ODD)||[]).length;
- return (odd/letters.length)>0.06;
+ return (odd/letters.length)>0.02;
 }
 async function extractFile(file,onHint,ctl){
  const say=m=>{try{onHint&&onHint(m)}catch(e){}};

@@ -14,7 +14,8 @@ $("f").onchange=async e=>{
   const r=await EXTRACT.extractFile(f,hint,ctl);
   last=r;
   $("fname").textContent=r.name;
-  const ocrTxt=r.ocrUsed?("أيوه — "+(r.ocrPages.length===1?("صفحة "+r.ocrPages[0]):(r.ocrPages.length+" صفحات"))):"لأ (نص مضمّن في الملف)";
+  const op=(r.ocrPages||[]).concat(r.garbledFixed||[]).filter((v,i,a)=>a.indexOf(v)===i).sort((x,y)=>x-y);
+  const ocrTxt=r.ocrUsed?("أيوه — "+(op.length===1?("صفحة "+op[0]):(op.length+" صفحات: "+op.join("، ")))):"لأ (نص مضمّن في الملف)";
   const fixNote=(r.garbledFixed&&r.garbledFixed.length)?"<br><span style='color:#f59e0b'>صفحات "+(r.garbledFixed.join("، "))+" كان خطها المضمّن مش مفهوم، فاتقريت بالـOCR.</span>":"";
   $("stats").innerHTML="النوع: <b>"+r.kind.toUpperCase()+"</b> · الصفحات: <b>"+(r.numPages||r.pages.length)+"</b> · الحروف: <b>"+r.chars+"</b><br>الـOCR: <b>"+ocrTxt+"</b>"+fixNote+(r.ocrUsed?"<br><span style='color:#f59e0b'>الأرقام اللي وراها «؟» مش متأكد منها — راجعها بنفسك.</span>":"");
   $("text").textContent=r.text;
