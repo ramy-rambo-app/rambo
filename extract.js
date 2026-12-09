@@ -3502,6 +3502,27 @@ function fixWordAr(w){const base=w.replace(/[.,،؛:!؟()\[\]«»"'\-—–]/g,"
   if((c==="\u0627"||c==="\u0623"||c==="\u0625"||c==="\u0622")&&s[i+1]==="\u0644"){const cand=s.slice(0,i)+"\u0644"+c+s.slice(i+2);if(ARFIX.has(cand)){s=cand;i++}}}
  return s===base?w:w.replace(base,s)}
 const fixLineAr=t=>t.split(/(\s+)/).map(x=>/\s/.test(x)?x:fixWordAr(x)).join("");
+/* A number in RTL Arabic text is stored LTR but its glyphs are separate items laid out
+   left to right, so sorting the line right-to-left leaves every multi-digit run reversed:
+   ٢٠٠٥ comes out ٥٠٠٢. Reverse only the runs that really were assembled from several
+   items, so a number that arrived as one string is left alone. */
+function fixDigitRuns(line,starts){
+ if(!starts||starts.length<2)return line;
+ const isD=c=>c>="0"&&c<="9"||c>="\u0660"&&c<="\u0669";
+ let out=line;
+ const runs=[];
+ let i=0;
+ while(i<out.length){
+  if(!isD(out[i])){i++;continue}
+  let j=i;while(j<out.length&&isD(out[j]))j++;
+  if(j-i>=2){
+   const inside=starts.filter(s=>s>i&&s<j).length;
+   if(inside>=1)runs.push([i,j]);
+  }
+  i=j;
+ }
+ for(let k=runs.length-1;k>=0;k--){const [a,b]=runs[k];out=out.slice(0,a)+[...out.slice(a,b)].reverse().join("")+out.slice(b)}
+ return out}
 function pdfLines(items){
  const its=(items||[]).filter(i=>i&&i.str&&i.str.trim());
  if(!its.length)return "";
@@ -3517,13 +3538,14 @@ function pdfLines(items){
   const ar=(all.match(/[\u0600-\u06FF]/g)||[]).length,la=(all.match(/[A-Za-z]/g)||[]).length;
   const rtl=ar>la;
   const seq=r.items.slice().sort((a,b)=>rtl?(b.x-a.x):(a.x-b.x));
-  let line="";
+  let line="",starts=[];
   for(let i=0;i<seq.length;i++){const it=seq[i];
    if(i>0){const pv=seq[i-1];
     const gap=rtl?(pv.x-(it.x+it.w)):(it.x-(pv.x+pv.w));
     const need=gap>Math.max(1,(it.h||10)*0.18);
     if(need&&!/\s$/.test(line)&&!/^\s/.test(it.s))line+=" "}
-   line+=it.s}
+   starts.push(line.length);line+=it.s}
+  line=fixDigitRuns(line,starts);
   line=line.replace(/[\u200e\u200f\u202a-\u202e]/g,"").replace(/\s+/g," ").trim().normalize("NFKC").trim();
   if(line)out.push(fixLineAr(fixLig(line)))}
  for(let i=1;i<out.length;i++){const m=out[i].match(/^([.،؛:!؟]+)\s*(.*)$/);
@@ -3645,4 +3667,4 @@ async function extractFile(file,onHint,ctl){
  if(!full.trim())throw new Error("الملف مفيهوش نص يتقري — جرّب صورة أوضح أو ملف تاني");
  return out}
 
-window.EXTRACT={extractFile,looksBroken,pdfLines,fixLineAr,fixWordAr,wordsToNum,wordCheck,markNums,ocrImg,ocrPdf,loadTess,renderPage};
+window.EXTRACT={extractFile,looksBroken,fixDigitRuns,pdfLines,fixLineAr,fixWordAr,wordsToNum,wordCheck,markNums,ocrImg,ocrPdf,loadTess,renderPage};
