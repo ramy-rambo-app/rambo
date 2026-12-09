@@ -42,6 +42,8 @@ let S=Object.assign({model:"auto",voice:"0",lang:"ar-EG",cur:null,mem:""},JSON.p
 let CH=JSON.parse(localStorage.getItem("rambo.c")||"[]");
 // ================= الوضع المحلي (خصوصية المستندات) =================
 if(typeof S.localOnly!=="boolean")S.localOnly=true;
+const CLOUD_PAGE=(document.documentElement.getAttribute("data-mode")==="cloud");
+if(CLOUD_PAGE)S.localOnly=false;
 (function(){
   const _f=window.fetch.bind(window);
   window.fetch=function(u,o){
@@ -69,10 +71,11 @@ function __loBanner(){
   b.style.background=on?"#0a7d32":"#b3261e";
   b.style.color="#fff";
   b.style.boxShadow=on?"0 2px 10px rgba(10,125,50,.35)":"0 2px 10px rgba(179,38,30,.45)";
-  b.textContent=on?"🔒 الوضع المحلي مفعّل — مفيش أي حاجة بتخرج من جهازك":"☁️ الوضع السحابي — النصوص ممكن تتبعت لسيرفرات برّه";
+  b.textContent=CLOUD_PAGE?"☁️ صفحة السحابة — النصوص هنا بتتبعت لموديلات على النت":(on?"🔒 الوضع المحلي مفعّل — مفيش أي حاجة بتخرج من جهازك":"☁️ الوضع السحابي — النصوص ممكن تتبعت لسيرفرات برّه");
   b.title=on?"اضغط لتحويل الوضع للسحابي":"اضغط للرجوع للوضع المحلي";
 }
 function __loToggle(){
+  if(CLOUD_PAGE)return;
   if(S.localOnly){
     if(!confirm("الوضع السحابي بيسمح إن اللي بتكتبه أو المستندات اللي بتقراها تتبعت لموديلات على النت. متأكد؟"))return;
     S.localOnly=false;
