@@ -95,7 +95,7 @@ textarea.big{height:90px}
       <textarea id="in" rows="1" placeholder="اكتب لرامبو..."></textarea>
       <button class="rb send" id="bSend">➤</button>
     </div>
-    <div class="ver" id="verLine">رامبو نسخة 3.55 — 9 ديسمبر 2026</div>
+    <div class="ver" id="verLine">رامبو نسخة 3.56 — 9 ديسمبر 2026</div>
   </div>
 </div>
 <input type="file" id="fImg" accept="image/*" hidden>
@@ -120,7 +120,7 @@ textarea.big{height:90px}
   <select id="sLang"><option value="ar-EG">عربي (مصر)</option><option value="en-US">English</option></select>
   <button class="big" id="bTools">🧰 الأدوات المجانية — الحالة والحدود</button>
   <button class="big" id="bClr">مسح كل المحادثات</button>
-  <div class="src" id="verSet" style="margin-top:10px;text-align:center">رامبو نسخة 3.55 — 9 ديسمبر 2026</div>
+  <div class="src" id="verSet" style="margin-top:10px;text-align:center">رامبو نسخة 3.56 — 9 ديسمبر 2026</div>
   <button class="big" id="cS">تم</button>
 </div></div>
 <div class="sheet" id="shTools"><div><h3>الأدوات المجانية</h3><div id="tList"></div><button class="big" id="tProbe">🔄 افحص الأدوات دلوقتي</button><button class="big" id="tClose">إغلاق</button></div></div>
@@ -1163,8 +1163,10 @@ async function meetingReport(text,c){
   setA(d,"بطلّع المهام... 📌");
   const act=await askOK(SY,"اكتب قائمة المهام المطلوبة بعد الاجتماع، من النص بس. كل مهمة في سطر جديد بالشكل: - المسؤول: المهمة (الموعد لو مذكور). لو المسؤول أو الموعد مش مذكور اكتب: مش مذكور. متخترعش مسؤول ولا فريق ولا موعد.\n\n"+notes,40);
   const missNames=[];
+  const fmtB=function(v){return String(v||"").replace(/\s+-\s+/g,"\n- ").replace(/\n{2,}/g,"\n").trim()};
+  const sum2=fmtB(sum),dec2=fmtB(dec),act2=fmtB(act);
   const sec=function(title,val){if(val&&String(val).trim())return title+"\n"+String(val).trim();missNames.push(title.replace(/^[^\u0600-\u06FF]+/,"").trim());return title+"\n—"};
-  const rep=sec("📋 ملخص تنفيذي",sum)+"\n\n"+sec("✅ القرارات",dec)+"\n\n"+sec("📌 المهام",act)+(missNames.length?"\n\n(⚠️ مش جاهز دلوقتي: "+missNames.join("، ")+" — جرّب «اعمل الملخص تاني» بعد شوية.)":"");
+  const rep=sec("📋 ملخص تنفيذي",sum2)+"\n\n"+sec("✅ القرارات",dec2)+"\n\n"+sec("📌 المهام",act2)+(missNames.length?"\n\n(⚠️ مش جاهز دلوقتي: "+missNames.join("، ")+" — جرّب «اعمل الملخص تاني» بعد شوية.)":"");
   c.m.push({r:"assistant",c:rep});save();d.textContent=rep;acts(d,rep);
  }catch(e){d.textContent=/stopped/.test(e.message)?"اتوقف.":"معرفتش أكمّل التقرير دلوقتي. اكتب: اعمل ملخص تنفيذي للاجتماع ده، وهحاول تاني."}
 }
