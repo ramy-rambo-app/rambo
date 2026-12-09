@@ -95,7 +95,7 @@ textarea.big{height:90px}
       <textarea id="in" rows="1" placeholder="اكتب لرامبو..."></textarea>
       <button class="rb send" id="bSend">➤</button>
     </div>
-    <div class="ver" id="verLine">رامبو نسخة 3.69 — 10 ديسمبر 2026</div>
+    <div class="ver" id="verLine">رامبو نسخة 3.70 — 10 ديسمبر 2026</div>
   </div>
 </div>
 <input type="file" id="fImg" accept="image/*" hidden>
@@ -120,7 +120,7 @@ textarea.big{height:90px}
   <select id="sLang"><option value="ar-EG">عربي (مصر)</option><option value="en-US">English</option></select>
   <button class="big" id="bTools">🧰 الأدوات المجانية — الحالة والحدود</button>
   <button class="big" id="bClr">مسح كل المحادثات</button>
-  <div class="src" id="verSet" style="margin-top:10px;text-align:center">رامبو نسخة 3.69 — 10 ديسمبر 2026</div>
+  <div class="src" id="verSet" style="margin-top:10px;text-align:center">رامبو نسخة 3.70 — 10 ديسمبر 2026</div>
   <button class="big" id="cS">تم</button>
 </div></div>
 <div class="sheet" id="shTools"><div><h3>الأدوات المجانية</h3><div id="tList"></div><button class="big" id="tProbe">🔄 افحص الأدوات دلوقتي</button><button class="big" id="tClose">إغلاق</button></div></div>
@@ -4747,6 +4747,7 @@ const ARAMB=new Set(`آل
 يال`.split("\n"));
 const ARFIX=new Set(ARDICT);
 function fixWordAr(w){const base=w.replace(/[.,،؛:!؟()\[\]«»"'\-—–]/g,"");if(!base||!/[\u0621-\u064A]/.test(base))return w;
+ if(base==="\u0627\u0644")return w.replace(base,"\u0644\u0627");
  if(ARAMB.has(base))return w;
  if(base[0]==="\u0627"&&base[1]==="\u0644")return w;
  let s=base;for(let i=0;i<s.length-1;i++){const c=s[i];
