@@ -3590,8 +3590,21 @@ async function ocrPdf(pdf,onP){const n=Math.min(pdf.numPages,5);let out="";
 async function renderPage(pg,scale){const vp=pg.getViewport({scale:scale||2});const cv=document.createElement("canvas");
  cv.width=vp.width;cv.height=vp.height;await pg.render({canvasContext:cv.getContext("2d"),viewport:vp}).promise;
  return cv.toDataURL("image/jpeg",.9)}
-async function extractFile(file,onHint){
+/* Detects a garbled text layer: embedded fonts whose CMap does not map to real Arabic.
+   Real Arabic prose is made of the 28 letters plus hamza forms; a broken CMap sprays
+   presentation forms, diacritics and rare letters everywhere. */
+const AR_ODD=/[\u063B-\u063F\u0640\u064B-\u0652\u0670\u06D6-\u06ED\uFE70-\uFEFF\u0671-\u06D3]/g;
+const AR_LETTER=/[\u0621-\u064A]/g;
+function looksBroken(t){
+ const s=String(t||"");
+ const letters=s.match(AR_LETTER)||[];
+ if(letters.length<40)return false;
+ const odd=(s.match(AR_ODD)||[]).length;
+ return (odd/letters.length)>0.06;
+}
+async function extractFile(file,onHint,ctl){
  const say=m=>{try{onHint&&onHint(m)}catch(e){}};
+ const stop=()=>{if(ctl&&ctl.cancelled){const e=new Error("STOPPED");e.stopped=true;throw e}};
  const out={name:file.name,size:file.size,pages:[],notes:[]};
  const push=(n,text,method)=>{if(text&&String(text).trim())out.pages.push({n:n,text:String(text).trim(),method:method})};
  if(/pdf$/i.test(file.name)||file.type==="application/pdf"){
@@ -3599,11 +3612,19 @@ async function extractFile(file,onHint){
   const lib=await import("./lib/pdf.min.mjs");lib.GlobalWorkerOptions.workerSrc="./lib/pdf.worker.min.mjs";
   const pdf=await lib.getDocument({data:await file.arrayBuffer()}).promise;
   out.numPages=pdf.numPages;
+  say("الملف فيه "+pdf.numPages+" صفحة — هقرا كل صفحة، وتقدر توقف في أي وقت");
   for(let p=1;p<=pdf.numPages;p++){
+   stop();
    say("بقرا الصفحة "+p+" من "+pdf.numPages);
    const pg=await pdf.getPage(p);const tc=await pg.getTextContent();
    let t=pdfLines(tc.items),method="text";
-   if(t.replace(/\s+/g,"").length<40){say("صفحة "+p+" صور — بقراها بالـOCR");t=await ocrImg(await renderPage(pg),m=>say("صفحة "+p+" — "+m));method="ocr"}
+   const thin=t.replace(/\s+/g,"").length<40, garbled=!thin&&looksBroken(t);
+   if(thin||garbled){
+    say("صفحة "+p+" من "+pdf.numPages+" — "+(thin?"صور، بقراها بالـOCR":"الخط مش مفهوم، بقراها بالـOCR"));
+    t=await ocrImg(await renderPage(pg,3),m=>say("صفحة "+p+" من "+pdf.numPages+" — "+m));
+    method=thin?"ocr":"ocr-fix";
+    if(garbled)out.notes.push("صفحة "+p+": الخط المضمّن مش بيوصل لحروف عربية صحيحة، فاتقريت بالـOCR");
+   }
    push(p,t,method)}
  }else if(/^image\//i.test(file.type||"")||/\.(jpe?g|png|webp|bmp)$/i.test(file.name)){
   out.kind="image";
@@ -3615,7 +3636,8 @@ async function extractFile(file,onHint){
   const r=await window.mammoth.extractRawText({arrayBuffer:await file.arrayBuffer()});
   push(1,String(r.value||""),"docx");
  }else{out.kind="text";push(1,await file.text(),"text")}
- out.ocrUsed=out.pages.some(p=>p.method==="ocr");
+ out.ocrUsed=out.pages.some(p=>p.method==="ocr"||p.method==="ocr-fix");
+ out.garbledFixed=out.pages.filter(p=>p.method==="ocr-fix").map(p=>p.n);
  out.ocrPages=out.pages.filter(p=>p.method==="ocr").map(p=>p.n);
  let full=out.pages.map(p=>out.pages.length>1?("\u2500\u2500 صفحة "+p.n+" \u2500\u2500\n"+p.text):p.text).join("\n\n");
  if(out.ocrUsed){full=markNums(full);full=wordCheck(full)}
@@ -3623,4 +3645,4 @@ async function extractFile(file,onHint){
  if(!full.trim())throw new Error("الملف مفيهوش نص يتقري — جرّب صورة أوضح أو ملف تاني");
  return out}
 
-window.EXTRACT={extractFile,pdfLines,fixLineAr,fixWordAr,wordsToNum,wordCheck,markNums,ocrImg,ocrPdf,loadTess,renderPage};
+window.EXTRACT={extractFile,looksBroken,pdfLines,fixLineAr,fixWordAr,wordsToNum,wordCheck,markNums,ocrImg,ocrPdf,loadTess,renderPage};
