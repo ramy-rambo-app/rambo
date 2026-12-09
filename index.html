@@ -95,7 +95,7 @@ textarea.big{height:90px}
       <textarea id="in" rows="1" placeholder="اكتب لرامبو..."></textarea>
       <button class="rb send" id="bSend">➤</button>
     </div>
-    <div class="ver" id="verLine">رامبو نسخة 3.48 — 9 ديسمبر 2026</div>
+    <div class="ver" id="verLine">رامبو نسخة 3.49 — 9 ديسمبر 2026</div>
   </div>
 </div>
 <input type="file" id="fImg" accept="image/*" hidden>
@@ -676,8 +676,11 @@ async function send(text,imgData,opts){
   const out=await askRetry(msgs,t=>setA(d,t),{vision:!!imgData,signal:ctl.signal});
   let outF=out;const LAT=/(^|[^A-Za-z])([A-Za-z]{3,})(?![A-Za-z])/g;const okL=/^(iphone|ios|whatsapp|facebook|instagram|tiktok|youtube|google|wifi|app|gmail|excel|word|pdf|ok|http|https|www|com|api|usb|gps|ai|chatgpt|claude|pocketpal|aiko|rambo|safari|apple|android|windows)$/i;
   const stripped=out.replace(/```[\s\S]*?```/g,'').replace(/`[^`]*`/g,'').replace(/https?:\/\S+/g,'');const bad=[...stripped.matchAll(LAT)].map(x=>x[2]).filter(w=>!okL.test(w));
-  if(bad.length&&/[\u0600-\u06FF]/.test(text||'')&&!/[A-Za-z]{3,}/.test(text||'')&&['chat','deep','web','plan','msg','study','sum'].includes(mode)&&!ctl.signal.aborted){hint('بصحّح اللغة...');try{outF=await askRetry([{role:'system',content:sysPrompt(BASE)},{role:'user',content:'أعد كتابة النص التالي بعامية مصرية سليمة بحروف عربية فقط، احذف أي كلمة أجنبية أو غريبة وسط الكلام، وصحح الإملاء، من غير ما تغير المعنى أو المعلومات. اكتب النص المصحح فقط:\n\n'+out}],t=>setA(d,t),{signal:ctl.signal,temp:0.2})}catch(e){outF=out}}
+  const ALIENRE=/[\u0400-\u04FF\u0370-\u03FF\u3000-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF\u0900-\u097F]/;const alien=ALIENRE.test(stripped);
+  if((bad.length||alien)&&/[\u0600-\u06FF]/.test(text||'')&&!/[A-Za-z]{3,}/.test(text||'')&&['chat','deep','web','plan','msg','study','sum'].includes(mode)&&!ctl.signal.aborted){hint('بصحّح اللغة...');try{outF=await askRetry([{role:'system',content:sysPrompt(BASE)},{role:'user',content:'أعد كتابة النص التالي بعامية مصرية سليمة بحروف عربية فقط، احذف أي كلمة أجنبية أو غريبة وسط الكلام، وصحح الإملاء، من غير ما تغير المعنى أو المعلومات. اكتب النص المصحح فقط:\n\n'+out}],t=>setA(d,t),{signal:ctl.signal,temp:0.2})}catch(e){outF=out}}
   let outN=String(outF||"").trim();
+  try{const arN=(outN.match(/[\u0600-\u06FF]/g)||[]).length;const alN=(outN.match(/[\u0400-\u04FF\u0370-\u03FF\u3000-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF\u0900-\u097F]/g)||[]).length;
+   if(alN&&arN>alN*8){outN=outN.replace(/[\u0400-\u04FF\u0370-\u03FF\u3000-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF\u0900-\u097F]+[\u0600-\u06FF]{0,2}/g,'').replace(/\s{2,}/g,' ').replace(/\s+([.،؟!])/g,'$1').trim()}}catch(e){}
   const HEDGE=/^(لو\s*سمعت[^\n.]{0,160}[.،:\n]?\s*|مفيش\s*معلومات\s*كافية[^\n.]{0,160}[.،:\n]?\s*|معنديش\s*معلومات[^\n.]{0,160}[.،:\n]?\s*)/i;
   let g=0;while(HEDGE.test(outN)&&g++<3)outN=outN.replace(HEDGE,"").trim();
   if(!outN)outN=String(outF||"").trim();
