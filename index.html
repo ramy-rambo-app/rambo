@@ -95,7 +95,7 @@ textarea.big{height:90px}
       <textarea id="in" rows="1" placeholder="اكتب لرامبو..."></textarea>
       <button class="rb send" id="bSend">➤</button>
     </div>
-    <div class="ver" id="verLine">رامبو نسخة 3.64 — 9 ديسمبر 2026</div>
+    <div class="ver" id="verLine">رامبو نسخة 3.65 — 9 ديسمبر 2026</div>
   </div>
 </div>
 <input type="file" id="fImg" accept="image/*" hidden>
@@ -120,7 +120,7 @@ textarea.big{height:90px}
   <select id="sLang"><option value="ar-EG">عربي (مصر)</option><option value="en-US">English</option></select>
   <button class="big" id="bTools">🧰 الأدوات المجانية — الحالة والحدود</button>
   <button class="big" id="bClr">مسح كل المحادثات</button>
-  <div class="src" id="verSet" style="margin-top:10px;text-align:center">رامبو نسخة 3.64 — 9 ديسمبر 2026</div>
+  <div class="src" id="verSet" style="margin-top:10px;text-align:center">رامبو نسخة 3.65 — 9 ديسمبر 2026</div>
   <button class="big" id="cS">تم</button>
 </div></div>
 <div class="sheet" id="shTools"><div><h3>الأدوات المجانية</h3><div id="tList"></div><button class="big" id="tProbe">🔄 افحص الأدوات دلوقتي</button><button class="big" id="tClose">إغلاق</button></div></div>
@@ -657,6 +657,7 @@ async function send(text,imgData,opts){
  let model_text=text,show=text;
  let hadDoc=!!pendingDoc,calcUsed=null;
  if(pendingDoc){const __docTxt=String(pendingDoc.text||"");model_text=(text||"لخّص الملف ده وطلّع أهم النقاط")+"\n\n--- محتوى الملف ("+pendingDoc.name+") ---\n"+pendingDoc.text;const __h=sumHint(__docTxt,text);if(__h)model_text+="\n\n--- حساب آلي من التطبيق (استخدم الرقم ده زي ما هو، متجمعهاش بنفسك) ---\nالمبالغ الظاهرة في الملف: "+__h.list.join("، ")+". مجموعها = "+__h.sum+".";show="📎 "+pendingDoc.name+"\n"+(text||"لخّص الملف ده");pendingDoc=null;hint("")}
+ if(!hadDoc&&!imgData&&mode==="plan"){try{const pa=_amounts(text);const hrs=/ساع|ساعة|يوم كامل|شغل كامل/.test(text);let pn="--- ملاحظات إلزامية من التطبيق على الخطة ---";let any=false;if(pa.length){pn+="\n- الأرقام اللي المستخدم ذكرها: "+pa.join("، ")+" جنيه. استخدمها زي ما هي جوه الخطة (وزّعها على الأيام لو طلب توزيع)، وممنوع تغيّر رقم أو تخترع رقم جديد.";any=true}if(!hrs){pn+="\n- المستخدم ماذكرش عدد ساعات في اليوم، فخلي كل يوم من ساعتين لتلاتة ساعات بالظبط، وماتكتبش ٨ ساعات.";any=true}if(any)model_text=(model_text||"")+"\n\n"+pn}catch(e){}}
  if(!hadDoc&&!imgData){calcUsed=calcAsk(text);if(calcUsed)model_text=(model_text||"")+"\n\n--- حساب آلي من التطبيق (أرقام مؤكدة، استخدمها زي ما هي ومتعيدش الحساب بنفسك، واذكر خطوات الحساب في سطرين على الأكثر) ---\n"+calcUsed.txt}
  if(imgData&&imgData.facts){const F=imgData.facts;model_text=(model_text||"اوصفلي الصورة دي")+"\n\n--- معلومات محسوبة من التطبيق عن الصورة (استخدمها زي ما هي ومتخمنش لونها) ---\nالأبعاد: "+F.w+"×"+F.h+". متوسط اللون: "+F.name+" (RGB "+F.rgb.join(", ")+"). "+(F.uniform?"الصورة شبه موحّدة — مفيش تفاصيل أو عناصر واضحة فيها، ولونها "+F.name+" وممنوع تقول لون تاني.":"فيها تفاصيل.")}
  const um={r:"user",c:model_text||"اوصفلي الصورة دي",show:show||"اوصفلي الصورة دي",img:imgData?imgData.thumb:undefined};
