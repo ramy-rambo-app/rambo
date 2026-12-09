@@ -4765,7 +4765,7 @@ async function ocrPdf(pdf,onP){const n=Math.min(pdf.numPages,5);let out="";
 $("fDoc").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;hint("بقرا الملف... 📎");
  try{let txt="",ocrUsed=false,ocrPages="";
   if(/pdf$/i.test(f.name)||f.type==="application/pdf"){
-   const lib=await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/pdf.min.mjs");lib.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/pdf.worker.min.mjs";
+   const lib=await import("./lib/pdf.min.mjs");lib.GlobalWorkerOptions.workerSrc="./lib/pdf.worker.min.mjs";
    const pdf=await lib.getDocument({data:await f.arrayBuffer()}).promise;
    const NP=Math.min(pdf.numPages,60);
    for(let p=1;p<=NP;p++){if(NP>1)hint("بقرا الصفحة "+p+" من "+NP+"... 📎");
@@ -4778,7 +4778,7 @@ $("fDoc").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)r
    const du=await new Promise(res=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.readAsDataURL(f)});
    txt=await ocrImg(du,(p)=>hint("🔍 بقرا الصورة... "+p+"٪"));ocrUsed=true
   }else if(/\.docx$/i.test(f.name)){
-   if(!window.mammoth){await new Promise((res,rej)=>{const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js";sc.onload=res;sc.onerror=()=>rej(new Error("مكتبة الوورد ماقدرتش تنزّل"));document.head.appendChild(sc)})}
+   if(!window.mammoth){await new Promise((res,rej)=>{const sc=document.createElement("script");sc.src="./lib/mammoth.browser.min.js";sc.onload=res;sc.onerror=()=>rej(new Error("مكتبة الوورد ماقدرتش تنزّل"));document.head.appendChild(sc)})}
    const r=await window.mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()});txt=String(r.value||"")
   }else txt=await f.text();
   txt=txt.trim();
