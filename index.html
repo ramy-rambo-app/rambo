@@ -95,7 +95,7 @@ textarea.big{height:90px}
       <textarea id="in" rows="1" placeholder="اكتب لرامبو..."></textarea>
       <button class="rb send" id="bSend">➤</button>
     </div>
-    <div class="ver" id="verLine">رامبو نسخة 3.49 — 9 ديسمبر 2026</div>
+    <div class="ver" id="verLine">رامبو نسخة 3.51 — 9 ديسمبر 2026</div>
   </div>
 </div>
 <input type="file" id="fImg" accept="image/*" hidden>
@@ -646,8 +646,9 @@ async function send(text,imgData,opts){
   if(imgData){lastUser.content=[{type:"text",text:text||"اوصف الصورة دي بشكل عام في سطرين أو تلاتة: نوع الشاشة أو المشهد وإيه فكرته. ماتحاولش تنقل أي نص مكتوب جواها، وماتخمّنش اسم تطبيق."},{type:"image_url",image_url:{url:imgData.full}}]}
   else{
    const uq=(text||"").trim();
-   const BOOKRE=/(احجزلي|احجزيلي|احجز ليا|احجزهولي|اعملي حجز|اعمل حجز|اشتريلي|اشتري ليا|اشترلي|ادفعلي|ادفع ليا|حولي فلوس|ابعتلي فلوس|بوكلي)|^(احجز|اشتري|اشترى|ادفع|حول|احول|اطلب|بوك)/;
-   if(BOOKRE.test(uq)){const bm="أنا مش بقدر أحجز ولا أدفع حاجة بنفسي — مفيش عندي وسيلة دفع أو حجز. اللي أقدر أعمله إني أدورلك على الخيارات والأسعار والمواعيد، وتنت تحجز وتدفع من الموقع أو التطبيق بنفسك. تحب أدورلك؟";setA(d,bm);c.m.push({r:"assistant",c:bm});save();return}
+   const BOOKRE=/(^|[\s،.:؛!؟])(احجز|أحجز|تحجز|نحجز|اشتري|أشتري|تشتري|اشترى|ادفع|أدفع|تدفع|حول|أحول|تحول|بوك)(لي|لى|لّي|ه|ها|\s|$)/;
+   const HOWTO=/(ازاي|إزاي|كيف|طريقة|اعمل ايه|أعمل إيه)/;
+   if(BOOKRE.test(uq)&&!HOWTO.test(uq)){const bm="أنا مش بقدر أحجز ولا أدفع حاجة بنفسي — مفيش عندي وسيلة دفع أو حجز. اللي أقدر أعمله إني أدورلك على الخيارات والأسعار والمواعيد، وتنت تحجز وتدفع من الموقع أو التطبيق بنفسك. تحب أدورلك؟";setA(d,bm);c.m.push({r:"assistant",c:bm});save();return}
    // read links the user pasted
    const urls=(uq.match(/https?:\/\/[^\s]+/g)||[]).slice(0,2);
    if(urls.length){setA(d,"بقرا اللينك... 📖");let add="";for(const u of urls){try{const md=String(await jina(u,15000));add+="\n\n--- محتوى "+u+" ---\n"+md.slice(0,9000);if(!linkSrc)linkSrc={u:u,host:hostOf(u)||u,date:findDate(md)}}catch(e){add+="\n\n(معرفتش أفتح "+u+")"}}
@@ -677,7 +678,7 @@ async function send(text,imgData,opts){
   let outF=out;const LAT=/(^|[^A-Za-z])([A-Za-z]{3,})(?![A-Za-z])/g;const okL=/^(iphone|ios|whatsapp|facebook|instagram|tiktok|youtube|google|wifi|app|gmail|excel|word|pdf|ok|http|https|www|com|api|usb|gps|ai|chatgpt|claude|pocketpal|aiko|rambo|safari|apple|android|windows)$/i;
   const stripped=out.replace(/```[\s\S]*?```/g,'').replace(/`[^`]*`/g,'').replace(/https?:\/\S+/g,'');const bad=[...stripped.matchAll(LAT)].map(x=>x[2]).filter(w=>!okL.test(w));
   const ALIENRE=/[\u0400-\u04FF\u0370-\u03FF\u3000-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF\u0900-\u097F]/;const alien=ALIENRE.test(stripped);
-  if((bad.length||alien)&&/[\u0600-\u06FF]/.test(text||'')&&!/[A-Za-z]{3,}/.test(text||'')&&['chat','deep','web','plan','msg','study','sum'].includes(mode)&&!ctl.signal.aborted){hint('بصحّح اللغة...');try{outF=await askRetry([{role:'system',content:sysPrompt(BASE)},{role:'user',content:'أعد كتابة النص التالي بعامية مصرية سليمة بحروف عربية فقط، احذف أي كلمة أجنبية أو غريبة وسط الكلام، وصحح الإملاء، من غير ما تغير المعنى أو المعلومات. اكتب النص المصحح فقط:\n\n'+out}],t=>setA(d,t),{signal:ctl.signal,temp:0.2})}catch(e){outF=out}}
+  if(bad.length&&/[\u0600-\u06FF]/.test(text||'')&&!/[A-Za-z]{3,}/.test(text||'')&&['chat','deep','web','plan','msg','study','sum'].includes(mode)&&!ctl.signal.aborted){hint('بصحّح اللغة...');try{outF=await askRetry([{role:'system',content:sysPrompt(BASE)},{role:'user',content:'أعد كتابة النص التالي بعامية مصرية سليمة بحروف عربية فقط، احذف أي كلمة أجنبية أو غريبة وسط الكلام، وصحح الإملاء، من غير ما تغير المعنى أو المعلومات. اكتب النص المصحح فقط:\n\n'+out}],t=>setA(d,t),{signal:ctl.signal,temp:0.2})}catch(e){outF=out}}
   let outN=String(outF||"").trim();
   try{const arN=(outN.match(/[\u0600-\u06FF]/g)||[]).length;const alN=(outN.match(/[\u0400-\u04FF\u0370-\u03FF\u3000-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF\u0900-\u097F]/g)||[]).length;
    if(alN&&arN>alN*8){outN=outN.replace(/[\u0400-\u04FF\u0370-\u03FF\u3000-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF\u0900-\u097F]+[\u0600-\u06FF]{0,2}/g,'').replace(/\s{2,}/g,' ').replace(/\s+([.،؟!])/g,'$1').trim()}}catch(e){}
