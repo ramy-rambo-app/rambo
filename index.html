@@ -95,7 +95,7 @@ textarea.big{height:90px}
       <textarea id="in" rows="1" placeholder="اكتب لرامبو..."></textarea>
       <button class="rb send" id="bSend">➤</button>
     </div>
-    <div class="ver" id="verLine">رامبو نسخة 3.65 — 9 ديسمبر 2026</div>
+    <div class="ver" id="verLine">رامبو نسخة 3.66 — 10 ديسمبر 2026</div>
   </div>
 </div>
 <input type="file" id="fImg" accept="image/*" hidden>
@@ -120,7 +120,7 @@ textarea.big{height:90px}
   <select id="sLang"><option value="ar-EG">عربي (مصر)</option><option value="en-US">English</option></select>
   <button class="big" id="bTools">🧰 الأدوات المجانية — الحالة والحدود</button>
   <button class="big" id="bClr">مسح كل المحادثات</button>
-  <div class="src" id="verSet" style="margin-top:10px;text-align:center">رامبو نسخة 3.65 — 9 ديسمبر 2026</div>
+  <div class="src" id="verSet" style="margin-top:10px;text-align:center">رامبو نسخة 3.66 — 10 ديسمبر 2026</div>
   <button class="big" id="cS">تم</button>
 </div></div>
 <div class="sheet" id="shTools"><div><h3>الأدوات المجانية</h3><div id="tList"></div><button class="big" id="tProbe">🔄 افحص الأدوات دلوقتي</button><button class="big" id="tClose">إغلاق</button></div></div>
@@ -1253,11 +1253,39 @@ $("fImg").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)r
  send(t,{full,thumb,facts:imgFacts(img)})};
 $("bMeet").onclick=()=>$("shMeet").classList.add("on");$("mClose").onclick=()=>$("shMeet").classList.remove("on");$("mRec").onclick=()=>{$("shMeet").classList.remove("on");toggleRec()};$("mUp").onclick=()=>{$("shMeet").classList.remove("on");$("fAud").click()};
 $("bFile").onclick=()=>$("fDoc").click();
+function pdfLines(items){
+ const its=(items||[]).filter(i=>i&&i.str&&i.str.trim());
+ if(!its.length)return "";
+ const rows=[];
+ for(const it of its){const tr=it.transform||[0,0,0,10,0,0];const x=tr[4],y=tr[5],h=Math.abs(tr[3])||10;
+  let row=rows.find(r=>Math.abs(r.y-y)<=Math.max(2,h*0.45));
+  if(!row){row={y:y,items:[]};rows.push(row)}
+  row.items.push({s:it.str,x:x,h:h,w:Math.abs(it.width||0)})}
+ rows.sort((a,b)=>b.y-a.y);
+ const out=[];
+ for(const r of rows){
+  const all=r.items.map(i=>i.s).join("");
+  const ar=(all.match(/[\u0600-\u06FF]/g)||[]).length,la=(all.match(/[A-Za-z]/g)||[]).length;
+  const seq=r.items.slice().sort((a,b)=>ar>la?(b.x-a.x):(a.x-b.x));
+  let line="";
+  for(let i=0;i<seq.length;i++){const it=seq[i];
+   if(i>0){const pv=seq[i-1];const gap=Math.abs(it.x-pv.x)-pv.w;
+    if(gap>Math.max(1,pv.h*0.15)&&!/\s$/.test(line)&&!/^\s/.test(it.s))line+=" "}
+   line+=it.s}
+  line=line.replace(/[\u200e\u200f\u202a-\u202e]/g,"").replace(/\s+/g," ").trim().normalize("NFKC").trim();
+  if(line)out.push(line)}
+ return out.join("\n")}
 $("fDoc").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;hint("بقرا الملف... 📎");
  try{let txt="";
   if(/pdf$/i.test(f.name)||f.type==="application/pdf"){
    const lib=await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/pdf.min.mjs");lib.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/pdf.worker.min.mjs";
-   const pdf=await lib.getDocument({data:await f.arrayBuffer()}).promise;for(let p=1;p<=Math.min(pdf.numPages,40);p++){const pg=await pdf.getPage(p);const tc=await pg.getTextContent();txt+=tc.items.map(i=>i.str).join(" ")+"\n"}
+   const pdf=await lib.getDocument({data:await f.arrayBuffer()}).promise;
+   const NP=Math.min(pdf.numPages,60);
+   for(let p=1;p<=NP;p++){if(NP>1)hint("بقرا الصفحة "+p+" من "+NP+"... 📎");
+    const pg=await pdf.getPage(p);const tc=await pg.getTextContent();txt+=pdfLines(tc.items)+"\n"}
+  }else if(/\.docx$/i.test(f.name)){
+   if(!window.mammoth){await new Promise((res,rej)=>{const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js";sc.onload=res;sc.onerror=()=>rej(new Error("مكتبة الوورد ماقدرتش تنزّل"));document.head.appendChild(sc)})}
+   const r=await window.mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()});txt=String(r.value||"")
   }else txt=await f.text();
   txt=txt.trim();if(!txt)throw new Error("الملف مفيهوش نص يتقري (ممكن يكون صور). ابعته كصورة بـ 📷");
   const cut=txt.length>14000;pendingDoc={name:f.name,text:txt.slice(0,14000)};
