@@ -95,7 +95,7 @@ textarea.big{height:90px}
       <textarea id="in" rows="1" placeholder="اكتب لرامبو..."></textarea>
       <button class="rb send" id="bSend">➤</button>
     </div>
-    <div class="ver" id="verLine">رامبو نسخة 3.71 — 10 ديسمبر 2026</div>
+    <div class="ver" id="verLine">رامبو نسخة 3.72 — 10 ديسمبر 2026</div>
   </div>
 </div>
 <input type="file" id="fImg" accept="image/*" hidden>
@@ -120,7 +120,7 @@ textarea.big{height:90px}
   <select id="sLang"><option value="ar-EG">عربي (مصر)</option><option value="en-US">English</option></select>
   <button class="big" id="bTools">🧰 الأدوات المجانية — الحالة والحدود</button>
   <button class="big" id="bClr">مسح كل المحادثات</button>
-  <div class="src" id="verSet" style="margin-top:10px;text-align:center">رامبو نسخة 3.71 — 10 ديسمبر 2026</div>
+  <div class="src" id="verSet" style="margin-top:10px;text-align:center">رامبو نسخة 3.72 — 10 ديسمبر 2026</div>
   <button class="big" id="cS">تم</button>
 </div></div>
 <div class="sheet" id="shTools"><div><h3>الأدوات المجانية</h3><div id="tList"></div><button class="big" id="tProbe">🔄 افحص الأدوات دلوقتي</button><button class="big" id="tClose">إغلاق</button></div></div>
@@ -4796,7 +4796,7 @@ async function ocrPdf(pdf,onP){const n=Math.min(pdf.numPages,5);let out="";
   out+=await ocrImg(cv.toDataURL("image/jpeg",.9),onP)+"\n"}
  return out}
 $("fDoc").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;hint("بقرا الملف... 📎");
- try{let txt="",ocrUsed=false;
+ try{let txt="",ocrUsed=false,ocrPages="";
   if(/pdf$/i.test(f.name)||f.type==="application/pdf"){
    const lib=await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/pdf.min.mjs");lib.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/pdf.worker.min.mjs";
    const pdf=await lib.getDocument({data:await f.arrayBuffer()}).promise;
@@ -4805,7 +4805,7 @@ $("fDoc").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)r
     const pg=await pdf.getPage(p);const tc=await pg.getTextContent();txt+=pdfLines(tc.items)+"\n"}
    if(txt.replace(/\s+/g,"").length/Math.max(1,NP)<40){
     hint("الملف ده صور — بقراه بالـOCR، ممكن ياخد وقت... 🔍");
-    txt=await ocrPdf(pdf,(m)=>hint("🔍 "+m));ocrUsed=true}
+    txt=await ocrPdf(pdf,(m)=>hint("🔍 "+m));ocrUsed=true;if(pdf.numPages>5)ocrPages="أول ٥ صفحات من "+pdf.numPages}
   }else if(/^image\//i.test(f.type||"")||/\.(jpe?g|png|webp|bmp)$/i.test(f.name)){
    hint("الملف ده صورة — بقراه بالـOCR، ممكن ياخد وقت... 🔍");
    const du=await new Promise(res=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.readAsDataURL(f)});
@@ -4818,8 +4818,8 @@ $("fDoc").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)r
   if(!txt)throw new Error(ocrUsed?"الـOCR ماقدرش يطلع نص من الملف ده — جرّب صورة أوضح أو أقرب":"الملف مفيهوش نص يتقري (ممكن يكون صور). ابعته كصورة بـ 📷");
   const cut=txt.length>30000;
   const head=ocrUsed?"--- النص ده مستخرج بالـOCR من صورة، وممكن يكون فيه أخطاء في الحروف والأرقام ---\n":"";
-  pendingDoc={name:f.name+(ocrUsed?" (OCR)":""),text:head+txt.slice(0,30000)};
-  hint("📎 "+f.name+(ocrUsed?" — اتقري بالـOCR، راجع الأرقام والحروف":"")+(cut?" (قريت أول ٣٠ ألف حرف بس)":"")+" جاهز. اكتب سؤالك أو دوس إرسال للتلخيص");
+  pendingDoc={name:f.name+(ocrUsed?" (OCR"+(ocrPages?" — "+ocrPages:"")+")":""),text:head+txt.slice(0,30000)};
+  hint("📎 "+f.name+(ocrUsed?" — اتقري بالـOCR"+(ocrPages?" ("+ocrPages+")":"")+"، راجع الأرقام والحروف":"")+(cut?" (قريت أول ٣٠ ألف حرف بس)":"")+" جاهز. اكتب سؤالك أو دوس إرسال للتلخيص");
  }catch(er){hint("معرفتش أقرا الملف: "+(er.message||er))}};
 function autosize(){const t=$("in");t.style.height="auto";t.style.height=Math.min(140,t.scrollHeight)+"px"}
 $("in").oninput=autosize;
