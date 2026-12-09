@@ -1,18 +1,4 @@
 <!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>csp-test</title></head><body><h3>CSP test</h3><pre id="o"></pre>
-<script>
-const log=(k,v)=>{document.getElementById('o').textContent+=k+": "+v+"\n"};
-const viol=[];
-document.addEventListener("securitypolicyviolation",e=>{viol.push(e.violatedDirective+" <- "+e.blockedURI);log("VIOLATION",e.violatedDirective+" <- "+e.blockedURI)});
-(async()=>{
- try{await fetch("https://text.pollinations.ai/openai",{method:"POST",body:"{}"});log("FETCH","went through (NOT blocked)")}
- catch(e){log("FETCH","blocked: "+e.message)}
- try{const b=new Uint8Array([0,97,115,109,1,0,0,0]);new WebAssembly.Module(b);log("WASM","compile ok")}
- catch(e){log("WASM","failed: "+e.message)}
- try{const b=new Uint8Array([0,97,115,109,1,0,0,0]);const m=await WebAssembly.compile(b);log("WASM-async","ok")}
- catch(e){log("WASM-async","failed: "+e.message)}
- log("DONE","violations="+viol.length);
- document.title="csp-done-"+viol.length;
-})();
-</script></body></html>
+<script src="csptest.js"></script></body></html>
