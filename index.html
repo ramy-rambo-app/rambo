@@ -95,7 +95,7 @@ textarea.big{height:90px}
       <textarea id="in" rows="1" placeholder="اكتب لرامبو..."></textarea>
       <button class="rb send" id="bSend">➤</button>
     </div>
-    <div class="ver" id="verLine">رامبو نسخة 3.62 — 9 ديسمبر 2026</div>
+    <div class="ver" id="verLine">رامبو نسخة 3.63 — 9 ديسمبر 2026</div>
   </div>
 </div>
 <input type="file" id="fImg" accept="image/*" hidden>
@@ -120,7 +120,7 @@ textarea.big{height:90px}
   <select id="sLang"><option value="ar-EG">عربي (مصر)</option><option value="en-US">English</option></select>
   <button class="big" id="bTools">🧰 الأدوات المجانية — الحالة والحدود</button>
   <button class="big" id="bClr">مسح كل المحادثات</button>
-  <div class="src" id="verSet" style="margin-top:10px;text-align:center">رامبو نسخة 3.62 — 9 ديسمبر 2026</div>
+  <div class="src" id="verSet" style="margin-top:10px;text-align:center">رامبو نسخة 3.63 — 9 ديسمبر 2026</div>
   <button class="big" id="cS">تم</button>
 </div></div>
 <div class="sheet" id="shTools"><div><h3>الأدوات المجانية</h3><div id="tList"></div><button class="big" id="tProbe">🔄 افحص الأدوات دلوقتي</button><button class="big" id="tClose">إغلاق</button></div></div>
@@ -657,7 +657,7 @@ async function send(text,imgData,opts){
  let model_text=text,show=text;
  let hadDoc=!!pendingDoc,calcUsed=null;
  if(pendingDoc){const __docTxt=String(pendingDoc.text||"");model_text=(text||"لخّص الملف ده وطلّع أهم النقاط")+"\n\n--- محتوى الملف ("+pendingDoc.name+") ---\n"+pendingDoc.text;const __h=sumHint(__docTxt,text);if(__h)model_text+="\n\n--- حساب آلي من التطبيق (استخدم الرقم ده زي ما هو، متجمعهاش بنفسك) ---\nالمبالغ الظاهرة في الملف: "+__h.list.join("، ")+". مجموعها = "+__h.sum+".";show="📎 "+pendingDoc.name+"\n"+(text||"لخّص الملف ده");pendingDoc=null;hint("")}
- if(!hadDoc&&!imgData){calcUsed=calcAsk(text);if(calcUsed)model_text=(model_text||"")+"\n\n--- حساب آلي من التطبيق (أرقام مؤكدة، استخدمها زي ما هي ومتعيدش الحساب بنفسك) ---\n"+calcUsed.txt}
+ if(!hadDoc&&!imgData){calcUsed=calcAsk(text);if(calcUsed)model_text=(model_text||"")+"\n\n--- حساب آلي من التطبيق (أرقام مؤكدة، استخدمها زي ما هي ومتعيدش الحساب بنفسك، واذكر خطوات الحساب في سطرين على الأكثر) ---\n"+calcUsed.txt}
  if(imgData&&imgData.facts){const F=imgData.facts;model_text=(model_text||"اوصفلي الصورة دي")+"\n\n--- معلومات محسوبة من التطبيق عن الصورة (استخدمها زي ما هي ومتخمنش لونها) ---\nالأبعاد: "+F.w+"×"+F.h+". متوسط اللون: "+F.name+" (RGB "+F.rgb.join(", ")+"). "+(F.uniform?"الصورة شبه موحّدة — مفيش تفاصيل أو عناصر واضحة فيها، ولونها "+F.name+" وممنوع تقول لون تاني.":"فيها تفاصيل.")}
  const um={r:"user",c:model_text||"اوصفلي الصورة دي",show:show||"اوصفلي الصورة دي",img:imgData?imgData.thumb:undefined};
  if(!opts.regen){c.m.push(um)}render();
@@ -751,8 +751,8 @@ async function send(text,imgData,opts){
    if(fixed!==outF&&fixed.indexOf(__n)>=0){outF=fixed}else{outF+="\n\n(ملاحظة: لون الصورة فعلاً "+__n+" — ده محسوب من الصورة نفسها مش تخمين.)"}
   }}}catch(e){}
   outF=fixSums(outF);
-  if(calcUsed){try{const m=outF.match(/(?:الإجمالي|اجمالي|المجموع|مجموع|الفرق)[^\n0-9\u0660-\u0669]{0,25}([0-9\u0660-\u0669][0-9\u0660-\u0669٬,]{2,})/);const got=m?_numA(m[1]):null;
-   if(got==null||Math.abs(got-calcUsed.exp)>0.5)outF=outF+"\n\n⚠️ الحساب الصح: "+calcUsed.short+" = "+calcUsed.exp+"."}catch(e){}}
+  if(calcUsed){try{const m=outF.match(/(?:الإجمالي|اجمالي|المجموع|مجموع|الفرق|الفاضل|فاضل|الباقي|باقي)[^\n0-9\u0660-\u0669]{0,25}([0-9\u0660-\u0669][0-9\u0660-\u0669٬,]{2,})/);const got=m?_numA(m[1]):null;
+   if(got!=null&&Math.abs(got-calcUsed.exp)>0.5)outF=outF+"\n\n⚠️ الحساب الصح: "+calcUsed.short+" = "+calcUsed.exp+"."}catch(e){}}
   let full=outF;
   setA(d,outF);
   if(linkSrc){const ls=document.createElement("div");ls.className="src";ls.textContent="المصدر: "+linkSrc.host+(linkSrc.date?" — "+linkSrc.date:"");d.appendChild(ls);full+="\n\nالمصدر: "+linkSrc.host+(linkSrc.date?" — "+linkSrc.date:"")}
