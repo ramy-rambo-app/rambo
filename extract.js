@@ -3617,16 +3617,20 @@ async function renderPage(pg,scale){const vp=pg.getViewport({scale:scale||2});co
 /* Detects a garbled text layer: embedded fonts whose CMap does not map to real Arabic.
    Real Arabic prose is made of the 28 letters plus hamza forms; a broken CMap sprays
    presentation forms, diacritics and rare letters everywhere. */
-const AR_RARE=/[\u063B-\u063F\u066E-\u06D3\u06D6-\u06ED]/g;
+const AR_RARE=/[\u063B-\u063F\u066E-\u06FF]/g;
 const AR_LETTER=/[\u0621-\u064A]/g;
 const AR_STRIP=/[\u064B-\u0652\u0670\u0640\uFE70-\uFEFF]/g;
-/* Detects a text layer that is not really Arabic. Calibrated on real pages:
-   the bill's garbled pages carry rare letters at 0.003-0.004 of their letters,
-   the 238-page report's clean pages carry none at all. Diacritics and tatweel are
-   ordinary in legal Arabic and are stripped before counting, because counting them
-   made a clean document look broken and would have OCR'd all 238 of its pages. */
+const AR_VARIANT={ "\u06CC":"\u064A", "\u06A9":"\u0643", "\u06D5":"\u0647", "\u06BE":"\u0647", "\u0671":"\u0627" };
+/* Detects a text layer that is not really Arabic, by counting letters outside the Arabic
+   alphabet after folding the variants a Word export legitimately emits (Farsi yeh, Farsi
+   kaf, tatweel, diacritics). Calibrated on two real documents: the 238-page committee report
+   flags 0 of its 238 pages, so it is never OCR'd for nothing.
+   Known limit, measured: a text layer garbled by letter substitution inside the Arabic
+   alphabet (the bill's pages) is not visible to any character-level test, so the user gets an
+   explicit "re-read with OCR" button instead of a guess. */
 function looksBroken(t){
- const s=String(t||"").replace(AR_STRIP,"");
+ let s=String(t||"").replace(AR_STRIP,"");
+ for(const k in AR_VARIANT)s=s.split(k).join(AR_VARIANT[k]);
  const letters=(s.match(AR_LETTER)||[]).length;
  if(letters<60)return false;
  const rare=(s.match(AR_RARE)||[]).length;
