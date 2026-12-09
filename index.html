@@ -95,7 +95,7 @@ textarea.big{height:90px}
       <textarea id="in" rows="1" placeholder="اكتب لرامبو..."></textarea>
       <button class="rb send" id="bSend">➤</button>
     </div>
-    <div class="ver" id="verLine">رامبو نسخة 3.76 — 10 ديسمبر 2026</div>
+    <div class="ver" id="verLine">رامبو نسخة 3.77 — 10 ديسمبر 2026</div>
   </div>
 </div>
 <input type="file" id="fImg" accept="image/*" hidden>
@@ -120,7 +120,7 @@ textarea.big{height:90px}
   <select id="sLang"><option value="ar-EG">عربي (مصر)</option><option value="en-US">English</option></select>
   <button class="big" id="bTools">🧰 الأدوات المجانية — الحالة والحدود</button>
   <button class="big" id="bClr">مسح كل المحادثات</button>
-  <div class="src" id="verSet" style="margin-top:10px;text-align:center">رامبو نسخة 3.76 — 10 ديسمبر 2026</div>
+  <div class="src" id="verSet" style="margin-top:10px;text-align:center">رامبو نسخة 3.77 — 10 ديسمبر 2026</div>
   <button class="big" id="cS">تم</button>
 </div></div>
 <div class="sheet" id="shTools"><div><h3>الأدوات المجانية</h3><div id="tList"></div><button class="big" id="tProbe">🔄 افحص الأدوات دلوقتي</button><button class="big" id="tClose">إغلاق</button></div></div>
@@ -167,8 +167,56 @@ const MODES={
 };
 let S=Object.assign({model:"auto",voice:"0",lang:"ar-EG",cur:null,mem:""},JSON.parse(localStorage.getItem("rambo.s")||"{}"));
 let CH=JSON.parse(localStorage.getItem("rambo.c")||"[]");
+// ================= الوضع المحلي (خصوصية المستندات) =================
+if(typeof S.localOnly!=="boolean")S.localOnly=true;
+(function(){
+  const _f=window.fetch.bind(window);
+  window.fetch=function(u,o){
+    let s="";try{s=(typeof u==="string")?u:((u&&u.url)||"")}catch(e){}
+    let host="";try{host=new URL(s,location.href).host}catch(e){}
+    const same=!host||host===location.host;
+    if(S.localOnly&&!same){
+      try{console.warn("[rambo] blocked outbound:",host)}catch(e){}
+      try{if(typeof __loNote==="function")__loNote(host)}catch(e){}
+      return Promise.reject(new Error("الوضع المحلي مفعّل: مفيش اتصال خارجي ("+host+")"));
+    }
+    return _f(u,o);
+  };
+})();
+function __loNote(host){try{const b=document.getElementById("loBar");if(b){b.dataset.last=host;}}catch(e){}}
+function __loBanner(){
+  let b=document.getElementById("loBar");
+  if(!b){
+    b=document.createElement("div");b.id="loBar";
+    b.style.cssText="position:sticky;top:0;z-index:99999;padding:9px 12px;font:700 15px/1.4 system-ui,-apple-system,'Segoe UI',sans-serif;text-align:center;cursor:pointer;letter-spacing:.2px";
+    b.onclick=__loToggle;
+    if(document.body)document.body.insertBefore(b,document.body.firstChild);
+  }
+  const on=!!S.localOnly;
+  b.style.background=on?"#0a7d32":"#b3261e";
+  b.style.color="#fff";
+  b.style.boxShadow=on?"0 2px 10px rgba(10,125,50,.35)":"0 2px 10px rgba(179,38,30,.45)";
+  b.textContent=on?"🔒 الوضع المحلي مفعّل — مفيش أي حاجة بتخرج من جهازك":"☁️ الوضع السحابي — النصوص ممكن تتبعت لسيرفرات برّه";
+  b.title=on?"اضغط لتحويل الوضع للسحابي":"اضغط للرجوع للوضع المحلي";
+}
+function __loToggle(){
+  if(S.localOnly){
+    if(!confirm("الوضع السحابي بيسمح إن اللي بتكتبه أو المستندات اللي بتقراها تتبعت لموديلات على النت. متأكد؟"))return;
+    S.localOnly=false;
+  }else{S.localOnly=true}
+  try{save()}catch(e){}
+  __loBanner();
+}
+try{
+  if(document.body)__loBanner();
+  else document.addEventListener("DOMContentLoaded",__loBanner);
+}catch(e){}
+// مفيش نص مستند يتخزن على الجهاز في الوضع المحلي
+try{if(S.localOnly){Object.keys(localStorage).filter(k=>k.indexOf("rambo.tr.")===0).forEach(k=>localStorage.removeItem(k))}}catch(e){}
+
 let mode="chat",busy=false,ctl=null,pendingDoc=null,pendingVid=null;
 const save=()=>{try{localStorage.setItem("rambo.s",JSON.stringify(S))}catch(e){}
+ if(S.localOnly)return;
  for(let k=40;k>=1;k=Math.floor(k/2)){try{localStorage.setItem("rambo.c",JSON.stringify(CH.slice(0,k)));return}catch(e){
   if(k<=2){let n=0;CH.forEach(c=>c.m.forEach(m=>{if(m.media&&m.media.type==="image"&&m.media.url.startsWith("data:")&&n++>=0&&CH.indexOf(c)>0){m.media={type:"gone"}}}));try{localStorage.setItem("rambo.c",JSON.stringify(CH.slice(0,k)))}catch(e2){}}}}};
 function shrink(src,max){return new Promise(ok=>{const i=new Image();i.onload=()=>{try{const k=Math.min(1,max/Math.max(i.width,i.height));const c=document.createElement("canvas");c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext("2d").drawImage(i,0,0,c.width,c.height);ok(c.toDataURL("image/jpeg",.78))}catch(e){ok(src)}};i.onerror=()=>ok(src);i.src=src})}
