@@ -95,7 +95,7 @@ textarea.big{height:90px}
       <textarea id="in" rows="1" placeholder="اكتب لرامبو..."></textarea>
       <button class="rb send" id="bSend">➤</button>
     </div>
-    <div class="ver" id="verLine">رامبو نسخة 3.61 — 9 ديسمبر 2026</div>
+    <div class="ver" id="verLine">رامبو نسخة 3.62 — 9 ديسمبر 2026</div>
   </div>
 </div>
 <input type="file" id="fImg" accept="image/*" hidden>
@@ -120,7 +120,7 @@ textarea.big{height:90px}
   <select id="sLang"><option value="ar-EG">عربي (مصر)</option><option value="en-US">English</option></select>
   <button class="big" id="bTools">🧰 الأدوات المجانية — الحالة والحدود</button>
   <button class="big" id="bClr">مسح كل المحادثات</button>
-  <div class="src" id="verSet" style="margin-top:10px;text-align:center">رامبو نسخة 3.61 — 9 ديسمبر 2026</div>
+  <div class="src" id="verSet" style="margin-top:10px;text-align:center">رامبو نسخة 3.62 — 9 ديسمبر 2026</div>
   <button class="big" id="cS">تم</button>
 </div></div>
 <div class="sheet" id="shTools"><div><h3>الأدوات المجانية</h3><div id="tList"></div><button class="big" id="tProbe">🔄 افحص الأدوات دلوقتي</button><button class="big" id="tClose">إغلاق</button></div></div>
@@ -248,6 +248,25 @@ const FEMC={أحمر:"حمراء",أزرق:"زرقاء",أصفر:"صفراء",أ
 function imgFacts(img){try{const c=document.createElement("canvas"),s=32;c.width=s;c.height=s;const x=c.getContext("2d");x.drawImage(img,0,0,s,s);const d=x.getImageData(0,0,s,s).data;let r=0,g=0,b=0,n=0;const lum=[];for(let i=0;i<d.length;i+=4){r+=d[i];g+=d[i+1];b+=d[i+2];lum.push((d[i]+d[i+1]+d[i+2])/3);n++}r=Math.round(r/n);g=Math.round(g/n);b=Math.round(b/n);const mean=lum.reduce((a,v)=>a+v,0)/lum.length;const varr=lum.reduce((a,v)=>a+(v-mean)*(v-mean),0)/lum.length;return {w:img.width,h:img.height,rgb:[r,g,b],name:colorName(r,g,b),uniform:varr<25}}catch(e){return null}}
 // بنجمع مبالغ المستند إحنا ونديها للموديل جاهزة، بدل ما يجمّع في دماغه ويغلط.
 function _amounts(txt){const _t=String(txt||"").replace(/--- حساب آلي[\s\S]*$/,"");return [...new Set((_t.match(/(?<![0-9\u0660-\u0669\-\/:])([0-9\u0660-\u0669]{4,})(?![0-9\u0660-\u0669\-\/:])/g)||[]).map(_numA).filter(v=>v!=null&&v>=1000&&!(v>=1900&&v<=2100)))]}
+function calcAsk(q){
+ const t=String(q||"");
+ const a=_amounts(t);
+ if(a.length<2)return null;
+ const rm=t.match(/([0-9\u0660-\u0669]{1,3}(?:[.,][0-9]+)?)\s*(?:%|٪|في المية|في الميه|بالمية|بالميه)/);
+ const rate=rm?_numA(rm[1]):null;
+ const hasRate=rate!=null&&rate>0&&rate<100;
+ const askTotal=/إجمالي|اجمالي|مجموع/.test(t);
+ const askDiff=/(فاضل|باقي|الفرق)/.test(t)&&a.length===2&&!askTotal;
+ if(!askTotal&&!askDiff&&!hasRate)return null;
+ if(!askTotal&&!askDiff&&hasRate&&!/احسب|حساب|كام/.test(t))return null;
+ if(askDiff){const d=a[0]-a[1];return {sum:a.reduce((x,y)=>x+y,0),total:null,exp:d,short:a.join(" − "),txt:"الفرق بين "+a[0]+" و"+a[1]+" = "+d+"."}}
+ const sum=a.reduce((x,y)=>x+y,0);
+ let txt="المبالغ: "+a.join(" + ")+" = "+sum+".";
+ let total=null;
+ if(hasRate){const amt=Math.round(sum*rate)/100;const neg=/خصم|تخفيض|ناقص/.test(t);total=neg?sum-amt:sum+amt;
+  txt+="\nالنسبة "+rate+"٪ من "+sum+" = "+amt+".\n"+(neg?"الإجمالي بعد الخصم":"الإجمالي بعد الإضافة")+" = "+total+"."}
+ return {sum:sum,total:total,exp:(total!=null?total:sum),short:a.join(" + ")+(hasRate?" مع نسبة "+rate+"٪":""),txt:txt}
+}
 function sumHint(txt,q){if(!/إجمالي|اجمالي|مجموع|كام|احسب|حساب|الفلوس|المدفوع/.test(String(q||"")))return null;const a=_amounts(txt);if(a.length<2)return null;return {list:a,sum:a.reduce((x,y)=>x+y,0)}}
 const AR_D="٠١٢٣٤٥٦٧٨٩";
 function _numA(s){const t=String(s).replace(/[٬,\s]/g,"");let o="";for(const ch of t){const i=AR_D.indexOf(ch);o+=i>=0?String(i):ch}const v=Number(o);return Number.isFinite(v)?v:null}
@@ -636,7 +655,9 @@ async function send(text,imgData,opts){
  if(mode==="pic"&&!imgData){c.m.push({r:"user",c:text});render();const pp=(/^(اعرضها|ورينيها|وريني الصورة|اعرض الصورة|ارسمها|ارسمه|اعملها)/.test(text)&&lastPicPrompt)?lastPicPrompt:text;return genImage(pp,c)}
  if(mode==="vid"){c.m.push({r:"user",c:text,img:imgData&&imgData.thumb});render();const v=pendingVid;pendingVid=null;return genVideo(text,imgData&&imgData.full,c)}
  let model_text=text,show=text;
+ let hadDoc=!!pendingDoc,calcUsed=null;
  if(pendingDoc){const __docTxt=String(pendingDoc.text||"");model_text=(text||"لخّص الملف ده وطلّع أهم النقاط")+"\n\n--- محتوى الملف ("+pendingDoc.name+") ---\n"+pendingDoc.text;const __h=sumHint(__docTxt,text);if(__h)model_text+="\n\n--- حساب آلي من التطبيق (استخدم الرقم ده زي ما هو، متجمعهاش بنفسك) ---\nالمبالغ الظاهرة في الملف: "+__h.list.join("، ")+". مجموعها = "+__h.sum+".";show="📎 "+pendingDoc.name+"\n"+(text||"لخّص الملف ده");pendingDoc=null;hint("")}
+ if(!hadDoc&&!imgData){calcUsed=calcAsk(text);if(calcUsed)model_text=(model_text||"")+"\n\n--- حساب آلي من التطبيق (أرقام مؤكدة، استخدمها زي ما هي ومتعيدش الحساب بنفسك) ---\n"+calcUsed.txt}
  if(imgData&&imgData.facts){const F=imgData.facts;model_text=(model_text||"اوصفلي الصورة دي")+"\n\n--- معلومات محسوبة من التطبيق عن الصورة (استخدمها زي ما هي ومتخمنش لونها) ---\nالأبعاد: "+F.w+"×"+F.h+". متوسط اللون: "+F.name+" (RGB "+F.rgb.join(", ")+"). "+(F.uniform?"الصورة شبه موحّدة — مفيش تفاصيل أو عناصر واضحة فيها، ولونها "+F.name+" وممنوع تقول لون تاني.":"فيها تفاصيل.")}
  const um={r:"user",c:model_text||"اوصفلي الصورة دي",show:show||"اوصفلي الصورة دي",img:imgData?imgData.thumb:undefined};
  if(!opts.regen){c.m.push(um)}render();
@@ -713,7 +734,7 @@ async function send(text,imgData,opts){
      outF=outF+"\n\n(الخطة دي طلعت ناقصة: مطلوب "+need+" يوم وطلع "+planDays(outF)+" — اطلبها على أسبوعين لو تحب أدق.)"}}}
   if(sources){const cut=outF.search(/(^|\n)\s*(المصادر|مصادر)\s*[:：]/);if(cut>0)outF=outF.slice(0,cut).trim()}
   try{ // لو السؤال عن إجمالي/مجموع، بنحسب المبالغ الظاهرة في المستند إحنا ونقارن برقم الإجابة
-   if(/إجمالي|اجمالي|مجموع|كام|احسب|حساب|الفلوس|المدفوع/.test(String(text||""))){
+   if(hadDoc&&!/ضريبة|ضريبه|٪|%|نسبة|نسبه|خصم|زيادة|زياده/.test(String(text||""))&&/إجمالي|اجمالي|مجموع|كام|احسب|حساب|الفلوس|المدفوع/.test(String(text||""))){
     const docTxt=String((lastUser&&lastUser.content)||"");
     const uniq=_amounts(docTxt);
     if(uniq.length>=2){
@@ -730,6 +751,8 @@ async function send(text,imgData,opts){
    if(fixed!==outF&&fixed.indexOf(__n)>=0){outF=fixed}else{outF+="\n\n(ملاحظة: لون الصورة فعلاً "+__n+" — ده محسوب من الصورة نفسها مش تخمين.)"}
   }}}catch(e){}
   outF=fixSums(outF);
+  if(calcUsed){try{const m=outF.match(/(?:الإجمالي|اجمالي|المجموع|مجموع|الفرق)[^\n0-9\u0660-\u0669]{0,25}([0-9\u0660-\u0669][0-9\u0660-\u0669٬,]{2,})/);const got=m?_numA(m[1]):null;
+   if(got==null||Math.abs(got-calcUsed.exp)>0.5)outF=outF+"\n\n⚠️ الحساب الصح: "+calcUsed.short+" = "+calcUsed.exp+"."}catch(e){}}
   let full=outF;
   setA(d,outF);
   if(linkSrc){const ls=document.createElement("div");ls.className="src";ls.textContent="المصدر: "+linkSrc.host+(linkSrc.date?" — "+linkSrc.date:"");d.appendChild(ls);full+="\n\nالمصدر: "+linkSrc.host+(linkSrc.date?" — "+linkSrc.date:"")}
