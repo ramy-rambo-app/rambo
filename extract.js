@@ -3617,17 +3617,24 @@ async function renderPage(pg,scale){const vp=pg.getViewport({scale:scale||2});co
 /* Detects a garbled text layer: embedded fonts whose CMap does not map to real Arabic.
    Real Arabic prose is made of the 28 letters plus hamza forms; a broken CMap sprays
    presentation forms, diacritics and rare letters everywhere. */
-const AR_ODD=/[\u063B-\u063F\u0640\u064B-\u0652\u0670\u06D6-\u06ED\uFE70-\uFEFF\u0671-\u06D3]/g;
+const AR_RARE=/[\u063B-\u063F\u066E-\u06D3\u06D6-\u06ED]/g;
 const AR_LETTER=/[\u0621-\u064A]/g;
+const AR_STRIP=/[\u064B-\u0652\u0670\u0640\uFE70-\uFEFF]/g;
+/* Detects a text layer that is not really Arabic. Calibrated on real pages:
+   the bill's garbled pages carry rare letters at 0.003-0.004 of their letters,
+   the 238-page report's clean pages carry none at all. Diacritics and tatweel are
+   ordinary in legal Arabic and are stripped before counting, because counting them
+   made a clean document look broken and would have OCR'd all 238 of its pages. */
 function looksBroken(t){
- const s=String(t||"");
- const letters=s.match(AR_LETTER)||[];
- if(letters.length<40)return false;
- const odd=(s.match(AR_ODD)||[]).length;
- return (odd/letters.length)>0.02;
+ const s=String(t||"").replace(AR_STRIP,"");
+ const letters=(s.match(AR_LETTER)||[]).length;
+ if(letters<60)return false;
+ const rare=(s.match(AR_RARE)||[]).length;
+ return rare>=2&&(rare/letters)>0.0015;
 }
-async function extractFile(file,onHint,ctl){
+async function extractFile(file,onHint,ctl,opts){
  const say=m=>{try{onHint&&onHint(m)}catch(e){}};
+ const forceOcr=!!(opts&&opts.forceOcr);
  const stop=()=>{if(ctl&&ctl.cancelled){const e=new Error("STOPPED");e.stopped=true;throw e}};
  const out={name:file.name,size:file.size,pages:[],notes:[]};
  const push=(n,text,method)=>{if(text&&String(text).trim())out.pages.push({n:n,text:String(text).trim(),method:method})};
@@ -3642,7 +3649,7 @@ async function extractFile(file,onHint,ctl){
    say("بقرا الصفحة "+p+" من "+pdf.numPages);
    const pg=await pdf.getPage(p);const tc=await pg.getTextContent();
    let t=pdfLines(tc.items),method="text";
-   const thin=t.replace(/\s+/g,"").length<40, garbled=!thin&&looksBroken(t);
+   const thin=t.replace(/\s+/g,"").length<40, garbled=!thin&&(forceOcr||looksBroken(t));
    if(thin||garbled){
     say("صفحة "+p+" من "+pdf.numPages+" — "+(thin?"صور، بقراها بالـOCR":"الخط مش مفهوم، بقراها بالـOCR"));
     t=await ocrImg(await renderPage(pg,3),m=>say("صفحة "+p+" من "+pdf.numPages+" — "+m));
