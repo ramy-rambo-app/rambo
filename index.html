@@ -95,7 +95,7 @@ textarea.big{height:90px}
       <textarea id="in" rows="1" placeholder="اكتب لرامبو..."></textarea>
       <button class="rb send" id="bSend">➤</button>
     </div>
-    <div class="ver" id="verLine">رامبو نسخة 3.75 — 10 ديسمبر 2026</div>
+    <div class="ver" id="verLine">رامبو نسخة 3.76 — 10 ديسمبر 2026</div>
   </div>
 </div>
 <input type="file" id="fImg" accept="image/*" hidden>
@@ -120,7 +120,7 @@ textarea.big{height:90px}
   <select id="sLang"><option value="ar-EG">عربي (مصر)</option><option value="en-US">English</option></select>
   <button class="big" id="bTools">🧰 الأدوات المجانية — الحالة والحدود</button>
   <button class="big" id="bClr">مسح كل المحادثات</button>
-  <div class="src" id="verSet" style="margin-top:10px;text-align:center">رامبو نسخة 3.75 — 10 ديسمبر 2026</div>
+  <div class="src" id="verSet" style="margin-top:10px;text-align:center">رامبو نسخة 3.76 — 10 ديسمبر 2026</div>
   <button class="big" id="cS">تم</button>
 </div></div>
 <div class="sheet" id="shTools"><div><h3>الأدوات المجانية</h3><div id="tList"></div><button class="big" id="tProbe">🔄 افحص الأدوات دلوقتي</button><button class="big" id="tClose">إغلاق</button></div></div>
@@ -4782,6 +4782,40 @@ function pdfLines(items){
   if(m&&!/[.،؛:!؟]$/.test(out[i-1])){out[i-1]=out[i-1]+m[1];out[i]=m[2]}}
  return out.filter(x=>x&&x.trim()).join("\n")}
 const fixLig=t=>t.replace(/\u0627[\u0623\u0625\u0622]\u0644/g,m=>"\u0627\u0644"+m[1]);
+const ARW={صفر:0,واحد:1,واحده:1,اثنان:2,اثنين:2,اثنتان:2,اثنتين:2,ثلاثه:3,ثلاث:3,اربعه:4,اربع:4,خمسه:5,خمس:5,سته:6,ست:6,سبعه:7,سبع:7,ثمانيه:8,ثمان:8,تسعه:9,تسع:9,عشر:10,عشره:10,عشرون:20,عشرين:20,ثلاثون:30,ثلاثين:30,اربعون:40,اربعين:40,خمسون:50,خمسين:50,ستون:60,ستين:60,سبعون:70,سبعين:70,ثمانون:80,ثمانين:80,تسعون:90,تسعين:90};
+const AHUND={مائه:100,مئتان:200,مائتان:200,مئتين:200,مائتين:200,ثلاثمائه:300,ثلاثمئه:300,اربعمائه:400,خمسمائه:500,ستمائه:600,سبعمائه:700,ثمانمائه:800,ثمانمئه:800,تسعمائه:900,تسعمئه:900};
+const ASCALE={الف:1e3,الاف:1e3,الفان:2e3,الفين:2e3,مليون:1e6,مليونان:2e6,ملايين:1e6,مليونين:2e6,مليار:1e9};
+function _arPrep(s){return String(s||"").replace(/[\u064B-\u0652\u0670\u0640]/g,"").replace(/[إأآٱ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/[^\u0621-\u064A\s]/g," ")}
+function _intOf(s){const toks=_arPrep(s).split(/\s+/).filter(Boolean);let tot=0,cur=0,seen=false;
+ for(const raw of toks){const t=raw.replace(/^(و|ف|ب)/,"");
+  if(ARW[t]!=null){cur+=ARW[t];seen=true}
+  else if(AHUND[t]!=null){cur+=AHUND[t];seen=true}
+  else if(ASCALE[t]!=null){tot+=(cur||1)*ASCALE[t];cur=0;seen=true}}
+ return seen?tot+cur:null}
+function wordsToNum(s){const raw=String(s||"");const gi=raw.indexOf("جنيه");
+ if(gi>0){const a=_intOf(raw.slice(0,gi));if(a!=null){const b=_intOf(raw.slice(gi+5));return b!=null?a+b/100:a}}
+ return _intOf(raw)}
+function _numVal(d){const v=Number(String(d).replace(/[,\u066B]/g,"").replace(/[\u0660-\u0669]/g,c=>String(c.charCodeAt(0)-0x660)));return isFinite(v)?v:null}
+function _fmtNum(v){try{return v.toLocaleString("en-US",{minimumFractionDigits:(v%1?2:0),maximumFractionDigits:2})}catch(e){return String(v)}}
+function wordCheck(txt){
+ const L=String(txt||"").split("\n");
+ const NUM=/([0-9\u0660-\u0669][0-9\u0660-\u0669.,\/:\u066B\u066C]*[0-9\u0660-\u0669])\u061F/g;
+ for(let i=0;i<L.length;i++){
+  if(!/(جنيه|قرش|ريال|دولار|درهم|دينار|يورو)/.test(L[i]))continue;
+  const w=wordsToNum(L[i].replace(/[0-9\u0660-\u0669][0-9\u0660-\u0669.,\/:\u066B\u066C]*\u061F?/g," "));
+  if(w==null||w<1)continue;
+  const cand=(line)=>{const ms=[...line.matchAll(NUM)].map(m=>m[0]);
+   const ok=ms.filter(m=>{const v=_numVal(m.replace(/\u061F$/,""));return v!=null&&v>=w*0.5});
+   return ok.length===1?ok[0]:null};
+  let tgt=i, m=cand(L[i]);
+  if(!m&&i>0){m=cand(L[i-1]);if(m)tgt=i-1}
+  if(!m)continue;
+  const d=m.replace(/\u061F$/,""), v=_numVal(d);
+  if(Math.abs(v-w)<0.02)L[tgt]=L[tgt].replace(m,d);
+  else L[tgt]=L[tgt].replace(m,m+" (بالحروف: "+_fmtNum(w)+")");
+ }
+ return L.join("\n");
+}
 function markNums(t){return String(t||"").replace(/([0-9\u0660-\u0669\u06F0-\u06F9]{2,}(?:[.,\u066B\u066C\/\-:][0-9\u0660-\u0669\u06F0-\u06F9]+)*)/g,m=>m+"؟")}
 async function loadTess(){if(window.Tesseract)return;
  await new Promise((res,rej)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";s.onload=res;s.onerror=()=>rej(new Error("مكتبة قراءة الصور ماقدرتش تنزّل — جرّب تاني وانت على نت"));document.head.appendChild(s)})}
@@ -4826,7 +4860,7 @@ $("fDoc").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)r
   txt=txt.trim();
   if(!txt)throw new Error(ocrUsed?"الـOCR ماقدرش يطلع نص من الملف ده — جرّب صورة أوضح أو أقرب":"الملف مفيهوش نص يتقري (ممكن يكون صور). ابعته كصورة بـ 📷");
   const cut=txt.length>30000;
-  if(ocrUsed)txt=markNums(txt);
+  if(ocrUsed){txt=markNums(txt);txt=wordCheck(txt)}
   const head=ocrUsed?"--- النص ده مستخرج بالـOCR من صورة، وممكن يكون فيه أخطاء في الحروف والأرقام ---\n--- كل رقم وراه «؟» معناه إن التطبيق مش متأكد منه — راجعه بنفسك ---\n":"";
   pendingDoc={name:f.name+(ocrUsed?" (OCR"+(ocrPages?" — "+ocrPages:"")+")":""),text:head+txt.slice(0,30000)};
   hint("📎 "+f.name+(ocrUsed?" — اتقري بالـOCR"+(ocrPages?" ("+ocrPages+")":"")+"، راجع الأرقام والحروف":"")+(cut?" (قريت أول ٣٠ ألف حرف بس)":"")+" جاهز. اكتب سؤالك أو دوس إرسال للتلخيص");
