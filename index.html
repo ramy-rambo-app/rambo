@@ -95,7 +95,7 @@ textarea.big{height:90px}
       <textarea id="in" rows="1" placeholder="اكتب لرامبو..."></textarea>
       <button class="rb send" id="bSend">➤</button>
     </div>
-    <div class="ver" id="verLine">رامبو نسخة 3.67 — 10 ديسمبر 2026</div>
+    <div class="ver" id="verLine">رامبو نسخة 3.68 — 10 ديسمبر 2026</div>
   </div>
 </div>
 <input type="file" id="fImg" accept="image/*" hidden>
@@ -120,7 +120,7 @@ textarea.big{height:90px}
   <select id="sLang"><option value="ar-EG">عربي (مصر)</option><option value="en-US">English</option></select>
   <button class="big" id="bTools">🧰 الأدوات المجانية — الحالة والحدود</button>
   <button class="big" id="bClr">مسح كل المحادثات</button>
-  <div class="src" id="verSet" style="margin-top:10px;text-align:center">رامبو نسخة 3.67 — 10 ديسمبر 2026</div>
+  <div class="src" id="verSet" style="margin-top:10px;text-align:center">رامبو نسخة 3.68 — 10 ديسمبر 2026</div>
   <button class="big" id="cS">تم</button>
 </div></div>
 <div class="sheet" id="shTools"><div><h3>الأدوات المجانية</h3><div id="tList"></div><button class="big" id="tProbe">🔄 افحص الأدوات دلوقتي</button><button class="big" id="tClose">إغلاق</button></div></div>
@@ -1266,11 +1266,14 @@ function pdfLines(items){
  for(const r of rows){
   const all=r.items.map(i=>i.s).join("");
   const ar=(all.match(/[\u0600-\u06FF]/g)||[]).length,la=(all.match(/[A-Za-z]/g)||[]).length;
-  const seq=r.items.slice().sort((a,b)=>ar>la?(b.x-a.x):(a.x-b.x));
+  const rtl=ar>la;
+  const seq=r.items.slice().sort((a,b)=>rtl?(b.x-a.x):(a.x-b.x));
   let line="";
   for(let i=0;i<seq.length;i++){const it=seq[i];
-   if(i>0){const pv=seq[i-1];const gap=Math.abs(it.x-pv.x)-pv.w;
-    if(gap>Math.max(1,pv.h*0.15)&&!/\s$/.test(line)&&!/^\s/.test(it.s))line+=" "}
+   if(i>0){const pv=seq[i-1];
+    const gap=rtl?(pv.x-(it.x+it.w)):(it.x-(pv.x+pv.w));
+    const need=gap>Math.max(1,(it.h||10)*0.18);
+    if(need&&!/\s$/.test(line)&&!/^\s/.test(it.s))line+=" "}
    line+=it.s}
   line=line.replace(/[\u200e\u200f\u202a-\u202e]/g,"").replace(/\s+/g," ").trim().normalize("NFKC").trim();
   if(line)out.push(fixLig(line))}
@@ -1278,7 +1281,6 @@ function pdfLines(items){
   if(m&&!/[.،؛:!؟]$/.test(out[i-1])){out[i-1]=out[i-1]+m[1];out[i]=m[2]}}
  return out.filter(x=>x&&x.trim()).join("\n")}
 const fixLig=t=>t.replace(/\u0627[\u0623\u0625\u0622]\u0644/g,m=>"\u0627\u0644"+m[1]);
-
 $("fDoc").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;hint("بقرا الملف... 📎");
  try{let txt="";
   if(/pdf$/i.test(f.name)||f.type==="application/pdf"){
