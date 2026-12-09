@@ -95,11 +95,11 @@ textarea.big{height:90px}
       <textarea id="in" rows="1" placeholder="اكتب لرامبو..."></textarea>
       <button class="rb send" id="bSend">➤</button>
     </div>
-    <div class="ver" id="verLine">رامبو نسخة 3.70 — 10 ديسمبر 2026</div>
+    <div class="ver" id="verLine">رامبو نسخة 3.71 — 10 ديسمبر 2026</div>
   </div>
 </div>
 <input type="file" id="fImg" accept="image/*" hidden>
-<input type="file" id="fDoc" accept=".txt,.md,.csv,.json,.pdf,.html,.xml,.log,text/*,application/pdf" hidden>
+<input type="file" id="fDoc" accept=".txt,.md,.csv,.json,.pdf,.docx,.html,.xml,.log,text/*,application/pdf,image/*" hidden>
 <input type="file" id="fAud" accept="audio/*,video/*,.m4a,.mp3,.wav,.mp4,.aac,.ogg" hidden>
 
 <div class="sheet" id="shMeet"><div><h3>اجتماع / تسجيل</h3><label style="display:block;margin:6px 0">لغة الكلام في التسجيل (لو أجنبي هترجمه للعربي)</label><select id="aLang" style="width:100%;padding:12px;border-radius:12px;background:#1b1e2a;color:#fff;border:1px solid #333;font-size:16px;margin-bottom:8px"><option value="auto">تلقائي (يكتشف اللغة)</option><option value="ar">عربي</option><option value="en">English</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="es">Español</option><option value="it">Italiano</option><option value="tr">Türkçe</option><option value="ru">Русский</option><option value="zh">中文</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="hi">हिन्दी</option><option value="pt">Português</option></select><button class="big" id="mRec">⏺️ ابدأ تسجيل اجتماع دلوقتي</button><button class="big" id="mUp">📂 ارفع تسجيل صوتي لتفريغه</button><button class="big" id="mClose">إغلاق</button></div></div>
@@ -120,7 +120,7 @@ textarea.big{height:90px}
   <select id="sLang"><option value="ar-EG">عربي (مصر)</option><option value="en-US">English</option></select>
   <button class="big" id="bTools">🧰 الأدوات المجانية — الحالة والحدود</button>
   <button class="big" id="bClr">مسح كل المحادثات</button>
-  <div class="src" id="verSet" style="margin-top:10px;text-align:center">رامبو نسخة 3.70 — 10 ديسمبر 2026</div>
+  <div class="src" id="verSet" style="margin-top:10px;text-align:center">رامبو نسخة 3.71 — 10 ديسمبر 2026</div>
   <button class="big" id="cS">تم</button>
 </div></div>
 <div class="sheet" id="shTools"><div><h3>الأدوات المجانية</h3><div id="tList"></div><button class="big" id="tProbe">🔄 افحص الأدوات دلوقتي</button><button class="big" id="tClose">إغلاق</button></div></div>
@@ -4782,21 +4782,44 @@ function pdfLines(items){
   if(m&&!/[.،؛:!؟]$/.test(out[i-1])){out[i-1]=out[i-1]+m[1];out[i]=m[2]}}
  return out.filter(x=>x&&x.trim()).join("\n")}
 const fixLig=t=>t.replace(/\u0627[\u0623\u0625\u0622]\u0644/g,m=>"\u0627\u0644"+m[1]);
+async function loadTess(){if(window.Tesseract)return;
+ await new Promise((res,rej)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";s.onload=res;s.onerror=()=>rej(new Error("مكتبة قراءة الصور ماقدرتش تنزّل — جرّب تاني وانت على نت"));document.head.appendChild(s)})}
+let _ocrW=null;
+async function ocrImg(src,onP){await loadTess();
+ if(!_ocrW)_ocrW=await Tesseract.createWorker("ara",1,{logger:m=>{if(onP&&m.status==="recognizing text")onP(Math.round((m.progress||0)*100))}});
+ const r=await _ocrW.recognize(src);return String((r&&r.data&&r.data.text)||"")}
+async function ocrPdf(pdf,onP){const n=Math.min(pdf.numPages,5);let out="";
+ for(let p=1;p<=n;p++){onP&&onP("صفحة "+p+" من "+n+" — ");
+  const pg=await pdf.getPage(p);const vp=pg.getViewport({scale:2});
+  const cv=document.createElement("canvas");cv.width=vp.width;cv.height=vp.height;
+  await pg.render({canvasContext:cv.getContext("2d"),viewport:vp}).promise;
+  out+=await ocrImg(cv.toDataURL("image/jpeg",.9),onP)+"\n"}
+ return out}
 $("fDoc").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;hint("بقرا الملف... 📎");
- try{let txt="";
+ try{let txt="",ocrUsed=false;
   if(/pdf$/i.test(f.name)||f.type==="application/pdf"){
    const lib=await import("https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/pdf.min.mjs");lib.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/pdf.worker.min.mjs";
    const pdf=await lib.getDocument({data:await f.arrayBuffer()}).promise;
    const NP=Math.min(pdf.numPages,60);
    for(let p=1;p<=NP;p++){if(NP>1)hint("بقرا الصفحة "+p+" من "+NP+"... 📎");
     const pg=await pdf.getPage(p);const tc=await pg.getTextContent();txt+=pdfLines(tc.items)+"\n"}
+   if(txt.replace(/\s+/g,"").length/Math.max(1,NP)<40){
+    hint("الملف ده صور — بقراه بالـOCR، ممكن ياخد وقت... 🔍");
+    txt=await ocrPdf(pdf,(m)=>hint("🔍 "+m));ocrUsed=true}
+  }else if(/^image\//i.test(f.type||"")||/\.(jpe?g|png|webp|bmp)$/i.test(f.name)){
+   hint("الملف ده صورة — بقراه بالـOCR، ممكن ياخد وقت... 🔍");
+   const du=await new Promise(res=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.readAsDataURL(f)});
+   txt=await ocrImg(du,(p)=>hint("🔍 بقرا الصورة... "+p+"٪"));ocrUsed=true
   }else if(/\.docx$/i.test(f.name)){
    if(!window.mammoth){await new Promise((res,rej)=>{const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js";sc.onload=res;sc.onerror=()=>rej(new Error("مكتبة الوورد ماقدرتش تنزّل"));document.head.appendChild(sc)})}
    const r=await window.mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()});txt=String(r.value||"")
   }else txt=await f.text();
-  txt=txt.trim();if(!txt)throw new Error("الملف مفيهوش نص يتقري (ممكن يكون صور). ابعته كصورة بـ 📷");
-  const cut=txt.length>30000;pendingDoc={name:f.name,text:txt.slice(0,30000)};
-  hint("📎 "+f.name+(cut?" (قريت أول ٣٠ ألف حرف بس)":"")+" جاهز. اكتب سؤالك أو دوس إرسال للتلخيص");
+  txt=txt.trim();
+  if(!txt)throw new Error(ocrUsed?"الـOCR ماقدرش يطلع نص من الملف ده — جرّب صورة أوضح أو أقرب":"الملف مفيهوش نص يتقري (ممكن يكون صور). ابعته كصورة بـ 📷");
+  const cut=txt.length>30000;
+  const head=ocrUsed?"--- النص ده مستخرج بالـOCR من صورة، وممكن يكون فيه أخطاء في الحروف والأرقام ---\n":"";
+  pendingDoc={name:f.name+(ocrUsed?" (OCR)":""),text:head+txt.slice(0,30000)};
+  hint("📎 "+f.name+(ocrUsed?" — اتقري بالـOCR، راجع الأرقام والحروف":"")+(cut?" (قريت أول ٣٠ ألف حرف بس)":"")+" جاهز. اكتب سؤالك أو دوس إرسال للتلخيص");
  }catch(er){hint("معرفتش أقرا الملف: "+(er.message||er))}};
 function autosize(){const t=$("in");t.style.height="auto";t.style.height=Math.min(140,t.scrollHeight)+"px"}
 $("in").oninput=autosize;
