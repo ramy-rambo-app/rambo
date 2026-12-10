@@ -45,3 +45,26 @@ tables. Those stay open.
 ## Invariant
 All of this runs on the documents page with no network. The font bytes come from the PDF the user picked,
 nothing is fetched.
+
+## Update, 10 Dec 02:15 — the repair is bigger than a repair
+Measured on the deployed app (3.89), page 8 of the 238-page report, full pipeline:
+
+    the app prints:  غالبية مواد املشروع الأساسي املقدم من احلكومة عام 0202؟ (تعديب عدد 562؟ مادة من أصاب 260؟
+    the page says:   غالبية مواد المشروع الأساسي المقدم من الحكومة عام ٢٠١٧ (تعديل عدد ٣٦٥ مادة من أصل ٤٦١ مادة
+
+Letters are mis-decoded, not just ordered: تعديب for تعديل, أصاب for أصل, احلكومة for الحكومة. The same file
+through the Python extractor (which reads the font's own cmap) decodes correctly, numbers included. So pdf.js's
+decoding of these fonts is wrong at the character level, and no post-processing of its output can recover the
+text. That moves this from "repair the text layer" to "decode the fonts ourselves".
+
+Two consequences:
+- The detector cannot see this class of damage at all: the output is made of legitimate Arabic letters, so every
+  character-level test passes on a page that is completely wrong. Do not build more detection heuristics; they
+  cannot catch it.
+- The digit work is still right in itself (a run of glyphs that arrives per glyph was reversed and is now
+  reversed back), but it is not what stands between Rambo and a correct page.
+
+Next step: in extract.js, take the font program pdf.js already has (`getDocument({fontExtraProperties:true})`
+exposes it), parse its cmap table, and decode the page's glyph codes through that instead of ToUnicode, the way
+ext.py does. Verified target to aim at: page 8 of file-f9100a62.pdf must print ٢٠١٧, ٣٦٥, ٤٦١ and the words
+المشروع / الحكومة / تعديل, read off the page by eye first.
