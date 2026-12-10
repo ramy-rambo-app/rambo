@@ -817,7 +817,7 @@ const TOOLS=[
  {id:"pol-img",name:"Pollinations (صور)",kind:"image",what:"آخر احتياطي للصور",limit:"مجاني بدون مفتاح، جودة أقل",verified:true,pri:5},
  {id:"wan",name:"Wan 2.2 (فيديو)",kind:"video",what:"فيديو حقيقي من صورة — ٨٣٢×٤٨٠ أو ٦٤٠×٦٤٠، حوالي ٤ ثواني",limit:"مجاني على ZeroGPU: الحصة حوالي دقيقتين شغل في اليوم لكل IP = فيديو أو اتنين",verified:true,pri:1},
  {id:"ltx",name:"LTX (فيديو)",kind:"video",what:"احتياطي لتوليد الفيديو",limit:"مجاني على ZeroGPU بنفس الحصة اليومية",verified:false,pri:2},
- {id:"cf-vision",name:"قراءة الصور (Qwen2.5-VL)",kind:"vision",what:"يشوف الصورة اللي تبعتها ويوصفها أو يقرا اللي فيها",limit:"مجاني على حصة Cloudflare اليومية",verified:true,pri:1},
+ {id:"cf-vision",name:"قراءة الصور (Llama 4 Scout)",kind:"vision",what:"يشوف الصورة اللي تبعتها ويوصفها أو يقرا اللي فيها",limit:"مجاني على حصة Cloudflare اليومية",verified:true,pri:1},
  {id:"cf-stt",name:"تفريغ الصوت (Whisper)",kind:"speech",what:"يحوّل التسجيلات والإملاء لنص",limit:"مجاني على حصة Cloudflare اليومية",verified:true,pri:1},
  {id:"ios-tts",name:"صوت الآيفون",kind:"speech",what:"يقرا الردود بصوت عالي",limit:"مجاني وجوه الجهاز، من غير نت",verified:true,pri:2},
  {id:"ddg",name:"بحث DuckDuckGo",kind:"search",what:"نتايج بحث حقيقية من غير مفتاح",limit:"مجاني، بيتقري عن طريق Jina (المتصفح بيمنع الاتصال المباشر)",verified:true,pri:1},

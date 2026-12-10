@@ -82,18 +82,21 @@ export default {
         const lastm = msgs[msgs.length - 1] || {};
         let q = "", img = "";
         if (Array.isArray(lastm.content)) { for (const c of lastm.content) { if (c.type === "text") q += c.text + " "; if (c.type === "image_url") img = (c.image_url && c.image_url.url) || ""; } } else q = String(lastm.content || "");
+        const VRULE = "قاعدة الصورة (إلزامية): اقرا اللي مكتوب في الصورة حرفيًا. لو الصورة مفيهاش نص، أو النص مش مقروء، قول ده صريح وما تألّفش أي كلام ولا رسالة ولا أسماء. ممنوع تحط نص بين علامات تنصيص إلا لو شايفه في الصورة. ولو مش متأكد من رقم أو اسم، قول إنه مش واضح.";
+        const withRule = msgs.some(m => m && m.role === "system")
+          ? msgs.map(m => (m && m.role === "system" && typeof m.content === "string") ? { role: "system", content: m.content + "\n\n" + VRULE } : m)
+          : [{ role: "system", content: VRULE }].concat(msgs);
         const errs = [];
-        try {
-          const r = await env.AI.run("@cf/mistralai/mistral-small-3.1-24b-instruct", { messages: msgs, max_tokens: 1024 });
-          const t = r.response || (r.choices && r.choices[0] && r.choices[0].message && r.choices[0].message.content) || "";
-          if (t) return json(req, { text: t, model: "mistral" });
-        } catch (e) { errs.push(String(e.message || e).slice(0, 120)); }
+        const pick = r => r.response || r.description || (r.choices && r.choices[0] && r.choices[0].message && r.choices[0].message.content) || "";
+        for (const model of ["@cf/meta/llama-4-scout-17b-16e-instruct", "@cf/mistralai/mistral-small-3.1-24b-instruct"]) {
+          try { const t = pick(await env.AI.run(model, { messages: withRule, max_tokens: 1024 })); if (t) return json(req, { text: t, model }); }
+          catch (e) { errs.push(model.split("/")[2] + ": " + String(e.message || e).slice(0, 100)); }
+        }
         try {
           const bytes = b64ToBytes(img.replace(/^data:[^,]*,/, ""));
-          const r = await env.AI.run("@cf/llava-hf/llava-1.5-7b-hf", { image: Array.from(bytes), prompt: q || "Describe this image in detail.", max_tokens: 800 });
-          const t = r.description || r.response || "";
+          const t = pick(await env.AI.run("@cf/llava-hf/llava-1.5-7b-hf", { image: Array.from(bytes), prompt: q || "Describe this image in detail.", max_tokens: 800 }));
           if (t) return json(req, { text: t, model: "llava" });
-        } catch (e) { errs.push(String(e.message || e).slice(0, 120)); }
+        } catch (e) { errs.push("llava: " + String(e.message || e).slice(0, 100)); }
         return json(req, { error: errs.join(" | ") }, 500);
       }
       if (url.pathname === "/fetch") {
