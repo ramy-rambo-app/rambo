@@ -1,4 +1,4 @@
-const VER = "4.09";
+const VER = "4.10";
 const ALLOW = ["https://ramy-rambo-app.github.io", "http://localhost", "null"];
 const TEXT_MODELS = {
   fast: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
@@ -104,18 +104,19 @@ export default {
           } catch (e) { errs.push("llava: " + String(e.message || e).slice(0, 100)); }
         }
         if (!text) return json(req, { error: errs.join(" | ") }, 500);
-        const n1 = NUMS(text);
+        const big = s => Array.from(new Set(NUMS(s).filter(x => x.length >= 3)));
+        const n1 = big(text);
         if (n1.length) {
           try {
             const other = used === "@cf/meta/llama-4-scout-17b-16e-instruct" ? "@cf/mistralai/mistral-small-3.1-24b-instruct" : "@cf/meta/llama-4-scout-17b-16e-instruct";
             const t2 = await run(other, withRule.concat([{ role: "user", content: "تأكيد الأرقام: اكتب كل رقم ظاهر في الصورة زي ما هو بالظبط، كل رقم في سطر، من غير أي شرح." }]));
-            const n2 = NUMS(t2);
-            const a = n1.slice().sort().join(","), b = n2.slice().sort().join(",");
-            if (n2.length && a !== b) {
-              const u1 = Array.from(new Set(n1)).slice(0, 4).join(" / "), u2 = Array.from(new Set(n2)).slice(0, 4).join(" / ");
-              text += "\n\n⚠️ قريت الورقة مرتين وطلعت أرقام مختلفة (" + u1 + " مقابل " + u2 + "). الأرقام مش مضمونة — راجعها على الأصل.";
+            const n2 = big(t2);
+            const missing = n1.filter(x => n2.indexOf(x) < 0);
+            if (n2.length && missing.length) {
+              const extra = n2.filter(x => n1.indexOf(x) < 0);
+              text += "\n\n⚠️ قريت الورقة بموديلين وطلعوا أرقام مختلفة (" + missing.slice(0, 3).join(" / ") + " مقابل " + (extra.length ? extra.slice(0, 3).join(" / ") : "مش موجود") + "). الأرقام مش مضمونة — راجعها على الأصل.";
             }
-          } catch (e) { /* second pass is best effort */ }
+          } catch (e) { /* second reading is best effort */ }
         }
         return json(req, { text, model: used });
       }
