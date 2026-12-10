@@ -88,16 +88,34 @@ export default {
           : [{ role: "system", content: VRULE }].concat(msgs);
         const errs = [];
         const pick = r => r.response || r.description || (r.choices && r.choices[0] && r.choices[0].message && r.choices[0].message.content) || "";
+        const run = async (model, m) => pick(await env.AI.run(model, { messages: m, max_tokens: 1024 }));
+        const NUMS = s => (String(s || "").match(/[0-9٠-٩]+/g) || []).map(x => x.replace(/[٠-٩]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))));
+        let text = "", used = "";
         for (const model of ["@cf/meta/llama-4-scout-17b-16e-instruct", "@cf/mistralai/mistral-small-3.1-24b-instruct"]) {
-          try { const t = pick(await env.AI.run(model, { messages: withRule, max_tokens: 1024 })); if (t) return json(req, { text: t, model }); }
+          try { const t = await run(model, withRule); if (t) { text = t; used = model; break; } }
           catch (e) { errs.push(model.split("/")[2] + ": " + String(e.message || e).slice(0, 100)); }
         }
-        try {
-          const bytes = b64ToBytes(img.replace(/^data:[^,]*,/, ""));
-          const t = pick(await env.AI.run("@cf/llava-hf/llava-1.5-7b-hf", { image: Array.from(bytes), prompt: q || "Describe this image in detail.", max_tokens: 800 }));
-          if (t) return json(req, { text: t, model: "llava" });
-        } catch (e) { errs.push("llava: " + String(e.message || e).slice(0, 100)); }
-        return json(req, { error: errs.join(" | ") }, 500);
+        if (!text) {
+          try {
+            const bytes = b64ToBytes(img.replace(/^data:[^,]*,/, ""));
+            text = pick(await env.AI.run("@cf/llava-hf/llava-1.5-7b-hf", { image: Array.from(bytes), prompt: q || "Describe this image in detail.", max_tokens: 800 }));
+            if (text) used = "llava";
+          } catch (e) { errs.push("llava: " + String(e.message || e).slice(0, 100)); }
+        }
+        if (!text) return json(req, { error: errs.join(" | ") }, 500);
+        const n1 = NUMS(text);
+        if (n1.length) {
+          try {
+            const t2 = await run(used, withRule.concat([{ role: "user", content: "تأكيد الأرقام: اكتب كل رقم ظاهر في الصورة زي ما هو بالظبط، كل رقم في سطر، من غير أي شرح." }]));
+            const n2 = NUMS(t2);
+            const a = n1.slice().sort().join(","), b = n2.slice().sort().join(",");
+            if (n2.length && a !== b) {
+              const u1 = Array.from(new Set(n1)).slice(0, 4).join(" / "), u2 = Array.from(new Set(n2)).slice(0, 4).join(" / ");
+              text += "\n\n⚠️ قريت الورقة مرتين وطلعت أرقام مختلفة (" + u1 + " مقابل " + u2 + "). الأرقام مش مضمونة — راجعها على الأصل.";
+            }
+          } catch (e) { /* second pass is best effort */ }
+        }
+        return json(req, { text, model: used });
       }
       if (url.pathname === "/fetch") {
         const target = String(body.url || "").trim();
