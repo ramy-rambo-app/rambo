@@ -1,4 +1,4 @@
-const VER = "4.10";
+const VER = "4.12";
 const ALLOW = ["https://ramy-rambo-app.github.io", "http://localhost", "null"];
 const TEXT_MODELS = {
   fast: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
@@ -76,7 +76,11 @@ export default {
       if (url.pathname === "/stt") {
         const audio = String(body.audio || "").replace(/^data:[^,]*,/, "");
         const r = await env.AI.run("@cf/openai/whisper-large-v3-turbo", (body.language === "auto" ? { audio } : { audio, language: body.language || "ar" }));
-        return json(req, { text: r.text || "" });
+        let t = String(r.text || "");
+        for (const re of [/ترجمة\s*نانسي\s*قنقر/g, /نانسي\s*قنقر/g, /اشتركوا?\s*في\s*القناة/g, /اشترك\s*فى\s*القناة/g, /شكرا?ً?\s*للمشاهدة/g, /thank you for watching/gi, /thanks for watching/gi, /\bsubscribe\b/gi]) t = t.replace(re, " ");
+        t = t.replace(/\s+/g, " ").trim();
+        if (t.length < 3) t = "";
+        return json(req, { text: t });
       }
       if (url.pathname === "/vision") {
         const msgs = body.messages || [];
