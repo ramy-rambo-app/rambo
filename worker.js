@@ -101,12 +101,16 @@ export default {
           return json(req, { error: "الرابط ده مش صفحة نصية (" + ct.slice(0, 40) + ")", url: target }, 415);
         const MAX = 300000;
         let raw;
-        try { raw = (await r.text()).slice(0, MAX); } catch (e) { return json(req, { error: "مقدرتش أقرا الصفحة" }, 502); }
-        let t = raw.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<!--[\s\S]*?-->/g, " ");
+        try { raw = await r.text(); } catch (e) { return json(req, { error: "مقدرتش أقرا الصفحة" }, 502); }
+        if (raw.length > MAX) { const cut = raw.lastIndexOf("<", MAX); raw = raw.slice(0, cut > 0 ? cut : MAX); }
+        let t = raw.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ")
+          .replace(/<(script|style)[\s\S]*$/i, " ").replace(/<!--[\s\S]*?-->/g, " ");
         t = t.replace(/<br\s*\/?>/gi, "\n").replace(/<\/(p|div|h[1-6]|li|tr)>/gi, "\n").replace(/<[^>]+>/g, " ")
           .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'")
           .replace(/[ \t\r\f\v]+/g, " ").replace(/ *\n */g, "\n").replace(/\n{3,}/g, "\n\n").trim();
-        if (t.length < 40) return json(req, { error: "الصفحة مفيهاش نص مقروء. يمكن بتحتاج تسجيل دخول أو بتتبني بالسكريبت.", url: target }, 422);
+        const braces = (t.match(/\{/g) || []).length;
+        if (t.length < 40 || braces > Math.max(20, t.length * 0.01))
+          return json(req, { error: "الصفحة دي مفيهاش نص مقروء — غالبًا محتاجة تسجيل دخول أو بتتبني بالسكريبت.", url: target }, 422);
         return json(req, { url: target, final_url: r.url, chars: t.length, truncated: raw.length >= MAX, text: t.slice(0, 60000) });
       }
       return json(req, { error: "not found" }, 404);
