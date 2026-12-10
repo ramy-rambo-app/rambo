@@ -16,7 +16,7 @@ const css = `
 #fbOut{margin-top:6px;overflow:auto;max-height:46vh;border:1px solid #eee;border-radius:10px;padding:0;display:none}
 #fbOut.on{display:block}
 #fbSrc{display:block;padding:8px 10px;background:#f3f7f4;border-bottom:1px solid #e3ece6;font:600 12px system-ui;color:#0a5c26;direction:ltr;text-align:left;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#fbTxt{padding:10px;white-space:pre-wrap;word-break:break-word;font-size:15px;line-height:1.75;color:#111}
+#fbTxt{padding:10px;white-space:pre-wrap;word-break:break-word;font-size:15px;line-height:1.75;color:#111;unicode-bidi:plaintext}
 #fbClose{margin-top:8px;padding:10px;border:0;border-radius:10px;background:#eee;color:#111;font:600 13px system-ui}`;
 const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
 const btn = document.createElement("button"); btn.id = "fbBtn"; btn.textContent = "🌐 صفحة";
