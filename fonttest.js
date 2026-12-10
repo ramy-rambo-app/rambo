@@ -1,7 +1,7 @@
 /* fonttest.js — what pdf.js exposes about the fonts of a page, so the decoding work
    starts from facts. Local only: the file never leaves the device. */
 const $=id=>document.getElementById(id);
-const OPS={setFont:73,showText:44,showSpacedText:45,setTextMatrix:13,nextLineShowText:null};
+
 $("pick").onclick=()=>$("f").click();
 $("f").onchange=async e=>{
  const file=e.target.files[0];e.target.value="";if(!file)return;
@@ -25,11 +25,13 @@ $("f").onchange=async e=>{
   }
   log("text items: "+tc.items.length);
   const ops=await page.getOperatorList();
+  const O=lib.OPS||{};
+  log("OPS names: setFont="+O.setFont+" showText="+O.showText+" showSpacedText="+O.showSpacedText);
   const codeCount={};let cur=null,showOps=0;
   for(let i=0;i<ops.fnArray.length;i++){
    const fn=ops.fnArray[i],a=ops.argsArray[i];
-   if(fn===73){cur=typeof a[0]==="string"?a[0]:"obj";codeCount[cur]=codeCount[cur]||0;}
-   if((fn===44||fn===45)&&cur){
+   if(fn===O.setFont){cur=typeof a[0]==="string"?a[0]:"obj";codeCount[cur]=codeCount[cur]||0;}
+   if((fn===O.showText||fn===O.showSpacedText)&&cur){
     showOps++;
     const g=a[1]||a[0]||[];
     for(const x of g){codeCount[cur]+= (typeof x==="string"?x.length:1);}
