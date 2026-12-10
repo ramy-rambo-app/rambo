@@ -172,6 +172,22 @@ function confirmSend(d) {
   });
 }
 
+
+/* One line after a send: who, what subject, what time. No body kept. */
+function sentReceipt(to, subject) {
+  try {
+    const a = JSON.parse(localStorage.getItem("rambo.sent") || "[]");
+    a.unshift({ to: to, subject: subject || "", at: Date.now() });
+    localStorage.setItem("rambo.sent", JSON.stringify(a.slice(0, 50)));
+  } catch (e) {}
+  const t = document.createElement("div");
+  const hh = new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
+  t.textContent = "اتبعت ✓ إلى " + to + " — " + (subject || "(بدون موضوع)") + " — " + hh;
+  t.style.cssText = "position:fixed;left:8px;right:8px;bottom:8px;z-index:10001;background:#0a7d32;color:#fff;border-radius:12px;padding:10px 12px;font:600 13px system-ui;direction:rtl;text-align:right;box-shadow:0 4px 14px rgba(0,0,0,.35)";
+  document.body.appendChild(t);
+  setTimeout(() => { try { t.remove(); } catch (e) {} }, 9000);
+}
+
 async function sendMail({ to, subject, body }) {
   if (!to || !body) throw new Error("محتاج المستلم ونص الرسالة");
   if (!(await confirmSend({ to, subject, body }))) throw new Error("ماتبعتش");
@@ -186,6 +202,7 @@ async function sendMail({ to, subject, body }) {
   });
   const j = await r.json();
   if (!r.ok) throw new Error("الإرسال فشل: " + ((j.error && j.error.message) || r.status));
+  sentReceipt(to, subject);
   return j.id || j.threadId || "ok";
 }
 
