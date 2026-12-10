@@ -3602,7 +3602,25 @@ async function upImg(src){try{const im=await new Promise((res,rej)=>{const i=new
   return cv.toDataURL("image/png")}catch(e){return src}}
 async function ocrImg(src,onP){await loadTess();
  if(!_ocrW){const tb=new URL("tess/",location.href).href;_ocrW=await Tesseract.createWorker("ara+eng",1,{workerPath:tb+"worker.min.js",corePath:tb,langPath:tb,logger:m=>{if(onP&&m.status==="recognizing text")onP(Math.round((m.progress||0)*100))}})}
- const r=await _ocrW.recognize(await upImg(src));return String((r&&r.data&&r.data.text)||"")}
+ const r=await _ocrW.recognize(await upImg(src));return cleanOcrPage(String((r&&r.data&&r.data.text)||""))}
+function cleanOcrPage(t){
+ const lines=String(t||"").split("\n");
+ const arAll=(String(t||"").match(/[\u0621-\u064A]/g)||[]).length;
+ const isAr=arAll>30;
+ const kept=[];let droppedN=0;
+ for(const l of lines){const s=l.trim();if(!s)continue;
+  const ar=(s.match(/[\u0621-\u064A]/g)||[]).length,la=(s.match(/[A-Za-z]/g)||[]).length,
+   dg=(s.match(/[0-9\u0660-\u0669]/g)||[]).length,sy=(s.match(/[^\s\u0621-\u064A0-9\u0660-\u0669A-Za-z]/g)||[]).length,
+   up=(s.match(/[A-Z]/g)||[]).length,n=s.replace(/\s+/g,"").length;
+  let drop=false;
+  if(n<2)drop=true;
+  else if(ar===0&&la===0&&dg===0)drop=true;
+  else if(isAr&&ar<3){ if(la&&up/la>0.6)drop=true; else if(sy/Math.max(1,la+sy)>0.3)drop=true }
+  if(drop){droppedN++;continue}
+  kept.push(s)}
+ const arKept=(kept.join(" ").match(/[\u0621-\u064A]/g)||[]).length;
+ if(isAr&&kept.length&&arKept<8&&droppedN>5)return "«الصفحة دي مش مقروءة — الخط أو الصورة مش واضحة»";
+ return kept.join("\n")}
 async function ocrPdf(pdf,onP){const n=Math.min(pdf.numPages,5);let out="";
  for(let p=1;p<=n;p++){onP&&onP("صفحة "+p+" من "+n+" — ");
   const pg=await pdf.getPage(p);const vp=pg.getViewport({scale:2});
