@@ -95,7 +95,7 @@ let mode="chat",busy=false,ctl=null,pendingDoc=null,pendingVid=null;
 const save=()=>{try{localStorage.setItem("rambo.s",JSON.stringify(S))}catch(e){}
  if(S.localOnly)return;
  const _tot=CH.length;
- for(let k=40;k>=1;k=Math.floor(k/2)){try{localStorage.setItem("rambo.c",JSON.stringify(CH.slice(0,k)));if(k<_tot){try{hint("⚠️ مساحة الجهاز اتملّت — أقدم "+(CH.length-k)+" محادثة اتشالوا من السجل عشان الجديد يتسجل. نزّل اللي محتاجه.")}catch(e){}}return}catch(e){
+ for(let k=40;k>=1;k=Math.floor(k/2)){try{localStorage.setItem("rambo.c",JSON.stringify(CH.slice(0,k)));if(k<_tot){try{const dn=CH.length-k;const dtx=dn===1?"محادثة واحدة اتشالت":(dn===2?"محادثتين اتشالتا":("أقدم "+dn+" محادثات اتشالت"));hint("⚠️ مساحة الجهاز اتملّت — "+dtx+" من السجل عشان الجديد يتسجل. نزّل اللي محتاجه.")}catch(e){}}return}catch(e){
   if(k<=2){let n=0;CH.forEach(c=>c.m.forEach(m=>{if(m.media&&m.media.type==="image"&&m.media.url.startsWith("data:")&&n++>=0&&CH.indexOf(c)>0){m.media={type:"gone"}}}));try{localStorage.setItem("rambo.c",JSON.stringify(CH.slice(0,k)))}catch(e2){}}}}};
 function shrink(src,max){return new Promise(ok=>{const i=new Image();i.onload=()=>{try{const k=Math.min(1,max/Math.max(i.width,i.height));const c=document.createElement("canvas");c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext("2d").drawImage(i,0,0,c.width,c.height);ok(c.toDataURL("image/jpeg",.78))}catch(e){ok(src)}};i.onerror=()=>ok(src);i.src=src})}
 const cur=()=>{let c=CH.find(x=>x.id===S.cur);if(!c){c={id:Date.now().toString(36),t:"محادثة جديدة",m:[]};CH.unshift(c);S.cur=c.id;save()}return c};
