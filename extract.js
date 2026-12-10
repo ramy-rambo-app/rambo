@@ -3683,7 +3683,7 @@ async function fontCorrections(lib,page){
  const O=lib.OPS||{};
  const ops=await page.getOperatorList();
  const votes=new Map();      // wrong -> Map(right -> count)
- let curFont=null,cmaps=new Map(),glyphs=0,coded=0;
+ let curFont=null,cmaps=new Map(),glyphs=0,coded=0,usableFonts=0;
  const add=(wrong,right)=>{
   if(!wrong||!right||wrong===right)return;
   if(!votes.has(wrong))votes.set(wrong,new Map());
@@ -3691,7 +3691,12 @@ async function fontCorrections(lib,page){
  };
  for(let i=0;i<ops.fnArray.length;i++){
   const fn=ops.fnArray[i],a=ops.argsArray[i];
-  if(fn===O.setFont){const f=a[0];if(f&&typeof f==="object"){curFont=f;if(f.data&&!cmaps.has(f))cmaps.set(f,ttCmap(f.data))}}
+  if(fn===O.setFont){
+   let f=a[0];
+   if(typeof f==="string"){try{f=page.commonObjs.get(f)}catch(e){f=null}}
+   if(f&&typeof f==="object"){curFont=f;
+    if(f.data&&!cmaps.has(f)){const g=ttCmap(f.data);cmaps.set(f,g);if(g)usableFonts++}}
+  }
   else if((fn===O.showText||fn===O.showSpacedText)&&Array.isArray(a[0])){
    for(const g of a[0]){
     if(!g||typeof g!=="object")continue;
@@ -3709,8 +3714,7 @@ async function fontCorrections(lib,page){
   for(const [ch,n] of m){total+=n;if(n>bestN){bestN=n;bestCh=ch}}
   if(bestCh&&bestN>=3&&bestN/total>=0.7)fix.set(wrong,bestCh);
  }
- return {fix:fix,glyphs:glyphs,coded:coded,fonts:cmaps.size,
-         usable:[...cmaps.values()].filter(Boolean).length};
+ return {fix:fix,glyphs:glyphs,coded:coded,fonts:cmaps.size,usable:usableFonts};
 }
 function applyFix(str,fix){
  if(!fix||!fix.size)return str;
