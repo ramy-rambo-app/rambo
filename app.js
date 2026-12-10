@@ -206,6 +206,8 @@ function fixSums(text){
  });
 }
 function sysPrompt(extra){return (extra||BASE)+toolsBrief()+"\nلو السؤال فيه جمع أو إجمالي أو حساب لأرقام (من مستند أو رسالة)، اكتب المعادلة كاملة في سطر واحد بالشكل: رقم + رقم + رقم = الناتج، ومتكتبش ناتج جمع من غير المعادلة."+"\nالتاريخ والوقت دلوقتي في القاهرة: "+nowStr()+"."+(S.mem?"\nمعلومات عن المستخدم (من عنده): "+S.mem:"")}
+const LEGALRE=/(مادة|مواد|قانون|قوانين|محكمة|لائحة|توكيل|محضر|شهر\s*عقاري|جنحة|جناية|نيابة)/;
+function legalWarn(text,msgs){let q="";try{q=(msgs||[]).filter(m=>m&&m.role==="user").map(m=>typeof m.content==="string"?m.content:(Array.isArray(m.content)?m.content.filter(c=>c&&c.type==="text").map(c=>c.text).join(" "):"")).join(" ")}catch(e){}if(!LEGALRE.test(q+" "+text))return text;return text+"\n\n⚠️ دي قراءة تقديرية للورقة. أي مادة أو رقم أو كلمة نفي زي «لا» و«غير» راجعها على الأصل قبل ما تعتمد عليها."}
 function modelList(text,vision){if(vision)return [VISION];let m=MODELS[S.model||"auto"]||MODELS.auto;const t=String(text||"");
  const TRIVIAL=/^(اه|أه|ايوه|أيوه|تمام|ماشي|شكرا|شكرًا|تسلم|تسلم ايدك|صباح الخير|صباح الفل|مساء الخير|ازيك|إزيك|هاي|hi|hello|ok|اوك|أوك|سلام|السلام عليكم|باي|يلا|حبيبي|جميل|حلو)([\s!؟.،,]*)$/i;
  const KNOW=/(^|[\s،,.؟?!])(ايه|إيه|ليه|ازاي|إزاي|امتى|إمتى|مين|كام|هل|قد ايه|قد إيه|يعني ايه|يعني إيه|اشرح|اشرحلي|فسر|الفرق بين|فرق بين|قارن|حلل|احسب)([\s،,.؟?!]|$)/i;
@@ -219,7 +221,7 @@ async function ask(messages,onDelta,opts){opts=opts||{};const __t0=Date.now();le
  const last=messages[messages.length-1];const lt=typeof last.content==="string"?last.content:"";
  const list=modelList(lt,opts.vision).map(m=>[OVH,m]);const priv=opts.noPOL||(cur()&&cur().priv);if(!opts.vision&&!priv)list.push([POL,"openai"]);
  let err;
- if(opts.vision){try{hint("بشوف الصورة...");const IMG_RULE="\n\nلما تبعتلك صورة: اقرا النص اللي فيها زي ما هو. أي كلمة أو رقم مش واضح قول «مش واضح» وما تخمّنش. وما تذكرش اسم تطبيق أو برنامج إلا لو الاسم مكتوب جوه الصورة نفسها.";const vmsgs=messages.map(function(m,i){return (i===0&&m.role==="system"&&typeof m.content==="string")?{role:"system",content:m.content+IMG_RULE}:m});let r;try{r=await post(CF+"/vision",{messages:vmsgs},opts.signal)}catch(e1){r=await post(CF+"/vision",{messages},opts.signal)}const j=await r.json();const t=clean(j.text||"");if(t){onDelta&&onDelta(t);hint("");window.__ms=Date.now()-__t0;window.__weak=0;return t}}catch(e){if(opts.signal&&opts.signal.aborted)throw new Error("stopped")}}
+ if(opts.vision){try{hint("بشوف الصورة...");const IMG_RULE="\n\nلما تبعتلك صورة: اقرا النص اللي فيها زي ما هو. أي كلمة أو رقم مش واضح قول «مش واضح» وما تخمّنش. وما تذكرش اسم تطبيق أو برنامج إلا لو الاسم مكتوب جوه الصورة نفسها.";const vmsgs=messages.map(function(m,i){return (i===0&&m.role==="system"&&typeof m.content==="string")?{role:"system",content:m.content+IMG_RULE}:m});let r;try{r=await post(CF+"/vision",{messages:vmsgs},opts.signal)}catch(e1){r=await post(CF+"/vision",{messages},opts.signal)}const j=await r.json();const t=clean(j.text||"");if(t){const t2=legalWarn(t,messages);onDelta&&onDelta(t2);hint("");window.__ms=Date.now()-__t0;window.__weak=0;return t2}}catch(e){if(opts.signal&&opts.signal.aborted)throw new Error("stopped")}}
  if(!opts.vision&&!opts.noCF&&(!window.__cfDown||Date.now()-window.__cfDown>120000)){try{
   hint("بفكر...");const key=opts.key||(mode==="deep"?"think":(lt.length<140?"fast":"strong"));
   const r=await post(CF+"/chat",{model:key,messages,temperature:opts.temp??0.5},opts.signal);
