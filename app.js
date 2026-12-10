@@ -206,8 +206,12 @@ function fixSums(text){
  });
 }
 function sysPrompt(extra){return (extra||BASE)+toolsBrief()+"\nلو السؤال فيه جمع أو إجمالي أو حساب لأرقام (من مستند أو رسالة)، اكتب المعادلة كاملة في سطر واحد بالشكل: رقم + رقم + رقم = الناتج، ومتكتبش ناتج جمع من غير المعادلة."+"\nالتاريخ والوقت دلوقتي في القاهرة: "+nowStr()+"."+(S.mem?"\nمعلومات عن المستخدم (من عنده): "+S.mem:"")}
-const LEGALRE=/(مادة|مواد|قانون|قوانين|محكمة|لائحة|توكيل|محضر|شهر\s*عقاري|جنحة|جناية|نيابة)/;
-function legalWarn(text,msgs){let q="";try{q=(msgs||[]).filter(m=>m&&m.role==="user").map(m=>typeof m.content==="string"?m.content:(Array.isArray(m.content)?m.content.filter(c=>c&&c.type==="text").map(c=>c.text).join(" "):"")).join(" ")}catch(e){}if(!LEGALRE.test(q+" "+text))return text;return text+"\n\n⚠️ دي قراءة تقديرية للورقة. أي مادة أو رقم أو كلمة نفي زي «لا» و«غير» راجعها على الأصل قبل ما تعتمد عليها."}
+const LEGALRE=/(مادة|مواد|قانون|قوانين|محكمة|لائحة|توكيل|محضر|شهر\s*عقاري|جنحة|جناية|نيابة|عقد|إيجار|ايجار|إيصال|شيك)/;
+const NUMRE=/[0-9٠-٩]/;
+function legalWarn(text,msgs){let q="";try{q=(msgs||[]).filter(m=>m&&m.role==="user").map(m=>typeof m.content==="string"?m.content:(Array.isArray(m.content)?m.content.filter(c=>c&&c.type==="text").map(c=>c.text).join(" "):"")).join(" ")}catch(e){}
+ if(LEGALRE.test(q+" "+text))return text+"\n\n⚠️ دي قراءة تقديرية للورقة. أي مادة أو رقم أو كلمة نفي زي «لا» و«غير» راجعها على الأصل قبل ما تعتمد عليها.";
+ if(NUMRE.test(text))return text+"\n\n⚠️ الأرقام في الورقة اللي بخط اليد مش مضمونة — راجعها على الأصل قبل ما تعتمد عليها.";
+ return text}
 function modelList(text,vision){if(vision)return [VISION];let m=MODELS[S.model||"auto"]||MODELS.auto;const t=String(text||"");
  const TRIVIAL=/^(اه|أه|ايوه|أيوه|تمام|ماشي|شكرا|شكرًا|تسلم|تسلم ايدك|صباح الخير|صباح الفل|مساء الخير|ازيك|إزيك|هاي|hi|hello|ok|اوك|أوك|سلام|السلام عليكم|باي|يلا|حبيبي|جميل|حلو)([\s!؟.،,]*)$/i;
  const KNOW=/(^|[\s،,.؟?!])(ايه|إيه|ليه|ازاي|إزاي|امتى|إمتى|مين|كام|هل|قد ايه|قد إيه|يعني ايه|يعني إيه|اشرح|اشرحلي|فسر|الفرق بين|فرق بين|قارن|حلل|احسب)([\s،,.؟?!]|$)/i;
