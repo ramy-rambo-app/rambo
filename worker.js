@@ -84,6 +84,31 @@ export default {
         } catch (e) { errs.push(String(e.message || e).slice(0, 120)); }
         return json(req, { error: errs.join(" | ") }, 500);
       }
+      if (url.pathname === "/fetch") {
+        const target = String(body.url || "").trim();
+        if (!/^https?:\/\//i.test(target)) return json(req, { error: "محتاج رابط كامل يبدأ بـ http أو https" }, 400);
+        let host = "";
+        try { host = new URL(target).hostname.toLowerCase(); } catch (e) { return json(req, { error: "الرابط مش صحيح" }, 400); }
+        if (/^(localhost|127\.|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.)/.test(host) || /\.local$/.test(host))
+          return json(req, { error: "الرابط ده داخلي ومش مسموح" }, 400);
+        let r;
+        try {
+          r = await fetch(target, { redirect: "follow", headers: { "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Rambo", "accept": "text/html,application/xhtml+xml,text/plain;q=0.9" } });
+        } catch (e) { return json(req, { error: "الصفحة مفتحتش من السيرفر. يمكن الموقع رافض أو مش موجود.", url: target }, 502); }
+        if (!r.ok) return json(req, { error: "الصفحة رجّعت خطأ " + r.status, url: target }, 502);
+        const ct = (r.headers.get("content-type") || "").toLowerCase();
+        if (!/text\/html|text\/plain|application\/(json|xml|xhtml)/.test(ct))
+          return json(req, { error: "الرابط ده مش صفحة نصية (" + ct.slice(0, 40) + ")", url: target }, 415);
+        const MAX = 300000;
+        let raw;
+        try { raw = (await r.text()).slice(0, MAX); } catch (e) { return json(req, { error: "مقدرتش أقرا الصفحة" }, 502); }
+        let t = raw.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<!--[\s\S]*?-->/g, " ");
+        t = t.replace(/<br\s*\/?>/gi, "\n").replace(/<\/(p|div|h[1-6]|li|tr)>/gi, "\n").replace(/<[^>]+>/g, " ")
+          .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+          .replace(/[ \t\r\f\v]+/g, " ").replace(/ *\n */g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+        if (t.length < 40) return json(req, { error: "الصفحة مفيهاش نص مقروء. يمكن بتحتاج تسجيل دخول أو بتتبني بالسكريبت.", url: target }, 422);
+        return json(req, { url: target, final_url: r.url, chars: t.length, truncated: raw.length >= MAX, text: t.slice(0, 60000) });
+      }
       return json(req, { error: "not found" }, 404);
     } catch (e) {
       return json(req, { error: String(e && e.message || e).slice(0, 300) }, 500);

@@ -146,7 +146,35 @@ async function accessToken() {
   return AT;
 }
 
+
+/* The send gate. Every send shows the recipient and the whole text first, and there is
+   no flag, setting or shortcut that skips it. */
+function confirmSend(d) {
+  return new Promise((ok) => {
+    const w = document.createElement("div");
+    w.style.cssText = "position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;direction:rtl";
+    w.innerHTML = '<div style="background:#fff;color:#111;border-radius:16px 16px 0 0;padding:16px;width:100%;max-height:82vh;overflow:auto;font:14px/1.7 system-ui">' +
+      '<div style="font-weight:700;margin-bottom:8px">الرسالة دي هتتبعت باسمك</div>' +
+      '<div style="background:#f6f6f6;border-radius:10px;padding:10px;margin-bottom:8px">' +
+      '<div><b>إلى:</b> <span id="csTo"></span></div><div><b>الموضوع:</b> <span id="csSub"></span></div></div>' +
+      '<div id="csBody" style="white-space:pre-wrap;border:1px solid #ddd;border-radius:10px;padding:10px;margin-bottom:12px"></div>' +
+      '<div style="display:flex;gap:8px">' +
+      '<button id="csNo" style="flex:1;padding:12px;border:0;border-radius:10px;background:#eee;font:600 14px system-ui">إلغاء</button>' +
+      '<button id="csYes" style="flex:1;padding:12px;border:0;border-radius:10px;background:#0a7d32;color:#fff;font:600 14px system-ui">ابعت</button></div></div>';
+    document.body.appendChild(w);
+    const q = (x) => w.querySelector(x);
+    q("#csTo").textContent = d.to || "";
+    q("#csSub").textContent = d.subject || "";
+    q("#csBody").textContent = d.body || "";
+    const done = (v) => { w.remove(); ok(v); };
+    q("#csNo").onclick = () => done(false);
+    q("#csYes").onclick = () => done(true);
+  });
+}
+
 async function sendMail({ to, subject, body }) {
+  if (!to || !body) throw new Error("محتاج المستلم ونص الرسالة");
+  if (!(await confirmSend({ to, subject, body }))) throw new Error("ماتبعتش");
   const at = await accessToken();
   const subj = "=?UTF-8?B?" + btoa(unescape(encodeURIComponent(subject || ""))) + "?=";
   const raw = ["To: " + to, "Subject: " + subj, "MIME-Version: 1.0",
