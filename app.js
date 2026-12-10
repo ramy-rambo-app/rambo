@@ -1005,7 +1005,7 @@ $("bMic").onclick=()=>{const R=window.SpeechRecognition||window.webkitSpeechReco
 // Whisper بيحط جمل جاهزة من عنده آخر التسجيل (زي «اشتركوا في القناة») وهي مش من كلام اللي اتسجل.
 // بنشيلها قبل أي استخدام للنص، عشان متتحولش لقرار أو مهمة في التقرير.
 const HALLU=[/اشترك(وا|و|ي|ى)?\s*(في|فى)\s*القنا(ة|ه)/gi,/لا\s*تنس(وا|و|ي|ى)?\s*(الاشتراك|الاشترك|الاعجاب)/gi,/شكر(ا|اً|ًا)?\s*(للمشاهدة|على المشاهدة|علي المشاهدة|لمشاهدة)/gi,/ترجمة\s*(نانسي|نانسى)\s*قنقر/gi,/تابعونا\s*(على|فى|في)?[^.!؟]{0,30}/gi,/المزيد\s*من\s*الفيديوهات/gi,/أعجب(وا|و)?\s*بالفيديو/gi,/(زوروا|زورو)\s*(موقعنا|القناة|قناتنا)/gi,/(subscribe|thanks for watching|like and subscribe|subtitles by)[^.\n]{0,40}/gi];
-function cleanTx(t){let s=String(t||"");for(const re of HALLU)s=s.replace(re," ");s=s.replace(/\s{2,}/g," ").replace(/\s+([،.!؟])/g,"$1").trim();return s}
+function cleanTx(t){let s=String(t||"");for(const re of HALLU)s=s.replace(re," ");s=s.replace(/\s{2,}/g," ").replace(/\s+([،.!؟])/g,"$1").trim();if(/^(you|bye|ok|okay|thanks|thank you|thank you so much|the end|music|translation)[.!]?$/i.test(s))s="";return s}
 async function transcribe(blob,name,onWait){
  if(blob.size<=6*1024*1024){for(let k=0;k<2;k++){try{
   const b64=await new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result).split(",")[1]);fr.onerror=no;fr.readAsDataURL(blob)});
