@@ -1043,6 +1043,10 @@ async function aacChunk(file,ix,a,b){const sm=ix.samples.slice(a,b),s0=sm[0][0];
  const buf=new Uint8Array(await file.slice(s0,e).arrayBuffer());const parts=[];for(const [o,z] of sm){parts.push(adts(ix,z));parts.push(buf.subarray(o-s0,o-s0+z))}
  return new Blob(parts,{type:"audio/aac"})}
 const sleepMs=ms=>new Promise(r=>setTimeout(r,ms));
+function audioDur(f){return new Promise(ok=>{try{const a=new Audio();let done=false;const u=URL.createObjectURL(f);
+ const fin=v=>{if(done)return;done=true;try{URL.revokeObjectURL(u)}catch(e){};ok(v)};
+ a.preload="metadata";a.onloadedmetadata=()=>fin(isFinite(a.duration)&&a.duration>0?a.duration:null);
+ a.onerror=()=>fin(null);a.src=u;setTimeout(()=>fin(null),3000)}catch(e){ok(null)}})}
 async function transcribeLong(file,onProg,secs,onWait){
  secs=secs||240;
  let chunks=[];
@@ -1086,12 +1090,13 @@ async function transcribeBig(file){ // OVH limit is per request; split big files
  return transcribe(file,file.name)}
 $("fAud").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f||busy)return;busy=true;const c=cur();c.m.length||(c.t="تفريغ: "+f.name.slice(0,30));
  c.m.push({r:"user",c:"📂 تسجيل: "+f.name+" ("+(f.size<1048576?Math.max(1,Math.round(f.size/1024))+" كيلو":Math.round(f.size/1048576)+" ميجا")+")"});render();const d=bubble("a","بجهّز الملف وأقسّمه...");
+ const __dur=await audioDur(f);
  await wlOn();
  try{const r=await transcribeLong(f,(a,n)=>setA(d,"بفرّغ التسجيل... "+a+" من "+n+" ("+Math.round(a*100/n)+"%) 🎙️ سيب الشاشة شغالة ومتقفلش التطبيق. لو وقف، اختار نفس الملف تاني وهيكمل من حيث وقف."),240,n=>setA(d,"بحاول أفرّغ التسجيل... خدمة التفريغ المجانية بترد ببطء دلوقتي (محاولة "+n+"). سيب الصفحة مفتوحة."));
   wlOff();const t=r.text;const __w=(String(t).match(/[\u0621-\u064A]{2,}|[A-Za-z]{2,}/g)||[]).length;
   const __tx=String(t).replace(/\[جزء \d+ مفقود\]/g,"").trim();
   if(!__tx){if(r.fail)throw new Error("مش قادر أوصل لخدمة التفريغ المجانية دلوقتي — مفيش ولا جزء اتفّرغ، فمش هعمل تقرير من نص مش موجود. جرّب تاني بعد شوية.");throw new Error("مفيش كلام مفهوم في التسجيل (التفريغ رجع فاضي). مش هعمل تقرير من غير كلام حقيقي.")}
-  if(__w<12)throw new Error("مفيش كلام مفهوم كفاية في التسجيل — اللي طلع منه: «"+__tx.slice(0,80)+"». مش هعمل تقرير من غير كلام حقيقي.");
+  if(__w<12&&!(__dur!=null&&__dur<=20))throw new Error("مفيش كلام مفهوم كفاية في التسجيل — اللي طلع منه: «"+__tx.slice(0,80)+"». مش هعمل تقرير من غير كلام حقيقي.");
   d.textContent="";busy=false;if(r.fail)hint("⚠️ "+r.fail+" جزء مفقود. اختار نفس الملف تاني لإكمالهم.");
   await afterTranscript(t,d,c)}
  catch(er){wlOff();d.textContent="معرفتش أفرّغ التسجيل: "+(er.message||er);busy=false}};
