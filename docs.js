@@ -2,6 +2,7 @@
 const $=id=>document.getElementById(id);
 let last=null,ctl=null,lastFile=null;
 const hint=m=>{$("hint").textContent=m||""};
+try{ if(location.protocol==="file:"){ const b=$("loBar"); if(b){ b.style.background="#7f1d1d"; b.style.color="#fff"; b.style.borderColor="#7f1d1d"; b.textContent="النسخة دي مفتوحة من ملف على الجهاز، والمتصفح بيمنعها إنها تقرا ملفات المكتبة — يعني قراءة المستندات هنا مش هتشتغل. افتح رامبو من اللينك على النت."; } } }catch(e){}
 $("pick").onclick=()=>$("f").click();
 $("bStop").onclick=()=>{if(ctl){ctl.cancelled=true;hint("هوقف... استنى لحظة")}};
 $("f").onchange=async e=>{
