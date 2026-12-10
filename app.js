@@ -949,19 +949,23 @@ async function genVideo(prompt,imgFull,c){const d=bubble("a","بجهّز الف�
   const vRoutes=VID_ROUTES.filter(r=>tAvail(r.name));
   if(!vRoutes.length)throw new Error("down");
   for(const rt of vRoutes){if(blob||directUrl)break;
+   let step="upload";
    try{
     setA(d,"بتولّد الفيديو... 🎥 (ممكن ياخد دقيقة)");
     const img=await uploadGradio(rt.base,src);
+    step="join";
     const data=rt.mk(img,en+(cart?", smooth cartoon animation, vibrant colors":", cinematic, natural motion"),sec,land);
     const out=await gradioRun(rt.base,rt.fn,data,ctl&&ctl.signal);
+    step="file";
     const f=out&&out[0];const u=f&&(f.url||(f.path&&rt.base+"/file="+f.path));
     if(!u)throw new Error("nofile");
+    step="download";
     try{blob=await fetchVid(u,ctl&&ctl.signal)}
     catch(e){if(/stopped|abort/i.test(String(e.message||e)))throw e;
      if(await probeVideo(u,12000))directUrl=u;else throw e}
     if(blob||directUrl)tOk(rt.name);
    }catch(e){if(/stopped|abort/i.test(String(e.message||e)))throw e;
-    if(e.message==="quota"){quota=true;const st=tEnt(rt.name);st.cool=Date.now()+6*3600000;st.fail=(st.fail||0)+1;st.err="quota";tSave()}else{tFail(rt.name,e);lastErr=String(e.message||e).slice(0,90)}}
+    if(e.message==="quota"){quota=true;const st=tEnt(rt.name);st.cool=Date.now()+6*3600000;st.fail=(st.fail||0)+1;st.err="quota";tSave()}else{const tagged=new Error(step+" | "+String(e.message||e).slice(0,80));tFail(rt.name,tagged);lastErr=String(tagged.message).slice(0,110)}}
   }
   if(!blob&&!directUrl)throw new Error(quota?"quota":"fail");
   let id=null,url=directUrl;
