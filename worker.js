@@ -1,4 +1,4 @@
-const VER = "4.08";
+const VER = "4.09";
 const ALLOW = ["https://ramy-rambo-app.github.io", "http://localhost", "null"];
 const TEXT_MODELS = {
   fast: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
@@ -107,7 +107,8 @@ export default {
         const n1 = NUMS(text);
         if (n1.length) {
           try {
-            const t2 = await run(used, withRule.concat([{ role: "user", content: "تأكيد الأرقام: اكتب كل رقم ظاهر في الصورة زي ما هو بالظبط، كل رقم في سطر، من غير أي شرح." }]));
+            const other = used === "@cf/meta/llama-4-scout-17b-16e-instruct" ? "@cf/mistralai/mistral-small-3.1-24b-instruct" : "@cf/meta/llama-4-scout-17b-16e-instruct";
+            const t2 = await run(other, withRule.concat([{ role: "user", content: "تأكيد الأرقام: اكتب كل رقم ظاهر في الصورة زي ما هو بالظبط، كل رقم في سطر، من غير أي شرح." }]));
             const n2 = NUMS(t2);
             const a = n1.slice().sort().join(","), b = n2.slice().sort().join(",");
             if (n2.length && a !== b) {
