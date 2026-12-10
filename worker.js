@@ -111,7 +111,8 @@ export default {
         t = t.replace(/<br\s*\/?>/gi, "\n").replace(/<\/(p|div|h[1-6]|li|tr)>/gi, "\n").replace(/<[^>]+>/g, " ")
           .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'")
           .replace(/[ \t\r\f\v]+/g, " ").replace(/ *\n */g, "\n").replace(/\n{3,}/g, "\n\n").trim();
-        t = t.replace(/\{[^{}\n]{0,400}\}/g, " ").replace(/\[\[[^\]\n]{0,80}\]\]/g, " ");
+        t = t.replace(/\{[^{}\n]{0,400}\}/g, " ").replace(/\[\[[^\]\n]{0,80}\]\]/g, " ")
+          .replace(/"[^"\n]{0,60}"\s*:/g, " ").replace(/[{}"]/g, " ");
         t = t.split("\n").filter(function (ln) {
           const junk = (ln.match(/[{}|<>\[\]]/g) || []).length;
           return !(ln.length > 20 && junk > ln.length * 0.12);
