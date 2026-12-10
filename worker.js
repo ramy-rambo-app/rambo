@@ -1,3 +1,4 @@
+const VER = "4.08";
 const ALLOW = ["https://ramy-rambo-app.github.io", "http://localhost", "null"];
 const TEXT_MODELS = {
   fast: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
@@ -25,7 +26,7 @@ export default {
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(req) });
     const o = req.headers.get("Origin") || "";
     if (o && !ALLOW.some(a => o === a || o.startsWith(a + ":"))) return json(req, { error: "forbidden" }, 403);
-    if (url.pathname === "/" || url.pathname === "/ping") return json(req, { ok: true, name: "rambo-ai" });
+    if (url.pathname === "/" || url.pathname === "/ping") return json(req, { ok: true, name: "rambo-ai", v: VER });
     if (req.method !== "POST") return json(req, { error: "post only" }, 405);
     let body; try { body = await req.json(); } catch (e) { return json(req, { error: "bad json" }, 400); }
     try {
