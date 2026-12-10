@@ -3636,6 +3636,88 @@ function looksBroken(t){
  const rare=(s.match(AR_RARE)||[]).length;
  return rare>=2&&(rare/letters)>0.0015;
 }
+/* ---- decode through the font's own cmap ----
+   pdf.js decodes these Arabic PDFs wrongly at the letter level (تعديب for تعديل, 0202 for ٢٠١٧)
+   because it trusts a broken ToUnicode table. The embedded font program is available in the
+   browser, so we read its cmap table ourselves and build a per-character correction from what
+   pdf.js produced to what the font actually says. Where a font has no usable cmap, or the votes
+   disagree, nothing is changed and the page says so. */
+function ttCmap(bytes){
+ const dv=new DataView(bytes.buffer||bytes,bytes.byteOffset||0,bytes.byteLength);
+ const u16=o=>dv.getUint16(o),u32=o=>dv.getUint32(o);
+ let n=u16(4),cmapOff=-1;
+ for(let i=0;i<n;i++){const o=12+i*16;
+  const tag=String.fromCharCode(dv.getUint8(o),dv.getUint8(o+1),dv.getUint8(o+2),dv.getUint8(o+3));
+  if(tag==="cmap"){cmapOff=u32(o+8);break}}
+ if(cmapOff<0)return null;
+ const cnt=u16(cmapOff+2);let best=null;
+ for(let i=0;i<cnt;i++){const r=cmapOff+4+i*8;
+  const pid=u16(r),eid=u16(r+2),off=cmapOff+u32(r+4);if(off+4>dv.byteLength)continue;
+  const fmt=u16(off);
+  if((pid===3&&(eid===10||eid===1))||pid===0){if(!best||fmt===12)best={off:off,fmt:fmt}}}
+ if(!best)return null;
+ const g2u=new Map();
+ try{
+  if(best.fmt===4){
+   const o=best.off,segX2=u16(o+6),seg=segX2/2;
+   const endO=o+14,startO=endO+segX2+2,deltaO=startO+segX2,rangeO=deltaO+segX2;
+   for(let i=0;i<seg;i++){
+    const end=u16(endO+i*2),start=u16(startO+i*2),delta=u16(deltaO+i*2),ro=u16(rangeO+i*2);
+    for(let c=start;c<=end&&c<0xFFFF;c++){
+     let gid=0;
+     if(ro===0)gid=(c+delta)&0xFFFF;
+     else{const gi=rangeO+i*2+ro+(c-start)*2;if(gi+2>dv.byteLength)continue;gid=u16(gi);if(gid)gid=(gid+delta)&0xFFFF}
+     if(gid&&!g2u.has(gid))g2u.set(gid,String.fromCharCode(c));
+    }}
+  }else if(best.fmt===12){
+   const o=best.off,ng=u32(o+12);
+   for(let i=0;i<ng;i++){const g=o+16+i*12;
+    const s=u32(g),e=u32(g+4),gid0=u32(g+8);
+    for(let c=s;c<=e&&c<0x110000;c++){const gid=gid0+(c-s);if(!g2u.has(gid))g2u.set(gid,String.fromCodePoint(c))}}
+  }
+ }catch(e){return null}
+ return g2u.size>10?g2u:null;
+}
+/* votes: what pdf.js printed -> what the font's cmap says for the same glyph */
+async function fontCorrections(lib,page){
+ const O=lib.OPS||{};
+ const ops=await page.getOperatorList();
+ const votes=new Map();      // wrong -> Map(right -> count)
+ let curFont=null,cmaps=new Map(),glyphs=0,coded=0;
+ const add=(wrong,right)=>{
+  if(!wrong||!right||wrong===right)return;
+  if(!votes.has(wrong))votes.set(wrong,new Map());
+  const m=votes.get(wrong);m.set(right,(m.get(right)||0)+1);
+ };
+ for(let i=0;i<ops.fnArray.length;i++){
+  const fn=ops.fnArray[i],a=ops.argsArray[i];
+  if(fn===O.setFont){const f=a[0];if(f&&typeof f==="object"){curFont=f;if(f.data&&!cmaps.has(f))cmaps.set(f,ttCmap(f.data))}}
+  else if((fn===O.showText||fn===O.showSpacedText)&&Array.isArray(a[0])){
+   for(const g of a[0]){
+    if(!g||typeof g!=="object")continue;
+    glyphs++;
+    const code=(g.originalCharCode!==undefined)?g.originalCharCode:null;
+    const right=curFont&&cmaps.get(curFont)&&code!==null?cmaps.get(curFont).get(code):null;
+    if(right!==null&&right!==undefined)coded++;
+    add(g.unicode,right);
+   }
+  }
+ }
+ const fix=new Map();
+ for(const [wrong,m] of votes){
+  let bestCh=null,bestN=0,total=0;
+  for(const [ch,n] of m){total+=n;if(n>bestN){bestN=n;bestCh=ch}}
+  if(bestCh&&bestN>=3&&bestN/total>=0.7)fix.set(wrong,bestCh);
+ }
+ return {fix:fix,glyphs:glyphs,coded:coded,fonts:cmaps.size,
+         usable:[...cmaps.values()].filter(Boolean).length};
+}
+function applyFix(str,fix){
+ if(!fix||!fix.size)return str;
+ let out="";
+ for(const ch of str)out+=fix.get(ch)||ch;
+ return out;
+}
 async function extractFile(file,onHint,ctl,opts){
  const say=m=>{try{onHint&&onHint(m)}catch(e){}};
  const forceOcr=!!(opts&&opts.forceOcr);
@@ -3652,6 +3734,13 @@ async function extractFile(file,onHint,ctl,opts){
    stop();
    say("بقرا الصفحة "+p+" من "+pdf.numPages);
    const pg=await pdf.getPage(p);const tc=await pg.getTextContent();
+   let fixInfo=null;
+   try{fixInfo=await fontCorrections(lib,pg)}catch(e){fixInfo=null}
+   if(fixInfo&&fixInfo.fix.size){
+    for(const it of tc.items){if(it.str)it.str=applyFix(it.str,fixInfo.fix)}
+    out.fontFixed=(out.fontFixed||0)+1;
+    if(out.fontFixSample===undefined)out.fontFixSample=fixInfo.fix.size;
+   }
    let t=pdfLines(tc.items),method="text";
    const thin=t.replace(/\s+/g,"").length<40, garbled=!thin&&(forceOcr||looksBroken(t));
    if(thin||garbled){
@@ -3680,4 +3769,4 @@ async function extractFile(file,onHint,ctl,opts){
  if(!full.trim())throw new Error("الملف مفيهوش نص يتقري — جرّب صورة أوضح أو ملف تاني");
  return out}
 
-window.EXTRACT={extractFile,looksBroken,fixDigitRuns,pdfLines,fixLineAr,fixWordAr,wordsToNum,wordCheck,markNums,ocrImg,ocrPdf,loadTess,renderPage};
+window.EXTRACT={extractFile,looksBroken,fontCorrections,ttCmap,applyFix,fixDigitRuns,pdfLines,fixLineAr,fixWordAr,wordsToNum,wordCheck,markNums,ocrImg,ocrPdf,loadTess,renderPage};
