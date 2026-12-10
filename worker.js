@@ -103,6 +103,9 @@ export default {
         let raw;
         try { raw = await r.text(); } catch (e) { return json(req, { error: "مقدرتش أقرا الصفحة" }, 502); }
         if (raw.length > MAX) { const cut = raw.lastIndexOf("<", MAX); raw = raw.slice(0, cut > 0 ? cut : MAX); }
+        const marks = [raw.search(/<main[\s>]/i), raw.search(/<article[\s>]/i), raw.search(/role=["']main["']/i)].filter(x => x >= 0);
+        if (marks.length) raw = raw.slice(Math.min.apply(null, marks));
+        raw = raw.replace(/<(nav|header|footer|aside)[\s>][\s\S]*?<\/\1>/gi, " ");
         let t = raw.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ")
           .replace(/<(script|style)[\s\S]*$/i, " ").replace(/<!--[\s\S]*?-->/g, " ");
         t = t.replace(/<br\s*\/?>/gi, "\n").replace(/<\/(p|div|h[1-6]|li|tr)>/gi, "\n").replace(/<[^>]+>/g, " ")

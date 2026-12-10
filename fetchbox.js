@@ -42,7 +42,10 @@ async function run() {
     const j = await r.json().catch(() => ({ error: "الرد مش مفهوم. جرّب تاني." }));
     if (!r.ok || !j.text) { say(j.error || "مقدرتش أجيب الصفحة. جرّب تاني.", true); return; }
     const secs = Math.max(1, Math.round((Date.now() - t0) / 1000));
-    src.href = j.final_url || u; src.textContent = j.final_url || u;
+    const full = j.final_url || u;
+    let label = full;
+    try { label = new URL(full).hostname.replace(/^www\./, ""); } catch (e) {}
+    src.href = full; src.textContent = label; src.title = full;
     txt.textContent = j.text;
     out.classList.add("on");
     say("خلصت في " + secs + " ثانية" + (j.truncated ? " — الصفحة طويلة، دي أول جزء منها" : ""));
