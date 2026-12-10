@@ -983,7 +983,7 @@ async function genVideo(prompt,imgFull,c){const d=bubble("a","بجهّز الف�
   else{
    d.textContent=e.message==="down"?downMsg("video"):e.message==="quota"
     ?"حصة توليد الفيديو المجانية خلصت دلوقتي (بتتجدّد بعد ٢٤ ساعة تقريبًا). مش هعرضلك صورة وأقولك دي فيديو. جرّب بعدين، أو اطلب مني صورة متحركة وانا هقولك صريح إنها صورة متحركة."
-    :"مقدرتش أولّد فيديو حقيقي دلوقتي (السيرفرات المجانية مشغولة). مش هعرضلك صورة وأقولك دي فيديو.";
+    :"مقدرتش أولّد فيديو حقيقي دلوقتي. مش هعرضلك صورة وأقولك دي فيديو.";
    const rg=document.createElement("button");rg.className="chip";rg.textContent="🔄 جرّب تاني";
    rg.onclick=()=>{if(busy)return;send(prompt,imgFull?{full:imgFull,thumb:null}:null,{mode:"vid"})};d.appendChild(rg);
    const mv=document.createElement("button");mv.className="chip";mv.textContent="🎞️ صورة متحركة (مش فيديو حقيقي)";
