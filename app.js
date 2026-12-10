@@ -88,7 +88,7 @@ try{
   else document.addEventListener("DOMContentLoaded",__loBanner);
 }catch(e){}
 // مفيش نص مستند يتخزن على الجهاز في الوضع المحلي
-try{if(S.localOnly){Object.keys(localStorage).filter(k=>k.indexOf("rambo.tr.")===0).forEach(k=>localStorage.removeItem(k))}}catch(e){}
+try{Object.keys(localStorage).filter(k=>k.indexOf("rambo.tr.")===0).forEach(k=>localStorage.removeItem(k))}catch(e){}
 
 let mode="chat",busy=false,ctl=null,pendingDoc=null,pendingVid=null;
 const save=()=>{try{localStorage.setItem("rambo.s",JSON.stringify(S))}catch(e){}
@@ -1045,7 +1045,6 @@ async function aacChunk(file,ix,a,b){const sm=ix.samples.slice(a,b),s0=sm[0][0];
 const sleepMs=ms=>new Promise(r=>setTimeout(r,ms));
 async function transcribeLong(file,onProg,secs,onWait){
  secs=secs||240;
- const key="rambo.tr."+file.name+"."+file.size+"."+file.lastModified;let done={};try{done=JSON.parse(localStorage.getItem(key)||"{}")}catch(e){}
  let chunks=[];
  if(/\.(m4a|mp4|mov|qta)$/i.test(file.name)||/mp4|m4a|quicktime/i.test(file.type)){
   try{const ix=await mp4Index(file),per=Math.round(secs*ix.sr/1024);for(let a=0;a<ix.samples.length;a+=per)chunks.push((a=>()=>aacChunk(file,ix,a,Math.min(ix.samples.length,a+per)))(a))}catch(e){chunks=[]}}
@@ -1054,15 +1053,14 @@ async function transcribeLong(file,onProg,secs,onWait){
   else if(/mp3|mpeg|\.mp3$|\.aac$|audio\/aac/i.test(file.type+file.name)){const sz=4*1024*1024;for(let a=0;a<file.size;a+=sz)chunks.push((a=>()=>file.slice(a,a+sz,file.type||"audio/mpeg"))(a))}
   else throw new Error("الملف ده صيغته مش مدعومة للتقسيم. ارفعه بصيغة m4a (تسجيلات Voice Memos) أو mp3.")}
  const N=chunks.length,out=new Array(N);let next=0,fin=0,fail=0;
- const one=async i=>{if(done[i]!=null){out[i]=done[i];fin++;onProg&&onProg(fin,N);return}
+ const one=async i=>{
   const b=await chunks[i]();let t=null;
   for(let k=0;k<4&&t==null;k++){try{t=await transcribe(b,"part"+i+(b.type==="audio/aac"?".aac":".m4a"),onWait)}catch(e){await sleepMs(6000*(k+1))}}
-  if(t==null){fail++;out[i]="[جزء "+(i+1)+" مفقود]"}else{out[i]=t;if(t.trim()){done[i]=t;try{localStorage.setItem(key,JSON.stringify(done))}catch(e){}}}
+  if(t==null){fail++;out[i]="[جزء "+(i+1)+" مفقود]"}else{out[i]=t}
   fin++;onProg&&onProg(fin,N)};
  const worker=async()=>{while(next<N){const i=next++;await one(i)}};
  await Promise.all([worker(),worker()]);
- if(N>=3&&out.join("").replace(/\[جزء \d+ مفقود\]/g,"").trim().length<30)throw new Error("التفريغ رجع فاضي. غالبا حصة Cloudflare المجانية خلصت النهاردة، والبديل (OVH) مش بيقرا الملف الطويل. ماتعتبرش ده إن مفيش كلام. جرّب تاني بعد كام ساعة أو بكرة، والتقدم متحفظ.");
- if(!fail)try{localStorage.removeItem(key)}catch(e){}
+ if(N>=3&&out.join("").replace(/\[جزء \d+ مفقود\]/g,"").trim().length<30)throw new Error("التفريغ رجع فاضي. غالبا حصة Cloudflare المجانية خلصت النهاردة، والبديل (OVH) مش بيقرا الملف الطويل. ماتعتبرش ده إن مفيش كلام. جرّب تاني بعد كام ساعة أو بكرة، والتقدم مش بيتحفظ، فلو انقطع لازم تبدأ من الأول.");
  return {text:out.join("\n"),fail,N}}
 
 // ---------- keep screen on + saved segments
