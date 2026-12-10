@@ -30,7 +30,19 @@ export default {
     let body; try { body = await req.json(); } catch (e) { return json(req, { error: "bad json" }, 400); }
     try {
       if (url.pathname === "/image") {
-        const prompt = String(body.prompt || "").slice(0, 1500);
+        let prompt = String(body.prompt || "").slice(0, 1500);
+        if (/[\u0600-\u06FF]/.test(prompt)) {
+          try {
+            const tr = await env.AI.run(TEXT_MODELS.fast, {
+              messages: [
+                { role: "system", content: "Turn the user's Arabic image request into ONE concise English image-generation prompt. Keep every subject, clothing, setting, lighting and style detail. Output only the English prompt: no explanation, no quotes, no Arabic." },
+                { role: "user", content: prompt }
+              ], max_tokens: 220
+            });
+            const en = String(tr.response || "").trim().replace(/^["'\s]+|["'\s]+$/g, "");
+            if (en && /[A-Za-z]{3}/.test(en)) prompt = en.slice(0, 900);
+          } catch (e) {}
+        }
         const r = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", { prompt, steps: 6 });
         const b64 = r.image;
         return new Response(b64ToBytes(b64), { headers: cors(req, { "content-type": "image/jpeg" }) });
