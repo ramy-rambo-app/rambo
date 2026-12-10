@@ -111,6 +111,11 @@ export default {
         t = t.replace(/<br\s*\/?>/gi, "\n").replace(/<\/(p|div|h[1-6]|li|tr)>/gi, "\n").replace(/<[^>]+>/g, " ")
           .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'")
           .replace(/[ \t\r\f\v]+/g, " ").replace(/ *\n */g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+        t = t.replace(/\{[^{}\n]{0,400}\}/g, " ").replace(/\[\[[^\]\n]{0,80}\]\]/g, " ");
+        t = t.split("\n").filter(function (ln) {
+          const junk = (ln.match(/[{}|<>\[\]]/g) || []).length;
+          return !(ln.length > 20 && junk > ln.length * 0.12);
+        }).join("\n").replace(/[ \t]+/g, " ").trim();
         const braces = (t.match(/\{/g) || []).length;
         if (t.length < 40 || braces > Math.max(20, t.length * 0.01))
           return json(req, { error: "الصفحة دي مفيهاش نص مقروء — غالبًا محتاجة تسجيل دخول أو بتتبني بالسكريبت.", url: target }, 422);
