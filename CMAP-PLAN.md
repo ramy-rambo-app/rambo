@@ -68,3 +68,16 @@ Next step: in extract.js, take the font program pdf.js already has (`getDocument
 exposes it), parse its cmap table, and decode the page's glyph codes through that instead of ToUnicode, the way
 ext.py does. Verified target to aim at: page 8 of file-f9100a62.pdf must print ٢٠١٧, ٣٦٥, ٤٦١ and the words
 المشروع / الحكومة / تعديل, read off the page by eye first.
+
+## Update, 10 Dec 02:20 — what pdf.js actually gives us (font probe on the real file)
+Probe page: fonttest.html (local only). Page 8 of file-f9100a62.pdf:
+- Fonts: g_d0_f1 (20,300 bytes of font program) and g_d0_f2 (31,776 bytes). So the embedded fonts are
+  reachable in the browser with `getDocument({fontExtraProperties:true})` — the cmap parse is possible.
+- Operator constants in this build: setFont=37, showText=44, showSpacedText=45. 168 showText ops on the page.
+- Codes do NOT line up with characters yet: f2 has 513 decoded characters against 667 counted codes. The gap
+  is spacing adjustments inside TJ arrays being counted as codes. Filter those (numbers that are not glyphs)
+  before pairing, then re-check the alignment; only pair a font when the counts match exactly.
+
+So the next concrete step is small and testable: filter adjustments, confirm 513 == 513 on f2, then build the
+code→character substitution from the font's cmap and apply it to the decoded text. Acceptance test unchanged:
+page 8 must print عام ٢٠١٧، تعديل عدد (٣٦٥ مادة) من أصل (٤٦١ مادة), with الحكومة and مجلس as words.
