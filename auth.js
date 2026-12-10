@@ -72,7 +72,10 @@ async function unlockVault(pass) {
   if (!meta) throw new Error("مفيش خزنة");
   KEY = await derive(pass, Uint8Array.from(atob(meta.salt.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0)));
   const box = await kvGet("google");
-  if (box) await open(box);           // throws if the passphrase is wrong
+  if (box) {
+    try { await open(box); }
+    catch (e) { KEY = null; throw new Error("كلمة السر غلط. جرّب تاني — الخزنة زي ما هي."); }
+  }
   return true;
 }
 async function putToken(refresh, email) {
