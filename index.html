@@ -20,6 +20,12 @@ header h1{font-size:19px;margin:0;flex:1}
 header h1 span{background:linear-gradient(90deg,var(--ac),var(--ac2));-webkit-background-clip:text;color:transparent}
 .tag{font-size:12px;color:var(--mut);border:1px solid #2a2f3b;border-radius:20px;padding:4px 10px}
 #loBar{position:sticky;top:0;z-index:9;padding:9px 12px;font-weight:700;font-size:15px;text-align:center;background:#0a7d32;color:#fff;box-shadow:0 2px 10px rgba(10,125,50,.35)}
+/* لما الصفحة تفتح كتطبيق من الشاشة الرئيسية (standalone) الشريط اللاصق ده كان بيركب على
+   شريط الحالة/النوتش وميبقاش مقروء ولا مضغوط. بنحط مساحة الأمان فوقه، وفي التاب العادي
+   (env = 0) الشكل زي ما هو بالظبط. */
+html.pwa #loBar{padding-top:calc(max(env(safe-area-inset-top),44px) + 9px)}
+@media (display-mode: standalone){#loBar{padding-top:calc(max(env(safe-area-inset-top),44px) + 9px)}}
+@media (display-mode: fullscreen){#loBar{padding-top:calc(max(env(safe-area-inset-top),44px) + 9px)}}
 main{padding:14px;display:flex;flex-direction:column;gap:14px}
 .card{background:var(--card);border:1px solid #2a2f3b;border-radius:16px;padding:14px}
 .card h2{margin:0 0 6px;font-size:17px}
@@ -63,9 +69,9 @@ pre#text{white-space:pre-wrap;word-wrap:break-word;overflow-wrap:anywhere;backgr
    </div>
   </section>
  </main>
- <div class="ver">رامبو نسخة 4.31 — 10 ديسمبر 2026</div>
+ <div class="ver">رامبو نسخة 4.32 — 10 ديسمبر 2026</div>
 </div>
-<script src="extract.js?v=4.31"></script>
-<script src="docs.js?v=4.31"></script>
+<script src="extract.js?v=4.32"></script>
+<script src="docs.js?v=4.32"></script>
 </body>
 </html>
