@@ -320,19 +320,19 @@ async function newsContextOld(q,d){
  return {ctx,res:items,newest,anyDate:dated.length>0,today:todayAr()}}
 
 // ---------- news v2: read the outlets directly, no search engine in the middle
+// كل موقع بمصدره اللي فعلاً بيطلّع عناوين: بعض المواقع بقت بترجع نوافيج بس من صفحة الرئيسية،
+// فبنقرا الفيد بتاعها بدلها (اتقاس: الفيد بيطلّع ٢٩–٣٠ عنوان، الرئيسية صفر).
 const NEWS_SRC=[
  {n:"اليوم السابع",u:"https://www.youm7.com/"},
  {n:"برلماني",u:"https://www.parlmany.com/"},
  {n:"الشروق",u:"https://www.shorouknews.com/"},
  {n:"مصراوي",u:"https://www.masrawy.com/"},
- {n:"المصري اليوم",u:"https://www.almasryalyoum.com/"},
- {n:"القاهرة 24",u:"https://www.cairo24.com/"},
- {n:"صدى البلد",u:"https://www.elbalad.news/"},
- {n:"فيتو",u:"https://www.vetogate.com/"},
- {n:"الوطن",u:"https://www.elwatannews.com/"},
- {n:"الدولة اليوم",u:"https://www.aldawlanews.com/"},
- {n:"أخبار اليوم",u:"https://www.akhbarelyom.com/"}
+ {n:"القاهرة 24",u:"https://www.cairo24.com/rss.aspx?id=4"},
+ {n:"فيتو",u:"https://www.vetogate.com/rss"}
 ];
+// اتشالوا بعد ما فشلوا مصدرين أو أكتر (الرئيسية + فيد/قسم)، والقراءة بترجع نوافيج أو صفحة فاضية:
+// صدى البلد، الوطن، المصري اليوم، الدولة اليوم، أخبار اليوم.
+// لو حد فيهم رجّع فيد شغّال تاني، يتضاف هنا بمصدره ويتقاس قبل ما يتساب.
 // مواقع مصرية بس. أي مصدر مش مصري ميدخلش بول أخبار مصر خالص.
 const EG_HOSTS=["youm7.com","parlmany.com","shorouknews.com","masrawy.com","almasryalyoum.com","cairo24.com","elbalad.news","vetogate.com","elwatannews.com","aldawlanews.com","akhbarelyom.com","dostor.org","alwafd.news","albawabhnews.com","almalnews.com","amwalalghad.com","mubasher.info","ahram.org.eg","ahramonline.com","egyptindependent.com","dailynewsegypt.com","madamasr.com","sis.gov.eg","cabinet.gov.eg","stateinfo.gov.eg"];
 function hostOf(u){try{return new URL(u).hostname.replace(/^www\./,"").toLowerCase()}catch(e){return ""}}
