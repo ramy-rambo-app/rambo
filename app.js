@@ -207,6 +207,17 @@ function fixSums(text){
   return ops+" = "+_fmtA(sum,res)+" (المجموع اتحسب آليًا)";
  });
 }
+// تاريخ البيلد بيتولد من وقت آخر تعديل على الصفحة نفسها (سيرفر جيت هاب بيبعته)،
+// بدل ما يكون مكتوب بإيد ويتقادم زي ما حصل (كان مكتوب ١٠ ديسمبر والنهاردة ١١).
+function buildDateAr(){
+ try{const d=new Date(document.lastModified);if(isNaN(d.getTime()))return "";
+  const age=(Date.now()-d.getTime())/86400000;if(age<-1||age>400)return "";
+  const M=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+  return d.getDate()+" "+M[d.getMonth()]+" "+d.getFullYear()}catch(e){return ""}}
+function fixVerDates(ids){
+ try{const bd=buildDateAr();if(!bd)return;
+  (ids||[]).forEach(function(id){const el=document.getElementById(id);if(!el)return;
+   el.textContent=el.textContent.replace(/(نسخة\s*[0-9.]+)\s*—\s*.*$/,"$1 — "+bd)})}catch(e){}}
 function sysPrompt(extra){return (extra||BASE)+toolsBrief()+"\nلو السؤال فيه جمع أو إجمالي أو حساب لأرقام (من مستند أو رسالة)، اكتب المعادلة كاملة في سطر واحد بالشكل: رقم + رقم + رقم = الناتج، ومتكتبش ناتج جمع من غير المعادلة."+"\nالتاريخ والوقت دلوقتي في القاهرة: "+nowStr()+"."+(S.mem?"\nمعلومات عن المستخدم (من عنده): "+S.mem:"")}
 const LEGALRE=/(مادة|مواد|قانون|قوانين|محكمة|لائحة|توكيل|محضر|شهر\s*عقاري|جنحة|جناية|نيابة|عقد|إيجار|ايجار|إيصال|شيك)/;
 const NUMRE=/[0-9٠-٩]/;
@@ -1292,6 +1303,7 @@ $("tClose").onclick=()=>$("shTools").classList.remove("on");
 $("tProbe").onclick=()=>{probeTools()};
 $("bClr").onclick=()=>{if($("bClr").dataset.s){CH=[];S.cur=null;save();render();$("bClr").dataset.s="";$("bClr").textContent="مسح كل المحادثات";$("shSet").classList.remove("on")}else{$("bClr").dataset.s=1;$("bClr").textContent="اضغط تاني للتأكيد"}};
 addEventListener("offline",()=>hint("مفيش إنترنت. رامبو أونلاين محتاج نت. "));
+fixVerDates(["verLine","verSet"]);
 async function loadWatch(){try{
  const r=await fetch("data/watch-beit-elwatan.json?ts="+Date.now(),{cache:"no-store"});if(!r.ok)return;
  const j=await r.json();const items=(j.items||[]).slice(0,10);if(!items.length)return;

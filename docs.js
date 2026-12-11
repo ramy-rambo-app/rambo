@@ -1,9 +1,21 @@
 /* docs.js — the local documents page. Local extraction only, no network. */
 const $=id=>document.getElementById(id);
 let last=null,ctl=null,lastFile=null;
-const hint=m=>{$("hint").textContent=m||""};
+const hint=m=>{$("hint").textContent=m||""};// تاريخ البيلد بيتولد من وقت آخر تعديل على الصفحة نفسها (سيرفر جيت هاب بيبعته)،
+// بدل ما يكون مكتوب بإيد ويتقادم زي ما حصل (كان مكتوب ١٠ ديسمبر والنهاردة ١١).
+function buildDateAr(){
+ try{const d=new Date(document.lastModified);if(isNaN(d.getTime()))return "";
+  const age=(Date.now()-d.getTime())/86400000;if(age<-1||age>400)return "";
+  const M=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+  return d.getDate()+" "+M[d.getMonth()]+" "+d.getFullYear()}catch(e){return ""}}
+function fixVerDates(ids){
+ try{const bd=buildDateAr();if(!bd)return;
+  (ids||[]).forEach(function(id){const el=document.getElementById(id);if(!el)return;
+   el.textContent=el.textContent.replace(/(نسخة\s*[0-9.]+)\s*—\s*.*$/,"$1 — "+bd)})}catch(e){}}
+function fixVerDates2(){try{const bd=buildDateAr();if(!bd)return;const el=document.querySelector(".ver");if(el)el.textContent=el.textContent.replace(/(نسخة\s*[0-9.]+)\s*—\s*.*$/,"$1 — "+bd)}catch(e){}}
 // standalone (PWA من الشاشة الرئيسية): الشريط اللاصق لازم ينزل تحت شريط الحالة.
 try{if(window.navigator.standalone||matchMedia("(display-mode: standalone)").matches||matchMedia("(display-mode: fullscreen)").matches)document.documentElement.classList.add("pwa")}catch(e){}
+fixVerDates2();
 try{ if(location.protocol==="file:"){ const b=$("loBar"); if(b){ b.style.background="#7f1d1d"; b.style.color="#fff"; b.style.borderColor="#7f1d1d"; b.textContent="النسخة دي مفتوحة من ملف على الجهاز، والمتصفح بيمنعها إنها تقرا ملفات المكتبة — يعني قراءة المستندات هنا مش هتشتغل. افتح رامبو من اللينك على النت."; } } }catch(e){}
 $("pick").onclick=()=>$("f").click();
 $("bStop").onclick=()=>{if(ctl){ctl.cancelled=true;hint("هوقف... استنى لحظة")}};
