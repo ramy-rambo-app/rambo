@@ -865,7 +865,9 @@ async function mPut(id,blob){try{const d=await mdb();await new Promise((ok,no)=>
 async function mAll(){try{const d=await mdb();return await new Promise((ok,no)=>{const q=d.transaction("vid").objectStore("vid").getAll();q.onsuccess=()=>ok(q.result);q.onerror=no})}catch(e){return[]}}
 async function mTrim(keep){try{const all=(await mAll()).sort((a,b)=>b.ts-a.ts);if(all.length<=keep)return;const d=await mdb();await new Promise(ok=>{const t=d.transaction("vid","readwrite");for(const o of all.slice(keep))t.objectStore("vid").delete(o.id);t.oncomplete=ok;t.onerror=ok})}catch(e){}}
 async function loadVids(){try{const all=await mAll();for(const r of all){if(r.blob&&!vidUrls[r.id])vidUrls[r.id]=URL.createObjectURL(r.blob)}}catch(e){}}
-async function uploadGradio(base,dataUrl){const b=await (await fetch(dataUrl)).blob();const fd=new FormData();fd.append("files",b,"in.jpg");const r=await fetch(base+"/upload?upload_id="+Math.random().toString(36).slice(2),{method:"POST",body:fd,signal:ctl&&ctl.signal});if(!r.ok)throw new Error("upload "+r.status);const j=await r.json();return {path:j[0],meta:{_type:"gradio.FileData"}}}
+async function uploadGradio(base,dataUrl){const b=await (await fetch(dataUrl)).blob();const fd=new FormData();fd.append("files",b,"in.jpg");// الـ?upload_id كان بيخلّي الرفع نفسه يفشل (Failed to fetch) على مساحتين الفيديو،
+    // ومساحة Gradio بترفض الاتصال بالشكل ده. من غير الـquery الرفع بيرجع 200.
+    const r=await fetch(base+"/upload",{method:"POST",body:fd,signal:ctl&&ctl.signal});if(!r.ok)throw new Error("upload "+r.status);const j=await r.json();return {path:j[0],meta:{_type:"gradio.FileData"}}}
 async function gradioRun(base,fn,data,signal){
  const sh=Math.random().toString(36).slice(2,12);
  const jr=await fetch(base+"/queue/join",{method:"POST",headers:{"Content-Type":"application/json"},signal,body:JSON.stringify({data,fn_index:fn,session_hash:sh,trigger_id:null,event_data:null})});
