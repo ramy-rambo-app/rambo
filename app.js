@@ -669,16 +669,27 @@ async function send(text,imgData,opts){
   let outN=String(outF||"").trim();
   if(window.__imgRef){try{outN=legalWarn(outN,msgs)}catch(e){}window.__imgRef=0}
   try{
-   // سؤال عن سعر الفائدة: الجدول الرسمي فيه عائد إيداع وعائد إقراض، والإجابة كانت بتاخد واحد بس.
+   // سؤال عن سعر الفائدة: الجدول الرسمي فيه عائد إيداع وعائد إقراض (في صف واحد أحيانًا)،
+   // والإجابة كانت بتاخد رقم واحد بس وتسيبه يبان كأنه السعر الوحيد.
    if(/سعر\s*الفائدة|الفايدة|العائد|الفائدة/.test(String(text||""))&&window.__webCtx){
     const C=String(window.__webCtx);
-    const d=(C.match(/(?:الإيداع|الايداع|إيداع|ايداع)[^0-9%]{0,30}(\d{1,2}(?:\.\d{1,2})?)\s*%/i)||[])[1];
-    const l=(C.match(/(?:الإقراض|الاقراض|إقراض|اقراض)[^0-9%]{0,30}(\d{1,2}(?:\.\d{1,2})?)\s*%/i)||[])[1];
-    if(d&&l&&d!==l){
-     const hasD=new RegExp("(^|[^0-9])"+d.replace(".","\\.")+"(?![0-9])").test(outN);
-     const hasL=new RegExp("(^|[^0-9])"+l.replace(".","\\.")+"(?![0-9])").test(outN);
-     if(hasD&&!hasL)outN+="\n\n(وفي نفس الجدول الرسمي: عائد الإقراض لليلة واحدة "+l+"٪ — مختلف عن عائد الإيداع "+d+"٪.)";
-     else if(hasL&&!hasD)outN+="\n\n(وفي نفس الجدول الرسمي: عائد الإيداع لليلة واحدة "+d+"٪ — مختلف عن عائد الإقراض "+l+"٪.)";
+    const hasDepLab=/(الإيداع|الايداع|إيداع|ايداع)/.test(C), hasLenLab=/(الإقراض|الاقراض|إقراض|اقراض)/.test(C);
+    let dep=null,len=null;
+    const m1=C.match(/(?:الإيداع|الايداع|إيداع|ايداع)[^0-9%]{0,30}(\d{1,2}(?:\.\d{1,2})?)\s*%/i);
+    const m2=C.match(/(?:الإقراض|الاقراض|إقراض|اقراض)[^0-9%]{0,30}(\d{1,2}(?:\.\d{1,2})?)\s*%/i);
+    if(m1)dep=parseFloat(m1[1]);
+    if(m2)len=parseFloat(m2[1]);
+    if((dep==null||len==null)&&hasDepLab&&hasLenLab){
+     const row=C.split("\n").find(function(x){return /\|\s*\d{1,2}(?:\.\d{1,2})?\s*%\s*\|\s*\d{1,2}(?:\.\d{1,2})?\s*%/.test(x)});
+     if(row){const ns=(row.match(/(\d{1,2}(?:\.\d{1,2})?)\s*%/g)||[]).map(function(x){return parseFloat(x)});if(ns.length>=2){dep=ns[0];len=ns[1]}}
+    }
+    if(dep!=null&&len!=null&&dep!==len){
+     const ans=(outN.match(/(\d{1,2}(?:\.\d{1,2})?)\s*%/g)||[]).map(function(x){return parseFloat(x)});
+     const hasD=ans.some(function(v){return Math.abs(v-dep)<0.01});
+     const hasL=ans.some(function(v){return Math.abs(v-len)<0.01});
+     const f=function(v){return String(v).replace(/\.0+$/,"")};
+     if(hasD&&!hasL)outN+="\n\n(وفي نفس الجدول الرسمي: عائد الإقراض لليلة واحدة "+f(len)+"٪ — مختلف عن عائد الإيداع "+f(dep)+"٪.)";
+     else if(hasL&&!hasD)outN+="\n\n(وفي نفس الجدول الرسمي: عائد الإيداع لليلة واحدة "+f(dep)+"٪ — مختلف عن عائد الإقراض "+f(len)+"٪.)";
     }
    }
   }catch(e){}
