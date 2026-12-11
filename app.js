@@ -632,6 +632,14 @@ async function send(text,imgData,opts){
    if(urls.length){setA(d,"بقرا اللينك... 📖");let add="";for(const u of urls){try{const md=String(await jina(u,15000));add+="\n\n--- محتوى "+u+" ---\n"+md.slice(0,9000);if(!linkSrc)linkSrc={u:u,host:hostOf(u)||u,date:findDate(md)}}catch(e){add+="\n\n(معرفتش أفتح "+u+")"}}
     if(!linkSrc){const lm="مقدرتش أفتح اللينك ده — ممكن يكون مش موجود أو الموقع بيرفض القراءة. ابعت لينك تاني، أو الصق نص الخبر هنا وأنا ألخصه.";setA(d,lm);c.m.push({r:"assistant",c:lm});save();return}
     lastUser.content+=add+"\n\n(المطلوب منك: لخّص من محتوى الصفحة اللي فوق بس. ممنوع تضيف أسباب أو تفاصيل أو نتايج مش مكتوبة فيها، ولو حاجة مهمة مش موجودة فيها قول إنها مش مذكورة في الخبر.)"}
+   else if(mode==="web"&&uq&&cur().priv){
+    // محادثة فيها تسجيل خاص: ممنوع تتبعت لمزوّد تالت، فالسؤال اللي محتاج نت لازم يقول السبب
+    // بدل ما الموديل يرد رد مبهم زي «مقدرش أأكد الوضع الحالي».
+    const pv="المحادثة دي فيها تسجيل صوتي خاص، فمش ببعت محتواها لمزوّد تالت — يعني مش هقدر أدور في النت من هنا. افتح محادثة جديدة واسألني نفس السؤال هناك وأنا هجيبلك الأخبار بمصادرها وتواريخها.";
+    setA(d,pv);d.style.borderColor="var(--err)";
+    const nb2=document.createElement("button");nb2.className="chip";nb2.textContent="➕ محادثة جديدة";nb2.onclick=()=>{const b=$("bNew");if(b)b.click()};d.appendChild(nb2);
+    c.m.push({r:"assistant",c:pv});save();return;
+   }
    else if(mode==="web"&&uq&&!opts.noWeb&&!cur().priv){
     const isN=isNews(uq);newsInfo=null;
     const rc=isN?((await watchFirst(uq,d))||await newsContext(uq,d)):await researchContext(uq,d);
