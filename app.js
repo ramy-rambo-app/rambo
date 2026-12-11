@@ -496,7 +496,7 @@ async function newsContext(q,d){
  scored.sort(function(a,b){return generic?((b.score-a.score)||(a.order-b.order)||(a.best.pos-b.best.pos)):((b.best.n-a.best.n)||(b.score-a.score)||(a.order-b.order))});
  let picks=[];const perHost={};
  for(const sc of scored){
-  if(picks.length>=(generic?5:3))break;
+  if(picks.length>=(generic?8:3))break;
   const h=sc.best.host;if((perHost[h]||0)>=(generic?1:2))continue;
   perHost[h]=(perHost[h]||0)+1;
   picks.push({t:sc.best.t,u:sc.best.u,src:sc.best.src,date:sc.date,sec:sc.best.sec?1:0,others:sc.g.sources.filter(function(x){return x!==sc.best.src}).slice(0,2)});
