@@ -330,10 +330,12 @@ const NEWS_SRC=[
  {n:"الشروق",u:"https://www.shorouknews.com/"},
  {n:"مصراوي",u:"https://www.masrawy.com/"},
  {n:"القاهرة 24",u:"https://www.cairo24.com/rss.aspx?id=4"},
- {n:"فيتو",u:"https://www.vetogate.com/rss"}
+ {n:"فيتو",u:"https://www.vetogate.com/rss"},
+ {n:"صدى البلد",u:"https://www.elbalad.news/"},
+ {n:"الوطن",u:"https://www.elwatannews.com/"}
 ];
 // اتشالوا بعد ما فشلوا مصدرين أو أكتر (الرئيسية + فيد/قسم)، والقراءة بترجع نوافيج أو صفحة فاضية:
-// صدى البلد، الوطن، المصري اليوم، الدولة اليوم، أخبار اليوم.
+// المصري اليوم، الدولة اليوم، أخبار اليوم.
 // لو حد فيهم رجّع فيد شغّال تاني، يتضاف هنا بمصدره ويتقاس قبل ما يتساب.
 // مواقع مصرية بس. أي مصدر مش مصري ميدخلش بول أخبار مصر خالص.
 const EG_HOSTS=["youm7.com","parlmany.com","shorouknews.com","masrawy.com","almasryalyoum.com","cairo24.com","elbalad.news","vetogate.com","elwatannews.com","aldawlanews.com","akhbarelyom.com","dostor.org","alwafd.news","albawabhnews.com","almalnews.com","amwalalghad.com","mubasher.info","ahram.org.eg","ahramonline.com","egyptindependent.com","dailynewsegypt.com","madamasr.com","sis.gov.eg","cabinet.gov.eg","stateinfo.gov.eg"];
@@ -376,11 +378,17 @@ function tidyT(t){t=String(t||"").replace(/\s+/g," ").trim();
  t=t.replace(/\s+(و|ال|ب|ل|ك|ف|من|في|عن|على|إلى|الى|مع|بين|بعد|قبل|خلال|حتى|ضد|عبر|حول|أن|ان|إن|الذي|التي|أي|اي)$/,"").trim();
  if(/[\u0621-\u064A]$/.test(t)&&/\s[\u0621-\u064A]$/.test(t))t=t.replace(/\s[\u0621-\u064A]$/,"");
  return t}
-function mdItems(md){const out=[];let m;
+function mdItems(md){const out=[],seen={};
+ const push=function(t,u){if(!u||seen[u])return;seen[u]=1;out.push({t:t,u:u})};
+ let m;
+ // (٠) شكل مواقع كتير: [![Image 1: alt](صورة) ### العنوان](اللينك "العنوان") — العنوان الحقيقي بعد ###
+ // مش في نص الصورة، وقبل كده كان بيتقرا alt قصير فالعنوان كله كان بيتشال.
+ const re0=/\[!\[Image \d+: [^\]]{0,200}\]\([^)]*\)\s*#{1,6}\s*([^\[\]]{8,300})\]\((https?:\/\/[^)\s'"]+)(?:\s+"[^"]*")?\)/g;
+ while((m=re0.exec(md)))push(m[1].trim(),m[2]);
  const re1=/\[!\[Image \d+: ([^\]]{8,300})\]\(([^)\s]+)\)\]\((https?:\/\/[^)\s'"]+)\)/g;
- while((m=re1.exec(md)))out.push({t:m[1],u:m[3]});
+ while((m=re1.exec(md)))push(m[1],m[3]);
  const re2=/\[([^\[\]]{8,300})\]\((https?:\/\/[^)\s'"]+)\)/g;
- while((m=re2.exec(md))){const u=m[2];if(/\.(jpg|jpeg|png|gif|webp|svg|mp4|avif|ico|css|js|jfif|bmp|tiff)(\?|$)/i.test(u)||/\/media\//.test(u))continue;if(/^https?:/.test(m[1]))continue;out.push({t:m[1],u:u})}
+ while((m=re2.exec(md))){const u=m[2];if(/\.(jpg|jpeg|png|gif|webp|svg|mp4|avif|ico|css|js|jfif|bmp|tiff)(\?|$)/i.test(u)||/\/media\//.test(u))continue;if(/^https?:/.test(m[1]))continue;push(m[1],u)}
  return out}
 async function scanOutlets(q,d){
  const toks=qTokens(q);const norm=toks.map(normAr);
