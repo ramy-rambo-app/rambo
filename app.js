@@ -865,9 +865,21 @@ async function mPut(id,blob){try{const d=await mdb();await new Promise((ok,no)=>
 async function mAll(){try{const d=await mdb();return await new Promise((ok,no)=>{const q=d.transaction("vid").objectStore("vid").getAll();q.onsuccess=()=>ok(q.result);q.onerror=no})}catch(e){return[]}}
 async function mTrim(keep){try{const all=(await mAll()).sort((a,b)=>b.ts-a.ts);if(all.length<=keep)return;const d=await mdb();await new Promise(ok=>{const t=d.transaction("vid","readwrite");for(const o of all.slice(keep))t.objectStore("vid").delete(o.id);t.oncomplete=ok;t.onerror=ok})}catch(e){}}
 async function loadVids(){try{const all=await mAll();for(const r of all){if(r.blob&&!vidUrls[r.id])vidUrls[r.id]=URL.createObjectURL(r.blob)}}catch(e){}}
-async function uploadGradio(base,dataUrl){const b=await (await fetch(dataUrl)).blob();const fd=new FormData();fd.append("files",b,"in.jpg");// الـ?upload_id كان بيخلّي الرفع نفسه يفشل (Failed to fetch) على مساحتين الفيديو،
-    // ومساحة Gradio بترفض الاتصال بالشكل ده. من غير الـquery الرفع بيرجع 200.
-    const r=await fetch(base+"/upload",{method:"POST",body:fd,signal:ctl&&ctl.signal});if(!r.ok)throw new Error("upload "+r.status);const j=await r.json();return {path:j[0],meta:{_type:"gradio.FileData"}}}
+function dataUrlBlob(u){ // data: URL -> Blob من غير fetch (الـCSP بيمنع fetch على data:)
+ const m=String(u||"").match(/^data:([^;,]*)(;base64)?,([\s\S]*)$/);
+ if(!m)return null;const mime=m[1]||"application/octet-stream";
+ if(m[2]){const bin=atob(m[3]);const a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:mime})}
+ return new Blob([decodeURIComponent(m[3])],{type:mime})}
+async function uploadGradio(base,dataUrl){
+ // الرفع كان بيفشل دايمًا (Failed to fetch) لسببين: fetch على data: URL (الـCSP بيمنعها)،
+ // و?upload_id في اللينك (المساحة بترفضه). الاتنين اتصلحوا.
+ let b=null;
+ try{b=dataUrlBlob(dataUrl)}catch(e){}
+ if(!b){try{b=await (await fetch(dataUrl)).blob()}catch(e){throw new Error("baddata")}}
+ const fd=new FormData();fd.append("files",b,"in.jpg");
+ const r=await fetch(base+"/upload",{method:"POST",body:fd,signal:ctl&&ctl.signal});
+ if(!r.ok)throw new Error("upload "+r.status);
+ const j=await r.json();return {path:j[0],meta:{_type:"gradio.FileData"}}}
 async function gradioRun(base,fn,data,signal){
  const sh=Math.random().toString(36).slice(2,12);
  const jr=await fetch(base+"/queue/join",{method:"POST",headers:{"Content-Type":"application/json"},signal,body:JSON.stringify({data,fn_index:fn,session_hash:sh,trigger_id:null,event_data:null})});
