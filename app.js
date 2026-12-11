@@ -497,7 +497,7 @@ async function newsContext(q,d){
  let picks=[];const perHost={};
  for(const sc of scored){
   if(picks.length>=(generic?8:3))break;
-  const h=sc.best.host;if((perHost[h]||0)>=(generic?1:2))continue;
+  const h=sc.best.host;if((perHost[h]||0)>=(generic?3:2))continue;
   perHost[h]=(perHost[h]||0)+1;
   picks.push({t:sc.best.t,u:sc.best.u,src:sc.best.src,date:sc.date,sec:sc.best.sec?1:0,others:sc.g.sources.filter(function(x){return x!==sc.best.src}).slice(0,2)});
  }
