@@ -26,7 +26,8 @@ $("f").onchange=async e=>{
   $("bForce").hidden=false;
  }catch(er){
   if(er&&er.stopped){hint("وقفت. مفيش نص اتحفظ.");$("bStop").hidden=true;return}
-  hint("معرفتش أقرا الملف: "+(er&&er.message?er.message:er))}
+  try{console.log("[docs] fail",er&&er.message||er)}catch(e){}
+  hint("معرفتش أقرا الملف — يمكن الملف تالف أو مقفول بكلمة سر، أو القارئ جوّه الصفحة ماقدرش يشتغل. جرّب تاني، ولو كرر ابعتلي الملف.")}
  $("bStop").hidden=true;
 };
 $("bForce").onclick=()=>{if(!lastFile)return;window.__forceOcr=true;hint("هعيد القراءة بالـOCR...");$("f").files=null;const dt=new DataTransfer();dt.items.add(lastFile);$("f").files=dt.files;$("f").dispatchEvent(new Event("change"));setTimeout(()=>{window.__forceOcr=false},500)};

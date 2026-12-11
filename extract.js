@@ -3748,7 +3748,7 @@ async function extractFile(file,onHint,ctl,opts){
  const push=(n,text,method)=>{if(text&&String(text).trim())out.pages.push({n:n,text:String(text).trim(),method:method})};
  if(/pdf$/i.test(file.name)||file.type==="application/pdf"){
   out.kind="pdf";
-  const lib=await import("./lib/pdf.min.mjs");lib.GlobalWorkerOptions.workerSrc="./lib/pdf.worker.min.mjs";
+  const lib=await import("./lib/pdf.min.mjs");lib.GlobalWorkerOptions.workerSrc=new URL("lib/pdf.worker.min.mjs",document.baseURI).href;
   const pdf=await lib.getDocument({data:await file.arrayBuffer()}).promise;
   out.numPages=pdf.numPages;
   say("الملف فيه "+pdf.numPages+" صفحة — هقرا كل صفحة، وتقدر توقف في أي وقت");

@@ -1203,7 +1203,7 @@ $("bFile").onclick=()=>$("fDoc").click();
 $("fDoc").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;hint("بقرا الملف... 📎");
  try{let txt="",ocrUsed=false,ocrPages="";
   if(/pdf$/i.test(f.name)||f.type==="application/pdf"){
-   const lib=await import("./lib/pdf.min.mjs");lib.GlobalWorkerOptions.workerSrc="./lib/pdf.worker.min.mjs";
+   const lib=await import("./lib/pdf.min.mjs");lib.GlobalWorkerOptions.workerSrc=new URL("lib/pdf.worker.min.mjs",document.baseURI).href;
    const pdf=await lib.getDocument({data:await f.arrayBuffer()}).promise;
    const NP=Math.min(pdf.numPages,60);
    for(let p=1;p<=NP;p++){if(NP>1)hint("بقرا الصفحة "+p+" من "+NP+"... 📎");
@@ -1226,7 +1226,7 @@ $("fDoc").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)r
   const head=ocrUsed?"--- النص ده مستخرج بالـOCR من صورة، وممكن يكون فيه أخطاء في الحروف والأرقام ---\n--- كل رقم وراه «؟» معناه إن التطبيق مش متأكد منه — راجعه بنفسك ---\n":"";
   pendingDoc={name:f.name+(ocrUsed?" (OCR"+(ocrPages?" — "+ocrPages:"")+")":""),text:head+txt.slice(0,30000)};
   hint("📎 "+f.name+(ocrUsed?" — اتقري بالـOCR"+(ocrPages?" ("+ocrPages+")":"")+"، راجع الأرقام والحروف":"")+(cut?" (قريت أول ٣٠ ألف حرف بس)":"")+" جاهز. اكتب سؤالك أو دوس إرسال للتلخيص");
- }catch(er){hint("معرفتش أقرا الملف: "+(er.message||er))}};
+ }catch(er){try{console.log("[docs] fail",er&&er.message||er)}catch(e){}hint("معرفتش أقرا الملف — يمكن الملف تالف أو مقفول بكلمة سر، أو القارئ جوّه الصفحة ماقدرش يشتغل. جرّب تاني، ولو كرر ابعتلي الملف.")}};
 function autosize(){const t=$("in");t.style.height="auto";t.style.height=Math.min(140,t.scrollHeight)+"px"}
 $("in").oninput=autosize;
 $("bSend").onclick=()=>{if(busy){ctl&&ctl.abort();return}const t=$("in").value;$("in").value="";autosize();send(t)};

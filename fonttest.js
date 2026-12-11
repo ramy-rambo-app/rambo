@@ -9,7 +9,7 @@ $("f").onchange=async e=>{
  const log=m=>{$("out").textContent+=m+"\n"};
  try{
   const lib=await import("./lib/pdf.min.mjs");
-  lib.GlobalWorkerOptions.workerSrc="./lib/pdf.worker.min.mjs";
+  lib.GlobalWorkerOptions.workerSrc=new URL("lib/pdf.worker.min.mjs",document.baseURI).href;
   const doc=await lib.getDocument({data:await file.arrayBuffer(),fontExtraProperties:true}).promise;
   log("file: "+file.name+"  pages: "+doc.numPages);
   const pn=Math.min(doc.numPages,Math.max(1,parseInt($("pg").value||"1",10)));
