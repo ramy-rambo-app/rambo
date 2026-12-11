@@ -350,7 +350,13 @@ const JUNKT=/©|حقوق محفوظة|جميع الحقوق|Powered by|اتصل 
 const SKIPPATH=/\/(columns?|opinion|opinions|articles?|blogs?|editors?|writers?|home\/index|rss|search|tag|category|section|about|contact|privacy)(\/|$)/i;
 // صفحات الأقسام مش أخبار: لازم عنوان خبر حقيقي مش اسم قسم أو اسم الموقع.
 const SECTITLE=/^(جميع الأخبار|كل الأخبار|آخر الأخبار|اهم الاخبار|أهم الأخبار|الرئيسية|أخبار مصر|اخبار مصر|مصر|فن|رياضة|اقتصاد|سياسة|حوادث|مقالات|فيديو|صور|بوابة [^\s]{2,20}|[^\s]{2,20}\.(com|net|org|news))(\s*[-–—|·]\s*.{0,30})?$/;
-const SECPATH=/\/(allnews|all-news|latest|latest-news|news|egypt|sections?|category|tags?|search|rss|archive)(\/|$)/i;
+// صفحة قسم = المسار نفسه قسم، مش أي مسار فيه كلمة news. مواقع كتير بتحط الأخبار في /News/123/عنوان
+// فالقاعدة القديمة كانت بترمي كل أخبارها قبل ما تتقري.
+const SECSEG=/^(allnews|all-news|latest|latest-news|news|egypt|sections?|category|tags?|search|rss|archive)$/i;
+const SECLIST=/\/(category|tags?|search|rss|archive|sections?)(\/|$)/i;
+function isSecPath(u){try{const p=new URL(u).pathname.replace(/\/+$/,"");const segs=p.split("/").filter(Boolean);
+ if(!segs.length)return true;if(SECLIST.test(p))return true;
+ return SECSEG.test(decodeURIComponent(segs[segs.length-1]))}catch(e){return true}}
 // صفحة رئيسية مش خبر: لو المسار فاضي يبقى ده موقع مش مقال
 const HOMEURL=u=>{try{return new URL(u).pathname.replace(/\/+$/,"")===""}catch(e){return true}};
 const NAVT=/^(الرئيسية|أهم الأخبار|اهم الاخبار|الأخبار|اخبار|رياضة|فن|فنون|اقتصاد|سياسة|حوادث|مجتمع|تكنولوجيا|فيديو|صور|مقالات|ألبومات الصور|الأكثر قراءة|الاكثر قراءة|خدمات|اتصل بنا|من نحن|سياسة الخصوصية|شروط الاستخدام|جميع الحقوق محفوظة|سياسة النشر|حقوق النشر|المزيد|توك شو)$/;
@@ -387,7 +393,7 @@ async function scanOutlets(q,d){
   for(const it of list){
    if(/this\.src/i.test(it.u))continue;
    if(SKIPPATH.test(hostOf(it.u)+new URL(it.u).pathname))continue;
-   if(HOMEURL(it.u)||SECPATH.test(new URL(it.u).pathname))continue;
+   if(HOMEURL(it.u)||isSecPath(it.u))continue;
    const t=tidyT(slugT(it.u)||cleanT(it.t));
    if(t.length<25||t.split(" ").length<5||NAVT.test(t)||JUNKT.test(t)||SECTITLE.test(t))continue;
    let sc=hitsIn(t,norm);
@@ -433,7 +439,7 @@ async function fromSections(topicNorm,d){
   for(const it of mdItems(md)){
    if(n>=6)break;
    const h=hostOf(it.u);if(!isEgHost(h))continue;
-   if(HOMEURL(it.u)||SECPATH.test(new URL(it.u).pathname))continue;
+   if(HOMEURL(it.u)||isSecPath(it.u))continue;
    const t=tidyT(slugT(it.u)||cleanT(it.t));
    if(t.length<25||NAVT.test(t)||SECTITLE.test(t))continue;
    // القسم نفسه هو فلتر الموضوع (قسم اقتصاد = أخبار اقتصاد)، فمش بنشترط كلمة الموضوع
@@ -490,7 +496,7 @@ async function newsContext(q,d){
  scored.sort(function(a,b){return generic?((b.score-a.score)||(a.order-b.order)||(a.best.pos-b.best.pos)):((b.best.n-a.best.n)||(b.score-a.score)||(a.order-b.order))});
  let picks=[];const perHost={};
  for(const sc of scored){
-  if(picks.length>=3)break;
+  if(picks.length>=(generic?5:3))break;
   const h=sc.best.host;if((perHost[h]||0)>=(generic?1:2))continue;
   perHost[h]=(perHost[h]||0)+1;
   picks.push({t:sc.best.t,u:sc.best.u,src:sc.best.src,date:sc.date,sec:sc.best.sec?1:0,others:sc.g.sources.filter(function(x){return x!==sc.best.src}).slice(0,2)});
@@ -499,8 +505,9 @@ async function newsContext(q,d){
  d&&setA(d,"بفتح "+picks.length+" خبر من المواقع المصرية... 📖");
  const pages=await Promise.all(picks.map(function(p){return jina(p.u,15000).catch(function(){return ""})}));
  const live=[];
- picks.forEach(function(p,i){if(HOMEURL(p.u))return;const raw=String(pages[i]||"");if(raw.length<400)return;
-  if(/^\s*\{/.test(raw)&&/error/i.test(raw.slice(0,300)))return;
+ picks.forEach(function(p,i){if(HOMEURL(p.u)){try{console.log("[news] drop (لينك رئيسية)")}catch(e){}return}
+  const raw=String(pages[i]||"");if(raw.length<400){try{console.log("[news] drop (الصفحة مفتحتش "+raw.length+" حرف)")}catch(e){}return}
+  if(/^\s*\{/.test(raw)&&/error/i.test(raw.slice(0,300))){try{console.log("[news] drop (رد خطأ من القارئ)")}catch(e){}return}
   const ft=pageTitle(raw,p.src);
   if(ft&&SECTITLE.test(ft)){try{console.log("[news] drop (صفحة قسم): "+ft)}catch(e){}return}
   if(!ft&&SECTITLE.test(p.t)){try{console.log("[news] drop (عنوان قسم): "+p.t)}catch(e){}return}
