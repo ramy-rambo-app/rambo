@@ -514,6 +514,7 @@ async function newsContext(q,d){
  picks=live;
  if(!picks.length)return null;
  const recent7=picks.filter(function(p){return p.age!==null&&p.age<=7});
+ try{console.log("[news] قياس: "+items.length+" مرشح → "+groups.length+" قصة → "+picks.length+" مقروء → "+recent7.length+" بتاريخ خلال ٧ أيام")}catch(e){}
  const oldOnly=!recent7.length;
  if(!oldOnly)picks=recent7;
  // العنوان مايتكتبش من نص السؤال — كل خبر بيحمل عنوانه، والعنوان هنا وصف للنتيجة بس.
