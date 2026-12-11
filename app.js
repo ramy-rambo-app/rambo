@@ -598,6 +598,7 @@ const SEXUAL_REFUSE="مش هعمل صور أو فيديوهات جنسية صر�
 async function send(text,imgData,opts){
  window.__t0s=Date.now();
  if(busy)return;opts=opts||{};text=(text||"").trim();if(!text&&!imgData&&!pendingDoc)return;
+ window.__webCtx="";
  if(isSexual(text)){const c0=cur();if(!c0.m.length)c0.t=text.slice(0,40);c0.m.push({r:"user",c:text});c0.m.push({r:"assistant",c:SEXUAL_REFUSE});render();save();return}
  mode=opts.mode||detectIntent(text,imgData,pendingDoc);if(mode!=="chat")hint("فهمت إنك عايز: "+MODES[mode].n);
  const c=cur();busy=true;setBusy(true);ctl=new AbortController();
@@ -652,7 +653,7 @@ async function send(text,imgData,opts){
      const full=dg+"\n\nالمصادر:\n"+rc.res.map(function(r,i){return "["+(i+1)+"] "+(hostOf(r.u)||r.s)+(r.date?" — "+r.date:"")+"\n"+r.u}).join("\n");
      acts(d,full,true);c.m.push({r:"assistant",c:full});save();if(S.voice==="1")speak(dg);return;
     }
-    if(rc){sources=rc.res;if(isN)newsInfo=rc;lastUser.content=rc.ctx+"\n\nسؤال المستخدم: "+uq}
+    if(rc){sources=rc.res;if(isN)newsInfo=rc;lastUser.content=rc.ctx+"\n\nسؤال المستخدم: "+uq;try{window.__webCtx=String(rc.ctx||"")}catch(e){}}
     else if(isN){window.__ms=Date.now()-(window.__t0s||Date.now());const msg="دورت في المواقع المصرية النهارده ("+todayAr()+") وملقتش خبر عن «"+uq+"». مش هجاوب من معرفتي القديمة ومش هقدّم خبر قديم كأنه حصل النهارده. لو عندك لينك للخبر ابعتهولي وأنا أقراه.";
      setA(d,msg);c.m.push({r:"assistant",c:msg});save();return}
     else{setA(d,"معرفتش أوصل لنتايج بحث دلوقتي. هجاوب من معلوماتي وقد تكون قديمة.")}
@@ -667,6 +668,20 @@ async function send(text,imgData,opts){
   if(bad.length&&/[\u0600-\u06FF]/.test(text||'')&&!/[A-Za-z]{3,}/.test(text||'')&&['chat','deep','web','plan','msg','study','sum'].includes(mode)&&!ctl.signal.aborted){hint('بصحّح اللغة...');try{outF=await askRetry([{role:'system',content:sysPrompt(BASE)},{role:'user',content:'أعد كتابة النص التالي بعامية مصرية سليمة بحروف عربية فقط، احذف أي كلمة أجنبية أو غريبة وسط الكلام، وصحح الإملاء، من غير ما تغير المعنى أو المعلومات. اكتب النص المصحح فقط:\n\n'+out}],t=>setA(d,t),{signal:ctl.signal,temp:0.2})}catch(e){outF=out}}
   let outN=String(outF||"").trim();
   if(window.__imgRef){try{outN=legalWarn(outN,msgs)}catch(e){}window.__imgRef=0}
+  try{
+   // سؤال عن سعر الفائدة: الجدول الرسمي فيه عائد إيداع وعائد إقراض، والإجابة كانت بتاخد واحد بس.
+   if(/سعر\s*الفائدة|الفايدة|العائد|الفائدة/.test(String(text||""))&&window.__webCtx){
+    const C=String(window.__webCtx);
+    const d=(C.match(/(?:الإيداع|الايداع|إيداع|ايداع)[^0-9%]{0,30}(\d{1,2}(?:\.\d{1,2})?)\s*%/i)||[])[1];
+    const l=(C.match(/(?:الإقراض|الاقراض|إقراض|اقراض)[^0-9%]{0,30}(\d{1,2}(?:\.\d{1,2})?)\s*%/i)||[])[1];
+    if(d&&l&&d!==l){
+     const hasD=new RegExp("(^|[^0-9])"+d.replace(".","\\.")+"(?![0-9])").test(outN);
+     const hasL=new RegExp("(^|[^0-9])"+l.replace(".","\\.")+"(?![0-9])").test(outN);
+     if(hasD&&!hasL)outN+="\n\n(وفي نفس الجدول الرسمي: عائد الإقراض لليلة واحدة "+l+"٪ — مختلف عن عائد الإيداع "+d+"٪.)";
+     else if(hasL&&!hasD)outN+="\n\n(وفي نفس الجدول الرسمي: عائد الإيداع لليلة واحدة "+d+"٪ — مختلف عن عائد الإقراض "+l+"٪.)";
+    }
+   }
+  }catch(e){}
   try{const arN=(outN.match(/[\u0600-\u06FF]/g)||[]).length;const alN=(outN.match(/[\u0400-\u04FF\u0370-\u03FF\u3000-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF\u0900-\u097F]/g)||[]).length;
    if(alN&&arN>alN*8){outN=outN.replace(/[\u0400-\u04FF\u0370-\u03FF\u3000-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF\u0900-\u097F]+[\u0600-\u06FF]{0,2}/g,'').replace(/\s{2,}/g,' ').replace(/\s+([.،؟!])/g,'$1').trim()}}catch(e){}
   const HEDGE=/^(لو\s*سمعت[^\n.]{0,160}[.،:\n]?\s*|مفيش\s*معلومات\s*كافية[^\n.]{0,160}[.،:\n]?\s*|معنديش\s*معلومات[^\n.]{0,160}[.،:\n]?\s*)/i;
