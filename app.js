@@ -649,9 +649,12 @@ async function send(text,imgData,opts){
   if(imgData){lastUser.content=[{type:"text",text:text||"اوصف الصورة دي بشكل عام في سطرين أو تلاتة: نوع الشاشة أو المشهد وإيه فكرته. ماتحاولش تنقل أي نص مكتوب جواها، وماتخمّنش اسم تطبيق."},{type:"image_url",image_url:{url:imgData.full}}]}
   else{
    const uq=(text||"").trim();
-   const BOOKRE=/(^|[\s،.:؛!؟])(احجز|أحجز|تحجز|نحجز|اشتري|أشتري|تشتري|اشترى|ادفع|أدفع|تدفع|حول|أحول|تحول|بوك)(لي|لى|لّي|ه|ها|\s|$)/;
+   // «حول» لوحدها حرف جر («مناقشة حول …»)، وكانت بتخلي أي نص طويل فيه الكلمة دي ياخد رد
+   // «مش بقدر أحجز ولا أدفع». التحويل بقى محتاج قرينة فلوس، والفحص كله على الرسائل القصيرة بس.
+   const BOOKRE=/(^|[\s،.:؛!؟])(احجز|أحجز|تحجز|نحجز|اشتري|أشتري|تشتري|اشترى|ادفع|أدفع|تدفع|بوك)(لي|لى|لّي|ه|ها|\s|$)/;
+   const MONEYMV=/(تحويل|حوّ?ل)\s*(مبلغ|فلوس|جنيه|دولار|يورو|رصيد)|اعمل تحويل|تحويل بنكي/;
    const HOWTO=/(ازاي|إزاي|كيف|طريقة|اعمل ايه|أعمل إيه)/;
-   if(BOOKRE.test(uq)&&!HOWTO.test(uq)){const bm="أنا مش بقدر أحجز ولا أدفع حاجة بنفسي — مفيش عندي وسيلة دفع أو حجز. اللي أقدر أعمله إني أدورلك على الخيارات والأسعار والمواعيد، وتنت تحجز وتدفع من الموقع أو التطبيق بنفسك. تحب أدورلك؟";setA(d,bm);c.m.push({r:"assistant",c:bm});save();return}
+   if(uq.length<400&&(BOOKRE.test(uq)||MONEYMV.test(uq))&&!HOWTO.test(uq)){const bm="أنا مش بقدر أحجز ولا أدفع حاجة بنفسي — مفيش عندي وسيلة دفع أو حجز. اللي أقدر أعمله إني أدورلك على الخيارات والأسعار والمواعيد، وتنت تحجز وتدفع من الموقع أو التطبيق بنفسك. تحب أدورلك؟";setA(d,bm);c.m.push({r:"assistant",c:bm});save();return}
    // read links the user pasted
    const urls=(uq.match(/https?:\/\/[^\s]+/g)||[]).slice(0,2);
    if(urls.length){setA(d,"بقرا اللينك... 📖");let add="";for(const u of urls){try{const md=String(await jina(u,15000));add+="\n\n--- محتوى "+u+" ---\n"+md.slice(0,9000);if(!linkSrc)linkSrc={u:u,host:hostOf(u)||u,date:findDate(md)}}catch(e){add+="\n\n(معرفتش أفتح "+u+")"}}
