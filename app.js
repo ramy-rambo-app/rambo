@@ -969,8 +969,8 @@ async function probeTools(){const b=$("tProbe");if(b.dataset.busy)return;b.datas
  b.dataset.busy="";b.textContent="🔄 افحص الأدوات دلوقتي";renderTools();hint("خلصت الفحص — شوف حالة كل أداة تحت")}
 const VID_NEG="blurry, static, low quality, subtitles, watermark, deformed, distorted, extra fingers, bad hands";
 const VID_ROUTES=[
- {name:"wan",base:WAN,fn:0,mk:(img,en,sec,land)=>[img,en,6,VID_NEG,Math.min(5,Math.max(2,sec)),1,1,Math.floor(Math.random()*1e9),false]},
- {name:"ltx",base:VSPACE,fn:2,mk:(img,en,sec,land)=>[en,img,land?512:832,land?832:512,Math.min(5,Math.max(2,sec)),Math.floor(Math.random()*1e9),"conv",false,false,false]}
+ {name:"wan",land:false,base:WAN,fn:0,mk:(img,en,sec,land)=>[img,en,6,VID_NEG,Math.min(5,Math.max(2,sec)),1,1,Math.floor(Math.random()*1e9),false]},
+ {name:"ltx",land:true,base:VSPACE,fn:2,mk:(img,en,sec,land)=>[en,img,land?512:832,land?832:512,Math.min(5,Math.max(2,sec)),Math.floor(Math.random()*1e9),"conv",false,false,false]}
 ];
 async function stillForVideo(prompt){
  const clean=String(prompt||"").replace(/فيديو|فيديوهات|مقطع|ريل/g,"صورة");
@@ -1021,7 +1021,9 @@ async function motionFallback(prompt,c,d,srcIn){
  c.m.push({r:"assistant",c:"[صورة متحركة] "+prompt,media:{type:"image",url:src},prompt:prompt});save()}
 async function genVideo(prompt,imgFull,c){const d=bubble("a","بجهّز الفيديو... 🎬");
  try{
-  const sec=Math.min(5,Math.max(2,parseInt((String(prompt||"").match(/(\d)\s*(ثواني|ثانية|ثانيه|ثانيتين|sec|s\b)/)||[])[1])||4));
+  // «٥ ثواني» بأرقام عربية كانت بتتقري ٤ لأن \d مابيمسكش ٥. بنحوّل الأرقام الأول.
+  const pNum=String(prompt||"").replace(/[\u0660-\u0669\u06F0-\u06F9]/g,d=>String(d.charCodeAt(0)&0xF));
+  const sec=Math.min(5,Math.max(2,parseInt((pNum.match(/(\d)\s*(ثواني|ثانية|ثانيه|ثانيتين|sec|s\b)/)||[])[1])||4));
   const land=/أفقي|افقي|landscape|عريض/.test(prompt||"");
   const cart=/كرتون|انيميشن|أنيميشن|رسوم متحركة|animat|cartoon/i.test(prompt||"");
   let en=addLandmarks((await toEnglish(prompt,"video")).slice(0,520),prompt).slice(0,900);
@@ -1029,8 +1031,10 @@ async function genVideo(prompt,imgFull,c){const d=bubble("a","بجهّز الف�
   let src=imgFull;
   if(!src){setA(d,"برسم أول لقطة للفيديو... 🎨");src=await stillForVideo(prompt)}
   setA(d,"برفع الصورة وبهيّئ التوليد... 🎬");
-  let blob=null,quota=false,lastErr="",directUrl=null;
+  let blob=null,quota=false,lastErr="",directUrl=null,usedRoute=null;
   const vRoutes=VID_ROUTES.filter(r=>tAvail(r.name));
+  // لو المستخدم طلب أفقي، نجرّب المسار اللي بيدعم الأفقي الأول بدل ما نطلّع مربع ونسكت.
+  if(land)vRoutes.sort(function(a,b){return (b.land?1:0)-(a.land?1:0)});
   if(!vRoutes.length)throw new Error("down");
   for(const rt of vRoutes){if(blob||directUrl)break;
    let step="upload";
@@ -1047,7 +1051,7 @@ async function genVideo(prompt,imgFull,c){const d=bubble("a","بجهّز الف�
     try{blob=await fetchVid(u,ctl&&ctl.signal)}
     catch(e){if(/stopped|abort/i.test(String(e.message||e)))throw e;
      if(await probeVideo(u,12000))directUrl=u;else throw e}
-    if(blob||directUrl)tOk(rt.name);
+    if(blob||directUrl){tOk(rt.name);usedRoute=rt}
    }catch(e){if(/stopped|abort/i.test(String(e.message||e)))throw e;
     if(e.message==="quota"){quota=true;const st=tEnt(rt.name);st.cool=Date.now()+6*3600000;st.fail=(st.fail||0)+1;st.err="quota";tSave()}else{const tagged=new Error(step+" | "+String(e.message||e).slice(0,80));tFail(rt.name,tagged);lastErr=String(tagged.message).slice(0,110)}}
   }
@@ -1063,6 +1067,11 @@ async function genVideo(prompt,imgFull,c){const d=bubble("a","بجهّز الف�
   const cap=document.createElement("div");cap.className="src";
   cap.textContent=blob?"🎬 فيديو حقيقي — بيتشغّل لوحده، ومحفوظ عندك جوه التطبيق":"🎬 فيديو حقيقي — بيتشغّل لوحده (النسخة دي مش محفوظة عندك، حمّلها لو عايز تحتفظ بيها)";
   d.appendChild(cap);
+  if(land&&usedRoute&&usedRoute.land===false){
+   const nn=document.createElement("div");nn.className="src";
+   nn.textContent="(طلبت أفقي، والمسار اللي اشتغل دلوقتي مابيدعمش الأفقي — الفيديو طلع مربع. جرّب تاني لو لازم أفقي.)";
+   d.appendChild(nn);
+  }
   vidActs(d,url,prompt);
   const nm={r:"assistant",c:"[فيديو] "+prompt,media:{type:"video",id:id,url:url},vprompt:prompt};
   c.m.push(nm);save();
