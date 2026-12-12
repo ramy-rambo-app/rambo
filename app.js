@@ -174,26 +174,20 @@ function colorName(r,g,b){const mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;if
 const COLOR_WORDS=/أحمر|حمراء|أزرق|زرقاء|أصفر|صفراء|أخضر|خضراء|أسود|سوداء|أبيض|بيضاء|رمادي|رمادية|برتقالي|برتقالية|بنفسجي|سماوي|وردي/;
 const FEMC={أحمر:"حمراء",أزرق:"زرقاء",أصفر:"صفراء",أخضر:"خضراء",أسود:"سوداء",أبيض:"بيضاء",رمادي:"رمادية",برتقالي:"برتقالية",بنفسجي:"بنفسجية",سماوي:"سماوية",وردي:"وردية"};
 function imgFacts(img){try{const c=document.createElement("canvas"),s=32;c.width=s;c.height=s;const x=c.getContext("2d");x.drawImage(img,0,0,s,s);const d=x.getImageData(0,0,s,s).data;let r=0,g=0,b=0,n=0;const lum=[];for(let i=0;i<d.length;i+=4){r+=d[i];g+=d[i+1];b+=d[i+2];lum.push((d[i]+d[i+1]+d[i+2])/3);n++}r=Math.round(r/n);g=Math.round(g/n);b=Math.round(b/n);const mean=lum.reduce((a,v)=>a+v,0)/lum.length;const varr=lum.reduce((a,v)=>a+(v-mean)*(v-mean),0)/lum.length;return {w:img.width,h:img.height,rgb:[r,g,b],name:colorName(r,g,b),uniform:varr<25}}catch(e){return null}}
-// بنجمع مبالغ المستند إحنا ونديها للموديل جاهزة، بدل ما يجمّع في دماغه ويغلط.
+// الأرقام المرشحة لتخطيط الميزانية، مش مدخلات لعملية حسابية.
 function _amounts(txt){const _t=String(txt||"").replace(/--- حساب آلي[\s\S]*$/,"");return [...new Set((_t.match(/(?<![0-9\u0660-\u0669\-\/:])([0-9\u0660-\u0669]{4,})(?![0-9\u0660-\u0669\-\/:])/g)||[]).map(_numA).filter(v=>v!=null&&v>=1000&&!(v>=1900&&v<=2100)))]}
+// احسب بس قائمة واضحة فيها علامة جمع؛ ما تحوّلش رقم طلب أو تاريخ لمبلغ.
 function calcAsk(q){
  const t=String(q||"");
- const a=_amounts(t);
- if(a.length<2)return null;
- const rm=t.match(/([0-9\u0660-\u0669]{1,3}(?:[.,][0-9]+)?)\s*(?:%|٪|في المية|في الميه|بالمية|بالميه)/);
- const rate=rm?_numA(rm[1]):null;
- const hasRate=rate!=null&&rate>0&&rate<100;
- const askTotal=/إجمالي|اجمالي|مجموع/.test(t);
- const askDiff=/(فاضل|باقي|الفرق)/.test(t)&&a.length===2&&!askTotal;
- if(!askTotal&&!askDiff&&!hasRate)return null;
- if(!askTotal&&!askDiff&&hasRate&&!/احسب|حساب|كام/.test(t))return null;
- if(askDiff){const d=a[0]-a[1];return {sum:a.reduce((x,y)=>x+y,0),total:null,exp:d,short:a.join(" − "),txt:"الفرق بين "+a[0]+" و"+a[1]+" = "+d+"."}}
- const sum=a.reduce((x,y)=>x+y,0);
- let txt="المبالغ: "+a.join(" + ")+" = "+sum+".";
- let total=null;
- if(hasRate){const amt=Math.round(sum*rate)/100;const neg=/خصم|تخفيض|ناقص/.test(t);total=neg?sum-amt:sum+amt;
-  txt+="\nالنسبة "+rate+"٪ من "+sum+" = "+amt+".\n"+(neg?"الإجمالي بعد الخصم":"الإجمالي بعد الإضافة")+" = "+total+"."}
- return {sum:sum,total:total,exp:(total!=null?total:sum),short:a.join(" + ")+(hasRate?" مع نسبة "+rate+"٪":""),txt:txt}
+ if(!/^(?:احسب(?:لي|لى)?|كام(?: المجموع| الإجمالي)?|مجموع|إجمالي|اجمالي)\s+(?:(?:لي|لى|المجموع|الإجمالي|مجموع|إجمالي|اجمالي)\s+)?/.test(t))return null;
+ const d="[0-9٠-٩]", n=`(?:${d}{1,3}(?:[,٬]${d}{3})+|${d}+)(?:[.٫]${d}{1,2})?`;
+ const x=t.replace(/^(?:احسب(?:لي|لى)?|كام(?: المجموع| الإجمالي)?|مجموع|إجمالي|اجمالي)\s+(?:(?:لي|لى|المجموع|الإجمالي|مجموع|إجمالي|اجمالي)\s+)?/,"");
+ const m=x.match(new RegExp(`^(${n}(?:\\s*\\+\\s*${n})+)(?:\\s*(?:جنيه|جنيها|جنيهًا|ج\\.م))?(?:[؟?]?$|[،,]\\s*(?:رقم (?:الطلب|الفاتورة|المرجع)\\s*${d}+)[؟?]?$)$`));
+ if(!m||/\n/.test(x))return null;
+ const parts=m[1].split("+").map(v=>Math.round(_numA(v.replace("٫","."))*100));
+ const sum=parts.reduce((a,b)=>a+b,0);
+ if(!parts.every(Number.isSafeInteger)||!Number.isSafeInteger(sum)||sum>1e14)return null;
+ return m[1].trim()+" = "+new Intl.NumberFormat("en-US",{maximumFractionDigits:2}).format(sum/100)+"\nالمجموع اتحسب من الأرقام اللي كتبتها.";
 }
 const AR_D="٠١٢٣٤٥٦٧٨٩";
 function _numA(s){const t=String(s).replace(/[٬,\s]/g,"");let o="";for(const ch of t){const i=AR_D.indexOf(ch);o+=i>=0?String(i):ch}const v=Number(o);return Number.isFinite(v)?v:null}
@@ -645,6 +639,7 @@ async function send(text,imgData,opts){
  window.__webCtx="";
  const existing=cur();
  if(hasLegacyDoc(existing)){bubble("a",OLD_DOC_NOTICE);return}
+ if(!imgData){const result=calcAsk(text);if(result){if(!existing.m.length)existing.t=text.slice(0,40);existing.m.push({r:"user",c:text},{r:"assistant",c:result});render();save();return}}
  if(!imgData&&!lastPicPrompt&&text.length<160&&EDITV.test(text)&&PICTW.test(text)){const c0=cur();if(!c0.m.length)c0.t=text.slice(0,40);c0.m.push({r:"user",c:text});c0.m.push({r:"assistant",c:NOEDIT_ASK});render();save();return}
  if(isSexual(text)){const c0=cur();if(!c0.m.length)c0.t=text.slice(0,40);c0.m.push({r:"user",c:text});c0.m.push({r:"assistant",c:SEXUAL_REFUSE});render();save();return}
  mode=opts.mode||detectIntent(text,imgData,null);if(mode!=="chat")hint("فهمت إنك عايز: "+MODES[mode].n);
@@ -663,14 +658,13 @@ async function send(text,imgData,opts){
   finally{busy=false;setBusy(false);hint("")}
   return;
  }
- let model_text=text,show=text,calcUsed=null;
+ let model_text=text,show=text;
  if(!imgData&&mode==="plan"){try{const pa=_amounts(text);const hrs=/ساع|ساعة|يوم كامل|شغل كامل/.test(text);let pn="--- ملاحظات إلزامية من التطبيق على الخطة ---";let any=false;if(pa.length){pn+="\n- الأرقام اللي المستخدم ذكرها: "+pa.join("، ")+" جنيه. استخدمها زي ما هي جوه الخطة (وزّعها على الأيام لو طلب توزيع)، وممنوع تغيّر رقم أو تخترع رقم جديد.";any=true}if(!hrs){pn+="\n- المستخدم ماذكرش عدد ساعات في اليوم، فخلي كل يوم من ساعتين لتلاتة ساعات بالظبط، وماتكتبش ٨ ساعات.";any=true}if(any)model_text=(model_text||"")+"\n\n"+pn}catch(e){}}
  if(!imgData&&/(الصورة|الصوره|الورقة|الورقه|الورق|المستند|الملف)\s*(دي|ده|دى|اللي|الي|المرفق|المرفقه)/.test(text||"")||(!imgData&&/(في|فى)\s*(الصورة|الصوره|الورقة|الورقه)/.test(text||""))){
   // إشارة لصورة من غير صورة مرفوعة في الرسالة دي: التطبيق كان بيخترع أرقام ومحتوى من دمّه.
   window.__imgRef=1;
   model_text=(model_text||"")+"\n\n--- ملاحظة إلزامية: الرسالة دي بتشير لصورة أو ورقة، ومفيش صورة مرفوعة معاها. ممنوع تمامًا تخترع أو تخمّن أي محتوى أو أرقام أو أسماء عنها. لو هتجاوب، استخدم بس اللي اتكتب فعلاً في المحادثة قبل كده عنها؛ ولو مش موجود، قول إن الصورة مش مرفوعة في الرسالة دي ومحتاج تتبعت تاني. ---";
  }
- if(!imgData){calcUsed=calcAsk(text);if(calcUsed)model_text=(model_text||"")+"\n\n--- حساب آلي من التطبيق (أرقام مؤكدة، استخدمها زي ما هي ومتعيدش الحساب بنفسك، واذكر خطوات الحساب في سطرين على الأكثر) ---\n"+calcUsed.txt}
  if(imgData&&imgData.facts){const F=imgData.facts;model_text=(model_text||"اوصفلي الصورة دي")+"\n\n--- معلومات محسوبة من التطبيق عن الصورة (استخدمها زي ما هي ومتخمنش لونها) ---\nالأبعاد: "+F.w+"×"+F.h+". متوسط اللون: "+F.name+" (RGB "+F.rgb.join(", ")+"). "+(F.uniform?"الصورة شبه موحّدة — مفيش تفاصيل أو عناصر واضحة فيها، ولونها "+F.name+" وممنوع تقول لون تاني.":"فيها تفاصيل.")}
  const um={r:"user",c:model_text||"اوصفلي الصورة دي",show:show||"اوصفلي الصورة دي",img:imgData?imgData.thumb:undefined};
  if(!opts.regen){c.m.push(um)}render();
@@ -797,8 +791,6 @@ async function send(text,imgData,opts){
    if(fixed!==outF&&fixed.indexOf(__n)>=0){outF=fixed}else{outF+="\n\n(ملاحظة: لون الصورة فعلاً "+__n+" — ده محسوب من الصورة نفسها مش تخمين.)"}
   }}}catch(e){}
   outF=fixSums(outF);
-  if(calcUsed){try{const m=outF.match(/(?:الإجمالي|اجمالي|المجموع|مجموع|الفرق|الفاضل|فاضل|الباقي|باقي)[^\n0-9\u0660-\u0669]{0,25}([0-9\u0660-\u0669][0-9\u0660-\u0669٬,]{2,})/);const got=m?_numA(m[1]):null;
-   if(got!=null&&Math.abs(got-calcUsed.exp)>0.5)outF=outF+"\n\n⚠️ الحساب الصح: "+calcUsed.short+" = "+calcUsed.exp+"."}catch(e){}}
   outF=arSpace(outF);
   // ممنوع الرد يدّعي تعديل صورة في مسار المحادثة، لأن مسار المحادثة ما بيرسمش صور.
   if(!imgData&&/(تم تعديل الصورة|عدّلت الصورة|عدلت الصورة|اتعدلت الصورة|الصورة اتعدلت|تم تعديلها لتصبح)/.test(outF))outF=NOEDIT_CLAIM;
