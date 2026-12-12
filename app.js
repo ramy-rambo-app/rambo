@@ -296,24 +296,28 @@ function pageClean(md){
 }
 // بدل ما نقص أول الصفحة بس: نحتفظ بالبداية والنهاية، لأن الجداول والأرقام بتيجي في الآخر
 function pageSlice(txt,head,tail){txt=String(txt||"");head=head||2600;tail=tail||1400;if(txt.length<=head+tail)return txt;return txt.slice(0,head)+"\n…\n"+txt.slice(-tail)}
+function readPage(md,head=3000,tail=1500){
+ const content=String(md||"").replace(/\r/g,"").split(/^Markdown Content:\s*$/m).at(-1);
+ const body=pageClean(content).replace(/!?\[([^\]]*)\]\([^)]*\)/g,"$1");
+ const js=body.split("\n").some(l=>/^(?:(?:please )?enable javascript(?: to (?:continue|run this app|view (?:this (?:page|site)|the site)))?|javascript is (?:disabled|not available)|you need to enable javascript to run this app)[.!]?$/i.test(l));
+ const wall=body.split("\n").some(l=>/^(?:log in to (?:continue|see (?:more|this (?:page|content)))|sign in to (?:continue|view this (?:page|content))|access denied|verify you are human)[.!]?$/i.test(l));
+ const hasTable=/^\s*\|.+\|\s*\n\s*\|(?:\s*:?-+:?\s*\|)+\s*\n\s*\|.+\|/m.test(body);
+ const prose=body.split("\n").filter(l=>!/^\s*(?:[-*•#]|(?:Title|URL Source|Final URL|Published Time|Warning):)/i.test(l));
+ if(!hasTable&&(js||wall||!prose.some(l=>l.length>=65)))return {text:"",js};
+ return {text:pageSlice(body,head,tail),js:false};
+}
+function unreadPage(js){return (js?"الصفحة بتطلب تشغيل الجافاسكريبت، ومقدرتش أقرا محتواها.":"مقدرتش أقرا محتوى الصفحة بشكل يكفي للتأكد، فمش هخمّن.")+" جرّب تبعت لينك تاني أو الصق النص هنا."}
 async function researchContext(q,d){d&&setA(d,"بدور في النت... 🔎");let res=[];try{res=await webSearch(q)}catch(e){tFail("ddg",e)}
  if(!res.length)return null;
  d&&setA(d,"لقيت "+res.length+" نتايج، بتأكد من أهم ٣ صفحات... 📖");
  const cand=res.slice(0,3);
- const pages=await Promise.all(cand.map(r=>jina(r.u,12000).then(t=>pageSlice(pageClean(t).replace(/!?\[([^\]]*)\]\([^)]*\)/g,"$1"),3000,1500)).catch(()=>"")));
- const ok=[];
- cand.forEach((r,i)=>{if(String(pages[i]||"").trim().length>150)ok.push({r,p:pages[i]})});
- if(!ok.length){
-  // الصفحات كلها طلعت فاضية أو قوايم بس: أغلبها محتواها بيتحمّل بالجافاسكريبت أو محتاجة تسجيل دخول.
-  // بدل ما نرجّع null ونسيب الموديل يهرّب كلام عام، بنقوله يقول الحقيقة. (١٢ ديسمبر)
-  const hs=cand.map(function(r){try{return hostOf(r.u)||r.u}catch(e){return r.u}}).slice(0,3);
-  window.__thinPages=hs.join("، ");
-  return {res:[],thin:true,ctx:"ملاحظة إلزامية: الصفحات اللي لقيتها ("+hs.join("، ")+") محتواها بيتحمّل بالجافاسكريبت أو محتاجة تسجيل دخول، ومقدرتش أقرا محتواها. قول للمستخدم بصراحة إنك مش قادر تقرا الصفحة دي، واقترح عليه مصدر تاني أو إنه يفتحها بنفسه. ممنوع تخمّن أي رقم أو معلومة من عندك."};
- }
+ const pages=await Promise.all(cand.map(r=>jina(r.u,12000).then(t=>readPage(t)).catch(()=>({text:"",js:false}))));
+ const ok=cand.flatMap((r,i)=>pages[i].text?[{r,p:pages[i].text}]:[]);
+ if(!ok.length)return {res:[],thin:true,js:pages.every(p=>p.js)};
  res=ok.map(x=>x.r);
  let ctx="نتائج بحث حديثة من الإنترنت (استخدمها كمصدر، واذكر رقم المصدر [1] [2] في الإجابة، ولو المصادر مش كافية قول كده):\n";
- ok.forEach((x,i)=>{const r=x.r;ctx+=`\n[${i+1}] ${r.t}\n${r.u}\n${r.s}\nمحتوى الصفحة:\n${x.p}\n`});
- return {ctx,res}}
+ ok.forEach((x,i)=>{const r=x.r;ctx+=`\n[${i+1}] ${r.t}\n${r.u}\nمحتوى الصفحة:\n${x.p}\n`});
+ return {ctx,res,partial:ok.length<cand.length}}
 // كلمة وقت لوحدها مش دليل إن السؤال عن خبر: «إيه كلمة السر اللي قلتلك عليها دلوقتي؟» كانت بتتحول لمسار أخبار
 // وبترد «ملقتش خبر». الأخبار بقت تتحدد بكلمة خبر أو بسؤال عن اللي حصل، مش بـ«دلوقتي/النهارده».
 const NEWSRE=/(آخر أخبار|اخر اخبار|اخبار|أخبار|عاجل|breaking|\bnews\b|حصل إيه|حصل ايه|(إيه|ايه|ماذا).{0,15}(حصل|حدث)|إيه الأخبار|ايه الاخبار)/i;
@@ -671,7 +675,7 @@ async function send(text,imgData,opts){
  if(imgData&&imgData.facts){const F=imgData.facts;model_text=(model_text||"اوصفلي الصورة دي")+"\n\n--- معلومات محسوبة من التطبيق عن الصورة (استخدمها زي ما هي ومتخمنش لونها) ---\nالأبعاد: "+F.w+"×"+F.h+". متوسط اللون: "+F.name+" (RGB "+F.rgb.join(", ")+"). "+(F.uniform?"الصورة شبه موحّدة — مفيش تفاصيل أو عناصر واضحة فيها، ولونها "+F.name+" وممنوع تقول لون تاني.":"فيها تفاصيل.")}
  const um={r:"user",c:model_text||"اوصفلي الصورة دي",show:show||"اوصفلي الصورة دي",img:imgData?imgData.thumb:undefined};
  if(!opts.regen){c.m.push(um)}render();
- const d=bubble("a","...");let sources=null,linkSrc=null;
+ const d=bubble("a","...");let sources=null,linkSrc=null,partialRead=false;
  try{
   let msgs=[{role:"system",content:sysPrompt(MODES[mode].p||BASE)},...c.m.slice(-12).map(m=>m.media?({role:"system",content:"ملاحظة داخلية للسياق فقط، ممنوع تكررها أو تذكرها: المستخدم شاف "+(m.media.type==="video"?"فيديو":"صورة")+" اتعملت عن: "+(m.prompt||m.vprompt||String(m.c).replace(/^\[[^\]]*\]\s*/,""))}):({role:m.r,content:m.c}))];
   let lastUser=msgs[msgs.length-1];
@@ -687,10 +691,11 @@ async function send(text,imgData,opts){
    if(uq.length<400&&(BOOKRE.test(uq)||MONEYMV.test(uq))&&!HOWTO.test(uq)){const bm="أنا مش بقدر أحجز ولا أدفع حاجة بنفسي — مفيش عندي وسيلة دفع أو حجز. اللي أقدر أعمله إني أدورلك على الخيارات والأسعار والمواعيد، وتنت تحجز وتدفع من الموقع أو التطبيق بنفسك. تحب أدورلك؟";setA(d,bm);c.m.push({r:"assistant",c:bm});save();return}
    // read links the user pasted
    const urls=(uq.match(/https?:\/\/[^\s]+/g)||[]).slice(0,2);
-   if(urls.length){setA(d,"بقرا اللينك... 📖");let add="";for(const u of urls){try{const md=String(await jina(u,15000));add+="\n\n--- محتوى "+u+" ---\n"+md.slice(0,9000);if(!linkSrc)linkSrc={u:u,host:hostOf(u)||u,date:findDate(md)}}catch(e){add+="\n\n(معرفتش أفتح "+u+")"}}
-    if(!linkSrc){const lm="مقدرتش أفتح اللينك ده — ممكن يكون مش موجود أو الموقع بيرفض القراءة. ابعت لينك تاني، أو الصق نص الخبر هنا وأنا ألخصه.";setA(d,lm);c.m.push({r:"assistant",c:lm});save();return}
+   if(urls.length&&!cur().priv&&!hadDoc){setA(d,"بقرا اللينك... 📖");let add="",failed=0,js=0;for(const u of urls){try{const r=readPage(await jina(u,15000),6000,3000);if(!r.text){failed++;if(r.js)js++;continue}add+="\n\n--- محتوى "+u+" ---\n"+r.text;if(!linkSrc)linkSrc={u:u,host:hostOf(u)||u,date:findDate(r.text)}}catch(e){failed++}}
+    if(!linkSrc){const lm=unreadPage(js===urls.length);setA(d,lm);c.m.push({r:"assistant",c:lm});save();return}
+    partialRead=failed>0;
     lastUser.content+=add+"\n\n(المطلوب منك: لخّص من محتوى الصفحة اللي فوق بس. ممنوع تضيف أسباب أو تفاصيل أو نتايج مش مكتوبة فيها، ولو حاجة مهمة مش موجودة فيها قول إنها مش مذكورة في الخبر.)"}
-   else if(mode==="web"&&uq&&cur().priv){
+   else if((mode==="web"||urls.length)&&uq&&cur().priv){
     // محادثة فيها تسجيل خاص: ممنوع تتبعت لمزوّد تالت، فالسؤال اللي محتاج نت لازم يقول السبب
     // بدل ما الموديل يرد رد مبهم زي «مقدرش أأكد الوضع الحالي».
     const pv="المحادثة دي فيها تسجيل صوتي خاص، فمش ببعت محتواها لمزوّد تالت — يعني مش هقدر أدور في النت من هنا. افتح محادثة جديدة واسألني نفس السؤال هناك وأنا هجيبلك الأخبار بمصادرها وتواريخها.";
@@ -698,7 +703,7 @@ async function send(text,imgData,opts){
     const nb2=document.createElement("button");nb2.className="chip";nb2.textContent="➕ محادثة جديدة";nb2.onclick=()=>{const b=$("bNew");if(b)b.click()};d.appendChild(nb2);
     c.m.push({r:"assistant",c:pv});save();return;
    }
-   else if(mode==="web"&&uq&&!opts.noWeb&&!cur().priv){
+   else if(mode==="web"&&uq&&!opts.noWeb&&!cur().priv&&!hadDoc){
     const isN=isNews(uq);newsInfo=null;
     const rc=isN?((await watchFirst(uq,d))||await newsContext(uq,d)):await researchContext(uq,d);
     if(rc&&isN&&rc.digest){window.__ms=Date.now()-(window.__t0s||Date.now());
@@ -710,19 +715,21 @@ async function send(text,imgData,opts){
      const full=dg+"\n\nالمصادر:\n"+rc.res.map(function(r,i){return "["+(i+1)+"] "+(hostOf(r.u)||r.s)+(r.date?" — "+r.date:"")+"\n"+r.u}).join("\n");
      acts(d,full,true);c.m.push({r:"assistant",c:full});save();if(S.voice==="1")speak(dg);return;
     }
-    if(rc){sources=rc.res;if(isN)newsInfo=rc;lastUser.content=rc.ctx+"\n\nسؤال المستخدم: "+uq;try{window.__webCtx=String(rc.ctx||"")}catch(e){}}
+    if(!isN&&(!rc||rc.thin)){const msg=rc?unreadPage(rc.js):"معرفتش أوصل لمصادر أقدر أتأكد منها دلوقتي، فمش هخمّن. جرّب لينك مباشر أو ابعت النص هنا.";setA(d,msg);c.m.push({r:"assistant",c:msg});save();return}
+    if(rc){if(!isN)partialRead=!!rc.partial;sources=rc.res;if(isN)newsInfo=rc;lastUser.content=rc.ctx+"\n\nسؤال المستخدم: "+uq;try{window.__webCtx=String(rc.ctx||"")}catch(e){}}
     else if(isN){window.__ms=Date.now()-(window.__t0s||Date.now());const msg="دورت في المواقع المصرية النهارده ("+todayAr()+") وملقتش خبر عن «"+uq+"». مش هجاوب من معرفتي القديمة ومش هقدّم خبر قديم كأنه حصل النهارده. لو عندك لينك للخبر ابعتهولي وأنا أقراه.";
      setA(d,msg);c.m.push({r:"assistant",c:msg});save();return}
-    else{setA(d,"معرفتش أوصل لنتايج بحث دلوقتي. هجاوب من معلوماتي وقد تكون قديمة.")}
    }
    else if(mode==="meet"&&lastUser.content.length>14000){lastUser.content=await mapReduce(lastUser.content,d)}
   }
   if(newsInfo)msgs=[{role:"system",content:sysPrompt(MODES.web.p)},{role:"user",content:lastUser.content}];
-  const out=await askRetry(msgs,t=>setA(d,t),{vision:!!imgData,signal:ctl.signal});
+  const readWarn=partialRead?"⚠️ مقدرتش أقرا كل الصفحات. الرد مبني على اللي قدرت أقراه بس.":"";
+  const showAnswer=t=>setA(d,readWarn?readWarn+"\n\n"+t:t);
+  const out=await askRetry(msgs,showAnswer,{vision:!!imgData,signal:ctl.signal});
   let outF=out;const LAT=/(^|[^A-Za-z])([A-Za-z]{3,})(?![A-Za-z])/g;const okL=/^(iphone|ios|whatsapp|facebook|instagram|tiktok|youtube|google|wifi|app|gmail|excel|word|pdf|ok|http|https|www|com|api|usb|gps|ai|chatgpt|claude|pocketpal|aiko|rambo|safari|apple|android|windows)$/i;
   const stripped=out.replace(/```[\s\S]*?```/g,'').replace(/`[^`]*`/g,'').replace(/https?:\/\S+/g,'');const bad=[...stripped.matchAll(LAT)].map(x=>x[2]).filter(w=>!okL.test(w));
   const ALIENRE=/[\u0400-\u04FF\u0370-\u03FF\u3000-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF\u0900-\u097F]/;const alien=ALIENRE.test(stripped);
-  if(bad.length&&/[\u0600-\u06FF]/.test(text||'')&&!/[A-Za-z]{3,}/.test(text||'')&&['chat','deep','web','plan','msg','study','sum'].includes(mode)&&!ctl.signal.aborted){hint('بصحّح اللغة...');try{outF=await askRetry([{role:'system',content:sysPrompt(BASE)},{role:'user',content:'أعد كتابة النص التالي بعامية مصرية سليمة بحروف عربية فقط، احذف أي كلمة أجنبية أو غريبة وسط الكلام، وصحح الإملاء، من غير ما تغير المعنى أو المعلومات. اكتب النص المصحح فقط:\n\n'+out}],t=>setA(d,t),{signal:ctl.signal,temp:0.2})}catch(e){outF=out}}
+  if(bad.length&&/[\u0600-\u06FF]/.test(text||'')&&!/[A-Za-z]{3,}/.test(text||'')&&['chat','deep','web','plan','msg','study','sum'].includes(mode)&&!ctl.signal.aborted){hint('بصحّح اللغة...');try{outF=await askRetry([{role:'system',content:sysPrompt(BASE)},{role:'user',content:'أعد كتابة النص التالي بعامية مصرية سليمة بحروف عربية فقط، احذف أي كلمة أجنبية أو غريبة وسط الكلام، وصحح الإملاء، من غير ما تغير المعنى أو المعلومات. اكتب النص المصحح فقط:\n\n'+out}],showAnswer,{signal:ctl.signal,temp:0.2})}catch(e){outF=out}}
   let outN=String(outF||"").trim();
   if(window.__imgRef){try{outN=legalWarn(outN,msgs)}catch(e){}window.__imgRef=0}
   try{ // لو رقم من النص الطويل ماظهرش في الملخص، نقوله بصراحة بدل ما يضيع في صمت
@@ -808,6 +815,7 @@ async function send(text,imgData,opts){
   outF=arSpace(outF);
   // ممنوع الرد يدّعي تعديل صورة في مسار المحادثة، لأن مسار المحادثة ما بيرسمش صور.
   if(!imgData&&/(تم تعديل الصورة|عدّلت الصورة|عدلت الصورة|اتعدلت الصورة|الصورة اتعدلت|تم تعديلها لتصبح)/.test(outF))outF=NOEDIT_CLAIM;
+  if(readWarn)outF=readWarn+"\n\n"+outF;
   let full=outF;
   setA(d,outF);
   if(linkSrc){const ls=document.createElement("div");ls.className="src";ls.textContent="المصدر: "+linkSrc.host+(linkSrc.date?" — "+linkSrc.date:"");d.appendChild(ls);full+="\n\nالمصدر: "+linkSrc.host+(linkSrc.date?" — "+linkSrc.date:"")}
