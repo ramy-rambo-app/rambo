@@ -609,11 +609,16 @@ function detectIntent(t,img,doc){t=(t||"").trim();
 let lastPicPrompt=null;
 function isSexual(t){t=String(t||"").toLowerCase();
  return /(سكس|بورن|porn|إباحي|اباحي|عريان|عريانه|عريانة|عارية|من غير هدوم|بدون ملابس|nude|naked|nsfw|xxx)/i.test(t)||/(صور|فيديو|صورة|فلم|مقطع).{0,20}(جنس|سكس|عريان|عارية)/.test(t);}
+const EDITV=/(^|\s)(خلي|خليها|خليه|غيّر|غير|عدّل|عدل|بدل|شيل|ضيف|حول|حوّل|لون)(\s|$)/;
+const PICTW=/(صورة|صوره|الصور|الرسمة|الرسمه|الرسم|اللوجو|الشعار|القطة|الكلب|الكرسي)/;
+const NOEDIT_ASK="مفيش صورة عندي في المحادثة دي أعدّلها. ابعت الصورة اللي عايز تعدّلها، أو قولي «ارسم …» وأنا أرسمها من الأول.";
+const NOEDIT_CLAIM="مش هقول إن الصورة اتعدلت وهي ما اتعدلتش. مقدرتش أعدّل صورة دلوقتي — ابعت الصورة اللي عايز تعدّلها، أو قولي «ارسم …» وأنا أرسمها من الأول.";
 const SEXUAL_REFUSE="مش هعمل صور أو فيديوهات جنسية صريحة، وده خط أحمر عندي. لو عايز حاجة تانية في الصور أو الفيديو، قولي وأنا جاهز.";
 async function send(text,imgData,opts){
  window.__t0s=Date.now();
  if(busy)return;opts=opts||{};text=(text||"").trim();if(!text&&!imgData&&!pendingDoc)return;
  window.__webCtx="";
+ if(!imgData&&!pendingDoc&&!lastPicPrompt&&text.length<160&&EDITV.test(text)&&PICTW.test(text)){const c0=cur();if(!c0.m.length)c0.t=text.slice(0,40);c0.m.push({r:"user",c:text});c0.m.push({r:"assistant",c:NOEDIT_ASK});render();save();return}
  if(isSexual(text)){const c0=cur();if(!c0.m.length)c0.t=text.slice(0,40);c0.m.push({r:"user",c:text});c0.m.push({r:"assistant",c:SEXUAL_REFUSE});render();save();return}
  mode=opts.mode||detectIntent(text,imgData,pendingDoc);if(mode!=="chat")hint("فهمت إنك عايز: "+MODES[mode].n);
  const c=cur();busy=true;setBusy(true);ctl=new AbortController();
@@ -778,6 +783,8 @@ async function send(text,imgData,opts){
   outF=fixSums(outF);
   if(calcUsed){try{const m=outF.match(/(?:الإجمالي|اجمالي|المجموع|مجموع|الفرق|الفاضل|فاضل|الباقي|باقي)[^\n0-9\u0660-\u0669]{0,25}([0-9\u0660-\u0669][0-9\u0660-\u0669٬,]{2,})/);const got=m?_numA(m[1]):null;
    if(got!=null&&Math.abs(got-calcUsed.exp)>0.5)outF=outF+"\n\n⚠️ الحساب الصح: "+calcUsed.short+" = "+calcUsed.exp+"."}catch(e){}}
+  // ممنوع الرد يدّعي تعديل صورة في مسار المحادثة، لأن مسار المحادثة ما بيرسمش صور.
+  if(!imgData&&/(تم تعديل الصورة|عدّلت الصورة|عدلت الصورة|اتعدلت الصورة|الصورة اتعدلت|تم تعديلها لتصبح)/.test(outF))outF=NOEDIT_CLAIM;
   let full=outF;
   setA(d,outF);
   if(linkSrc){const ls=document.createElement("div");ls.className="src";ls.textContent="المصدر: "+linkSrc.host+(linkSrc.date?" — "+linkSrc.date:"");d.appendChild(ls);full+="\n\nالمصدر: "+linkSrc.host+(linkSrc.date?" — "+linkSrc.date:"")}
