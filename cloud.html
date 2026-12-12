@@ -36,6 +36,7 @@ header h1 span{background:linear-gradient(90deg,var(--ac),var(--ac2));-webkit-ba
 #bar{padding:8px 10px calc(env(safe-area-inset-bottom) + 8px);border-top:1px solid #2a2f3b;background:var(--bg)}
 #row{display:flex;gap:6px;align-items:flex-end}
 textarea{flex:1;background:var(--card);color:var(--tx);border:1px solid #2a2f3b;border-radius:16px;padding:10px 12px;font:inherit;resize:none;max-height:140px;min-height:44px;direction:rtl}
+.rb.file{display:grid;place-items:center;text-decoration:none}
 .rb{width:44px;height:44px;border-radius:50%;border:0;background:var(--card);color:var(--tx);font-size:20px;flex:none;border:1px solid #2a2f3b}
 .rb.send{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#111;font-weight:700;border:0}
 .rb.rec{background:var(--err);animation:p 1s infinite}
@@ -91,17 +92,16 @@ textarea.big{height:90px}
     <div id="hint"></div>
     <div id="row">
       <button class="rb" id="bImg" title="صورة">📷</button>
-      <button class="rb" id="bFile" title="ملف">📎</button>
+      <a class="rb file" id="bFile" href="./index.html" target="_blank" rel="noopener" title="قراءة مستند على الجهاز" aria-label="قراءة مستند على الجهاز">📎</a>
       <button class="rb" id="bMeet" title="اجتماع">🎙️</button>
       <button class="rb" id="bMic" title="إملاء">🎤</button>
       <textarea id="in" rows="1" placeholder="اكتب لرامبو..."></textarea>
       <button class="rb send" id="bSend">➤</button>
     </div>
-    <div class="ver" id="verLine">رامبو نسخة 4.52 — 11 ديسمبر 2026</div>
+    <div class="ver" id="verLine">رامبو نسخة 4.53 — 11 ديسمبر 2026</div>
   </div>
 </div>
 <input type="file" id="fImg" accept="image/*" hidden>
-<input type="file" id="fDoc" accept=".txt,.md,.csv,.json,.pdf,.docx,.html,.xml,.log,text/*,application/pdf,image/*" hidden>
 <input type="file" id="fAud" accept="audio/*,video/*,.m4a,.mp3,.wav,.mp4,.aac,.ogg" hidden>
 
 <div class="sheet" id="shMeet"><div><h3>اجتماع / تسجيل</h3><label style="display:block;margin:6px 0">لغة الكلام في التسجيل (لو أجنبي هترجمه للعربي)</label><select id="aLang" style="width:100%;padding:12px;border-radius:12px;background:#1b1e2a;color:#fff;border:1px solid #333;font-size:16px;margin-bottom:8px"><option value="auto">تلقائي (يكتشف اللغة)</option><option value="ar">عربي</option><option value="en">English</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="es">Español</option><option value="it">Italiano</option><option value="tr">Türkçe</option><option value="ru">Русский</option><option value="zh">中文</option><option value="ja">日本語</option><option value="ko">한국어</option><option value="hi">हिन्दी</option><option value="pt">Português</option></select><button class="big" id="mRec">⏺️ ابدأ تسجيل اجتماع دلوقتي</button><button class="big" id="mUp">📂 ارفع تسجيل صوتي لتفريغه</button><button class="big" id="mClose">إغلاق</button></div></div>
@@ -122,14 +122,14 @@ textarea.big{height:90px}
   <select id="sLang"><option value="ar-EG">عربي (مصر)</option><option value="en-US">English</option></select>
   <button class="big" id="bTools">🧰 الأدوات المجانية — الحالة والحدود</button>
   <button class="big" id="bClr">مسح كل المحادثات</button>
-  <div class="src" id="verSet" style="margin-top:10px;text-align:center">رامبو نسخة 4.52 — 11 ديسمبر 2026</div>
+  <div class="src" id="verSet" style="margin-top:10px;text-align:center">رامبو نسخة 4.53 — 11 ديسمبر 2026</div>
   <button class="big" id="cS">تم</button>
 </div></div>
 <div class="sheet" id="shTools"><div><h3>الأدوات المجانية</h3><div id="tList"></div><button class="big" id="tProbe">🔄 افحص الأدوات دلوقتي</button><button class="big" id="tClose">إغلاق</button></div></div>
 
-<script src="auth.js?v=4.52"></script>
-<script src="fetchbox.js?v=4.52"></script>
-<script src="extract.js?v=4.52"></script>
-<script src="app.js?v=4.52"></script>
+<script src="auth.js?v=4.53"></script>
+<script src="fetchbox.js?v=4.53"></script>
+<script src="extract.js?v=4.53"></script>
+<script src="app.js?v=4.53"></script>
 </body>
 </html>

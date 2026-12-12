@@ -92,7 +92,7 @@ try{
 // مفيش نص مستند يتخزن على الجهاز في الوضع المحلي
 try{Object.keys(localStorage).filter(k=>k.indexOf("rambo.tr.")===0).forEach(k=>localStorage.removeItem(k))}catch(e){}
 
-let mode="chat",busy=false,ctl=null,pendingDoc=null,pendingVid=null;
+let mode="chat",busy=false,ctl=null,pendingVid=null;
 const save=()=>{try{localStorage.setItem("rambo.s",JSON.stringify(S))}catch(e){}
  if(S.localOnly)return;
  const _tot=CH.length;
@@ -195,7 +195,6 @@ function calcAsk(q){
   txt+="\nالنسبة "+rate+"٪ من "+sum+" = "+amt+".\n"+(neg?"الإجمالي بعد الخصم":"الإجمالي بعد الإضافة")+" = "+total+"."}
  return {sum:sum,total:total,exp:(total!=null?total:sum),short:a.join(" + ")+(hasRate?" مع نسبة "+rate+"٪":""),txt:txt}
 }
-function sumHint(txt,q){if(!/إجمالي|اجمالي|مجموع|كام|احسب|حساب|الفلوس|المدفوع/.test(String(q||"")))return null;const a=_amounts(txt);if(a.length<2)return null;return {list:a,sum:a.reduce((x,y)=>x+y,0)}}
 const AR_D="٠١٢٣٤٥٦٧٨٩";
 function _numA(s){const t=String(s).replace(/[٬,\s]/g,"");let o="";for(const ch of t){const i=AR_D.indexOf(ch);o+=i>=0?String(i):ch}const v=Number(o);return Number.isFinite(v)?v:null}
 function _fmtA(v,like){const s=String(Math.round(v));return /[٠-٩]/.test(String(like))?s.replace(/\d/g,d=>AR_D[+d]):s}
@@ -642,13 +641,15 @@ const NOEDIT_CLAIM="مش هقول إن الصورة اتعدلت وهي ما ا�
 const SEXUAL_REFUSE="مش هعمل صور أو فيديوهات جنسية صريحة، وده خط أحمر عندي. لو عايز حاجة تانية في الصور أو الفيديو، قولي وأنا جاهز.";
 async function send(text,imgData,opts){
  window.__t0s=Date.now();
- if(busy)return;opts=opts||{};text=(text||"").trim();if(!text&&!imgData&&!pendingDoc)return;
+ if(busy)return;opts=opts||{};text=(text||"").trim();if(!text&&!imgData)return;
  window.__webCtx="";
- if(!imgData&&!pendingDoc&&!lastPicPrompt&&text.length<160&&EDITV.test(text)&&PICTW.test(text)){const c0=cur();if(!c0.m.length)c0.t=text.slice(0,40);c0.m.push({r:"user",c:text});c0.m.push({r:"assistant",c:NOEDIT_ASK});render();save();return}
+ const existing=cur();
+ if(hasLegacyDoc(existing)){bubble("a",OLD_DOC_NOTICE);return}
+ if(!imgData&&!lastPicPrompt&&text.length<160&&EDITV.test(text)&&PICTW.test(text)){const c0=cur();if(!c0.m.length)c0.t=text.slice(0,40);c0.m.push({r:"user",c:text});c0.m.push({r:"assistant",c:NOEDIT_ASK});render();save();return}
  if(isSexual(text)){const c0=cur();if(!c0.m.length)c0.t=text.slice(0,40);c0.m.push({r:"user",c:text});c0.m.push({r:"assistant",c:SEXUAL_REFUSE});render();save();return}
- mode=opts.mode||detectIntent(text,imgData,pendingDoc);if(mode!=="chat")hint("فهمت إنك عايز: "+MODES[mode].n);
+ mode=opts.mode||detectIntent(text,imgData,null);if(mode!=="chat")hint("فهمت إنك عايز: "+MODES[mode].n);
  const c=cur();busy=true;setBusy(true);ctl=new AbortController();
- if(c.m.length===0)c.t=(text||pendingDoc&&pendingDoc.name||"صورة").slice(0,40);
+ if(c.m.length===0)c.t=(text||"صورة").slice(0,40);
  if(mode==="pic"&&!imgData){c.m.push({r:"user",c:text});render();const isEdit=lastPicPrompt&&/(^|\s)(\u062e\u0644\u064a|\u062e\u0644\u064a\u0647\u0627|\u062e\u0644\u064a\u0647|\u063a\u064a\u0651\u0631|\u063a\u064a\u0631|\u0639\u062f\u0651\u0644|\u0639\u062f\u0644|\u0628\u062f\u0644|\u0634\u064a\u0644|\u0636\u064a\u0641)(\s|$)/.test(text);
  const pp=(/^(اعرضها|ورينيها|وريني الصورة|اعرض الصورة|ارسمها|ارسمه|اعملها)/.test(text)&&lastPicPrompt)?lastPicPrompt:(isEdit?(text+" (\u0646\u0641\u0633 \u0627\u0644\u0645\u0643\u0627\u0646 \u0648\u0627\u0644\u062a\u0641\u0627\u0635\u064a\u0644 \u0627\u0644\u062a\u0627\u0646\u064a\u0629 \u0632\u064a \u0642\u0628\u0644: "+lastPicPrompt+")"):text);return genImage(pp,c)}
  if(mode==="vid"){c.m.push({r:"user",c:text,img:imgData&&imgData.thumb});render();const v=pendingVid;pendingVid=null;return genVideo(text,imgData&&imgData.full,c)}
@@ -662,16 +663,14 @@ async function send(text,imgData,opts){
   finally{busy=false;setBusy(false);hint("")}
   return;
  }
- let model_text=text,show=text;
- let hadDoc=!!pendingDoc,calcUsed=null;
- if(pendingDoc){const __docTxt=String(pendingDoc.text||""),__ocr=/\(OCR/.test(pendingDoc.name);model_text=(text||"لخّص الملف ده وطلّع أهم النقاط")+"\n\n--- محتوى الملف ("+pendingDoc.name+") ---\n"+pendingDoc.text+(__ocr?"\n\n--- ملاحظة إلزامية: النص ده مستخرج بالـOCR من صورة، وأرقامه غير مؤكدة. لو هتذكر أي رقم أو تاريخ منه، اكتبه زي ما هو وقل إنه غير مؤكد، ولو الرقم مش واضح قول «الرقم مش واضح في المستند». ممنوع تقدّم رقم من المستند على إنه مؤكد. ---":"");const __h=__ocr?null:sumHint(__docTxt,text);if(__h)model_text+="\n\n--- حساب آلي من التطبيق (استخدم الرقم ده زي ما هو، متجمعهاش بنفسك) ---\nالمبالغ الظاهرة في الملف: "+__h.list.join("، ")+". مجموعها = "+__h.sum+".";show="📎 "+pendingDoc.name+"\n"+(text||"لخّص الملف ده");pendingDoc=null;hint("")}
- if(!hadDoc&&!imgData&&mode==="plan"){try{const pa=_amounts(text);const hrs=/ساع|ساعة|يوم كامل|شغل كامل/.test(text);let pn="--- ملاحظات إلزامية من التطبيق على الخطة ---";let any=false;if(pa.length){pn+="\n- الأرقام اللي المستخدم ذكرها: "+pa.join("، ")+" جنيه. استخدمها زي ما هي جوه الخطة (وزّعها على الأيام لو طلب توزيع)، وممنوع تغيّر رقم أو تخترع رقم جديد.";any=true}if(!hrs){pn+="\n- المستخدم ماذكرش عدد ساعات في اليوم، فخلي كل يوم من ساعتين لتلاتة ساعات بالظبط، وماتكتبش ٨ ساعات.";any=true}if(any)model_text=(model_text||"")+"\n\n"+pn}catch(e){}}
- if(!hadDoc&&!imgData&&/(الصورة|الصوره|الورقة|الورقه|الورق|المستند|الملف)\s*(دي|ده|دى|اللي|الي|المرفق|المرفقه)/.test(text||"")||(!imgData&&!hadDoc&&/(في|فى)\s*(الصورة|الصوره|الورقة|الورقه)/.test(text||""))){
+ let model_text=text,show=text,calcUsed=null;
+ if(!imgData&&mode==="plan"){try{const pa=_amounts(text);const hrs=/ساع|ساعة|يوم كامل|شغل كامل/.test(text);let pn="--- ملاحظات إلزامية من التطبيق على الخطة ---";let any=false;if(pa.length){pn+="\n- الأرقام اللي المستخدم ذكرها: "+pa.join("، ")+" جنيه. استخدمها زي ما هي جوه الخطة (وزّعها على الأيام لو طلب توزيع)، وممنوع تغيّر رقم أو تخترع رقم جديد.";any=true}if(!hrs){pn+="\n- المستخدم ماذكرش عدد ساعات في اليوم، فخلي كل يوم من ساعتين لتلاتة ساعات بالظبط، وماتكتبش ٨ ساعات.";any=true}if(any)model_text=(model_text||"")+"\n\n"+pn}catch(e){}}
+ if(!imgData&&/(الصورة|الصوره|الورقة|الورقه|الورق|المستند|الملف)\s*(دي|ده|دى|اللي|الي|المرفق|المرفقه)/.test(text||"")||(!imgData&&/(في|فى)\s*(الصورة|الصوره|الورقة|الورقه)/.test(text||""))){
   // إشارة لصورة من غير صورة مرفوعة في الرسالة دي: التطبيق كان بيخترع أرقام ومحتوى من دمّه.
   window.__imgRef=1;
   model_text=(model_text||"")+"\n\n--- ملاحظة إلزامية: الرسالة دي بتشير لصورة أو ورقة، ومفيش صورة مرفوعة معاها. ممنوع تمامًا تخترع أو تخمّن أي محتوى أو أرقام أو أسماء عنها. لو هتجاوب، استخدم بس اللي اتكتب فعلاً في المحادثة قبل كده عنها؛ ولو مش موجود، قول إن الصورة مش مرفوعة في الرسالة دي ومحتاج تتبعت تاني. ---";
  }
- if(!hadDoc&&!imgData){calcUsed=calcAsk(text);if(calcUsed)model_text=(model_text||"")+"\n\n--- حساب آلي من التطبيق (أرقام مؤكدة، استخدمها زي ما هي ومتعيدش الحساب بنفسك، واذكر خطوات الحساب في سطرين على الأكثر) ---\n"+calcUsed.txt}
+ if(!imgData){calcUsed=calcAsk(text);if(calcUsed)model_text=(model_text||"")+"\n\n--- حساب آلي من التطبيق (أرقام مؤكدة، استخدمها زي ما هي ومتعيدش الحساب بنفسك، واذكر خطوات الحساب في سطرين على الأكثر) ---\n"+calcUsed.txt}
  if(imgData&&imgData.facts){const F=imgData.facts;model_text=(model_text||"اوصفلي الصورة دي")+"\n\n--- معلومات محسوبة من التطبيق عن الصورة (استخدمها زي ما هي ومتخمنش لونها) ---\nالأبعاد: "+F.w+"×"+F.h+". متوسط اللون: "+F.name+" (RGB "+F.rgb.join(", ")+"). "+(F.uniform?"الصورة شبه موحّدة — مفيش تفاصيل أو عناصر واضحة فيها، ولونها "+F.name+" وممنوع تقول لون تاني.":"فيها تفاصيل.")}
  const um={r:"user",c:model_text||"اوصفلي الصورة دي",show:show||"اوصفلي الصورة دي",img:imgData?imgData.thumb:undefined};
  if(!opts.regen){c.m.push(um)}render();
@@ -691,7 +690,7 @@ async function send(text,imgData,opts){
    if(uq.length<400&&(BOOKRE.test(uq)||MONEYMV.test(uq))&&!HOWTO.test(uq)){const bm="أنا مش بقدر أحجز ولا أدفع حاجة بنفسي — مفيش عندي وسيلة دفع أو حجز. اللي أقدر أعمله إني أدورلك على الخيارات والأسعار والمواعيد، وتنت تحجز وتدفع من الموقع أو التطبيق بنفسك. تحب أدورلك؟";setA(d,bm);c.m.push({r:"assistant",c:bm});save();return}
    // read links the user pasted
    const urls=(uq.match(/https?:\/\/[^\s]+/g)||[]).slice(0,2);
-   if(urls.length&&!cur().priv&&!hadDoc){setA(d,"بقرا اللينك... 📖");let add="",failed=0,js=0;for(const u of urls){try{const r=readPage(await jina(u,15000),6000,3000);if(!r.text){failed++;if(r.js)js++;continue}add+="\n\n--- محتوى "+u+" ---\n"+r.text;if(!linkSrc)linkSrc={u:u,host:hostOf(u)||u,date:findDate(r.text)}}catch(e){failed++}}
+   if(urls.length&&!cur().priv){setA(d,"بقرا اللينك... 📖");let add="",failed=0,js=0;for(const u of urls){try{const r=readPage(await jina(u,15000),6000,3000);if(!r.text){failed++;if(r.js)js++;continue}add+="\n\n--- محتوى "+u+" ---\n"+r.text;if(!linkSrc)linkSrc={u:u,host:hostOf(u)||u,date:findDate(r.text)}}catch(e){failed++}}
     if(!linkSrc){const lm=unreadPage(js===urls.length);setA(d,lm);c.m.push({r:"assistant",c:lm});save();return}
     partialRead=failed>0;
     lastUser.content+=add+"\n\n(المطلوب منك: لخّص من محتوى الصفحة اللي فوق بس. ممنوع تضيف أسباب أو تفاصيل أو نتايج مش مكتوبة فيها، ولو حاجة مهمة مش موجودة فيها قول إنها مش مذكورة في الخبر.)"}
@@ -703,7 +702,7 @@ async function send(text,imgData,opts){
     const nb2=document.createElement("button");nb2.className="chip";nb2.textContent="➕ محادثة جديدة";nb2.onclick=()=>{const b=$("bNew");if(b)b.click()};d.appendChild(nb2);
     c.m.push({r:"assistant",c:pv});save();return;
    }
-   else if(mode==="web"&&uq&&!opts.noWeb&&!cur().priv&&!hadDoc){
+   else if(mode==="web"&&uq&&!opts.noWeb&&!cur().priv){
     const isN=isNews(uq);newsInfo=null;
     const rc=isN?((await watchFirst(uq,d))||await newsContext(uq,d)):await researchContext(uq,d);
     if(rc&&isN&&rc.digest){window.__ms=Date.now()-(window.__t0s||Date.now());
@@ -792,18 +791,6 @@ async function send(text,imgData,opts){
     else{if(planDays(joined)>planDays(outF))outF=joined;
      outF=outF+"\n\n(الخطة دي طلعت ناقصة: مطلوب "+need+" يوم وطلع "+planDays(outF)+" — اطلبها على أسبوعين لو تحب أدق.)"}}}
   if(sources){const cut=outF.search(/(^|\n)\s*(المصادر|مصادر)\s*[:：]/);if(cut>0)outF=outF.slice(0,cut).trim()}
-  try{ // لو السؤال عن إجمالي/مجموع، بنحسب المبالغ الظاهرة في المستند إحنا ونقارن برقم الإجابة
-   if(hadDoc&&!/ضريبة|ضريبه|٪|%|نسبة|نسبه|خصم|زيادة|زياده/.test(String(text||""))&&/إجمالي|اجمالي|مجموع|كام|احسب|حساب|الفلوس|المدفوع/.test(String(text||""))){
-    const docTxt=String((lastUser&&lastUser.content)||"");
-    const uniq=_amounts(docTxt);
-    if(uniq.length>=2){
-     const sum=uniq.reduce((a,b)=>a+b,0);
-     const st=(outF.match(/(?:الإجمالي|اجمالي|المجموع|مجموع)[^\n0-9\u0660-\u0669]{0,25}([0-9\u0660-\u0669][0-9\u0660-\u0669٬,]{2,})/)||[])[1];
-     const sv=st?_numA(st):null;
-     if(sv!=null&&Math.abs(sv-sum)>0.5)outF+="\n\n⚠️ راجع الحساب: مجموع المبالغ الظاهرة في الملف ("+uniq.join(" + ")+") = "+_fmtA(sum,st)+"، مش "+st+".";
-    }
-   }
-  }catch(e){}
   try{if(imgData&&imgData.facts&&imgData.facts.uniform){const __n=imgData.facts.name;if(COLOR_WORDS.test(outF)&&outF.indexOf(__n)<0){
    const mm=outF.match(COLOR_WORDS);const fem=!!(mm&&/(اء|ية|ة)$/.test(mm[0]));const target=fem?(FEMC[__n]||__n):__n;
    const fixed=outF.replace(COLOR_WORDS,target);
@@ -836,7 +823,9 @@ function wantDays(t){t=String(t||"");const AR="٠١٢٣٤٥٦٧٨٩";const num=x
  if(/شهر/.test(t))return 30;
  return 0}
 function planDays(o){const AR="٠١٢٣٤٥٦٧٨٩";const set=new Set();for(const m of String(o||"").matchAll(/اليوم\s*([٠-٩0-9]+)/g))set.add(+m[1].replace(/[٠-٩]/g,d=>AR.indexOf(d)));return set.size}
-function regenerate(){if(busy)return;const c=cur();while(c.m.length&&c.m[c.m.length-1].r!=="user")c.m.pop();const u=c.m.pop();if(!u)return;send(u.c.split("\n\n--- محتوى")[0]===u.c?u.c:u.c,null,{})}
+const OLD_DOC_NOTICE="المحادثة القديمة دي فيها نص مستند. افتح محادثة جديدة عشان النص ما يتبعتش لمزوّد خارجي. لو عايز تقرا مستند، افتح صفحة قراءة المستندات من زر المشبك.";
+function hasLegacyDoc(c){return c.m.some(m=>m.r==="user"&&/\n--- محتوى الملف \(.*?\) ---\n/.test(String(m.c||"")))}
+function regenerate(){if(busy)return;const c=cur();if(hasLegacyDoc(c)){bubble("a",OLD_DOC_NOTICE);return}while(c.m.length&&c.m[c.m.length-1].r!=="user")c.m.pop();const u=c.m.pop();if(!u)return;send(u.c,null,{})}
 function setBusy(b){const s=$("bSend");s.textContent=b?"⏹":"➤";s.classList.toggle("stop",b)}
 // الأرقام المهمة في نص طويل: خانتين وأكتر (عشان «24 جهاز» متضيعش)، مع استثناءات ضجيج
 // محدودة: الساعات، أجزاء التواريخ، وأرقام الصفحات/السطور/البنود.
@@ -1374,34 +1363,6 @@ $("fImg").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)r
  const t=$("in").value;$("in").value="";autosize();
  send(t,{full,thumb,facts:imgFacts(img)})};
 $("bMeet").onclick=()=>$("shMeet").classList.add("on");$("mClose").onclick=()=>$("shMeet").classList.remove("on");$("mRec").onclick=()=>{$("shMeet").classList.remove("on");toggleRec()};$("mUp").onclick=()=>{$("shMeet").classList.remove("on");$("fAud").click()};
-$("bFile").onclick=()=>$("fDoc").click();
-$("fDoc").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;hint("بقرا الملف... 📎");
- try{let txt="",ocrUsed=false,ocrPages="";
-  if(/pdf$/i.test(f.name)||f.type==="application/pdf"){
-   const lib=await import("./lib/pdf.min.mjs");lib.GlobalWorkerOptions.workerSrc=new URL("lib/pdf.worker.min.mjs",document.baseURI).href;
-   const pdf=await lib.getDocument({data:await f.arrayBuffer()}).promise;
-   const NP=Math.min(pdf.numPages,60);
-   for(let p=1;p<=NP;p++){if(NP>1)hint("بقرا الصفحة "+p+" من "+NP+"... 📎");
-    const pg=await pdf.getPage(p);const tc=await pg.getTextContent();txt+=pdfLines(tc.items)+"\n"}
-   if(txt.replace(/\s+/g,"").length/Math.max(1,NP)<40){
-    hint("الملف ده صور — بقراه بالـOCR، ممكن ياخد وقت... 🔍");
-    txt=await ocrPdf(pdf,(m)=>hint("🔍 "+m));ocrUsed=true;if(pdf.numPages>5)ocrPages="أول ٥ صفحات من "+pdf.numPages}
-  }else if(/^image\//i.test(f.type||"")||/\.(jpe?g|png|webp|bmp)$/i.test(f.name)){
-   hint("الملف ده صورة — بقراه بالـOCR، ممكن ياخد وقت... 🔍");
-   const du=await new Promise(res=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.readAsDataURL(f)});
-   txt=await ocrImg(du,(p)=>hint("🔍 بقرا الصورة... "+p+"٪"));ocrUsed=true
-  }else if(/\.docx$/i.test(f.name)){
-   if(!window.mammoth){await new Promise((res,rej)=>{const sc=document.createElement("script");sc.src="./lib/mammoth.browser.min.js";sc.onload=res;sc.onerror=()=>rej(new Error("مكتبة الوورد ماقدرتش تنزّل"));document.head.appendChild(sc)})}
-   const r=await window.mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()});txt=String(r.value||"")
-  }else txt=await f.text();
-  txt=txt.trim();
-  if(!txt)throw new Error(ocrUsed?"الـOCR ماقدرش يطلع نص من الملف ده — جرّب صورة أوضح أو أقرب":"الملف مفيهوش نص يتقري (ممكن يكون صور). ابعته كصورة بـ 📷");
-  const cut=txt.length>30000;
-  if(ocrUsed){txt=markNums(txt);txt=wordCheck(txt)}
-  const head=ocrUsed?"--- النص ده مستخرج بالـOCR من صورة، وممكن يكون فيه أخطاء في الحروف والأرقام ---\n--- كل رقم وراه «؟» معناه إن التطبيق مش متأكد منه — راجعه بنفسك ---\n":"";
-  pendingDoc={name:f.name+(ocrUsed?" (OCR"+(ocrPages?" — "+ocrPages:"")+")":""),text:head+txt.slice(0,30000)};
-  hint("📎 "+f.name+(ocrUsed?" — اتقري بالـOCR"+(ocrPages?" ("+ocrPages+")":"")+"، راجع الأرقام والحروف":"")+(cut?" (قريت أول ٣٠ ألف حرف بس)":"")+" جاهز. اكتب سؤالك أو دوس إرسال للتلخيص");
- }catch(er){try{console.log("[docs] fail",er&&er.message||er)}catch(e){}hint("معرفتش أقرا الملف — يمكن الملف تالف أو مقفول بكلمة سر، أو القارئ جوّه الصفحة ماقدرش يشتغل. جرّب تاني، ولو كرر ابعتلي الملف.")}};
 function autosize(){const t=$("in");t.style.height="auto";t.style.height=Math.min(140,t.scrollHeight)+"px"}
 $("in").oninput=autosize;
 $("bSend").onclick=()=>{if(busy){ctl&&ctl.abort();return}const t=$("in").value;$("in").value="";autosize();send(t)};
