@@ -668,7 +668,7 @@ async function send(text,imgData,opts){
  if(imgData&&imgData.facts){const F=imgData.facts;model_text=(model_text||"اوصفلي الصورة دي")+"\n\n--- معلومات محسوبة من التطبيق عن الصورة (استخدمها زي ما هي ومتخمنش لونها) ---\nالأبعاد: "+F.w+"×"+F.h+". متوسط اللون: "+F.name+" (RGB "+F.rgb.join(", ")+"). "+(F.uniform?"الصورة شبه موحّدة — مفيش تفاصيل أو عناصر واضحة فيها، ولونها "+F.name+" وممنوع تقول لون تاني.":"فيها تفاصيل.")}
  const um={r:"user",c:model_text||"اوصفلي الصورة دي",show:show||"اوصفلي الصورة دي",img:imgData?imgData.thumb:undefined};
  if(!opts.regen){c.m.push(um)}render();
- const d=bubble("a","...");let sources=null,linkSrc=null,partialRead=false;
+ const d=bubble("a","...");let sources=null,linkSrc=[],partialRead=false,plainResearch=false;
  try{
   let msgs=[{role:"system",content:sysPrompt(MODES[mode].p||BASE)},...c.m.slice(-12).map(m=>m.media?({role:"system",content:"ملاحظة داخلية للسياق فقط، ممنوع تكررها أو تذكرها: المستخدم شاف "+(m.media.type==="video"?"فيديو":"صورة")+" اتعملت عن: "+(m.prompt||m.vprompt||String(m.c).replace(/^\[[^\]]*\]\s*/,""))}):({role:m.r,content:m.c}))];
   let lastUser=msgs[msgs.length-1];
@@ -684,8 +684,8 @@ async function send(text,imgData,opts){
    if(uq.length<400&&(BOOKRE.test(uq)||MONEYMV.test(uq))&&!HOWTO.test(uq)){const bm="أنا مش بقدر أحجز ولا أدفع حاجة بنفسي — مفيش عندي وسيلة دفع أو حجز. اللي أقدر أعمله إني أدورلك على الخيارات والأسعار والمواعيد، وتنت تحجز وتدفع من الموقع أو التطبيق بنفسك. تحب أدورلك؟";setA(d,bm);c.m.push({r:"assistant",c:bm});save();return}
    // read links the user pasted
    const urls=(uq.match(/https?:\/\/[^\s]+/g)||[]).slice(0,2);
-   if(urls.length&&!cur().priv){setA(d,"بقرا اللينك... 📖");let add="",failed=0,js=0;for(const u of urls){try{const r=readPage(await jina(u,15000),6000,3000);if(!r.text){failed++;if(r.js)js++;continue}add+="\n\n--- محتوى "+u+" ---\n"+r.text;if(!linkSrc)linkSrc={u:u,host:hostOf(u)||u,date:findDate(r.text)}}catch(e){failed++}}
-    if(!linkSrc){const lm=unreadPage(js===urls.length);setA(d,lm);c.m.push({r:"assistant",c:lm});save();return}
+   if(urls.length&&!cur().priv){setA(d,"بقرا اللينك... 📖");let add="",failed=0,js=0;for(const u of urls){try{const r=readPage(await jina(u,15000),6000,3000);if(!r.text){failed++;if(r.js)js++;continue}add+="\n\n--- محتوى "+u+" ---\n"+r.text;linkSrc.push({u:u})}catch(e){failed++}}
+    if(!linkSrc.length){const lm=unreadPage(js===urls.length);setA(d,lm);c.m.push({r:"assistant",c:lm});save();return}
     partialRead=failed>0;
     lastUser.content+=add+"\n\n(المطلوب منك: لخّص من محتوى الصفحة اللي فوق بس. ممنوع تضيف أسباب أو تفاصيل أو نتايج مش مكتوبة فيها، ولو حاجة مهمة مش موجودة فيها قول إنها مش مذكورة في الخبر.)"}
    else if((mode==="web"||urls.length)&&uq&&cur().priv){
@@ -709,7 +709,7 @@ async function send(text,imgData,opts){
      acts(d,full,true);c.m.push({r:"assistant",c:full});save();if(S.voice==="1")speak(dg);return;
     }
     if(!isN&&(!rc||rc.thin)){const msg=rc?unreadPage(rc.js):"معرفتش أوصل لمصادر أقدر أتأكد منها دلوقتي، فمش هخمّن. جرّب لينك مباشر أو ابعت النص هنا.";setA(d,msg);c.m.push({r:"assistant",c:msg});save();return}
-    if(rc){if(!isN)partialRead=!!rc.partial;sources=rc.res;if(isN)newsInfo=rc;lastUser.content=rc.ctx+"\n\nسؤال المستخدم: "+uq;try{window.__webCtx=String(rc.ctx||"")}catch(e){}}
+    if(rc){if(!isN){partialRead=!!rc.partial;plainResearch=true}sources=rc.res;if(isN)newsInfo=rc;lastUser.content=rc.ctx+"\n\nسؤال المستخدم: "+uq;try{window.__webCtx=String(rc.ctx||"")}catch(e){}}
     else if(isN){window.__ms=Date.now()-(window.__t0s||Date.now());const msg="دورت في المواقع المصرية النهارده ("+todayAr()+") وملقتش خبر عن «"+uq+"». مش هجاوب من معرفتي القديمة ومش هقدّم خبر قديم كأنه حصل النهارده. لو عندك لينك للخبر ابعتهولي وأنا أقراه.";
      setA(d,msg);c.m.push({r:"assistant",c:msg});save();return}
    }
@@ -796,9 +796,13 @@ async function send(text,imgData,opts){
   if(!imgData&&/(تم تعديل الصورة|عدّلت الصورة|عدلت الصورة|اتعدلت الصورة|الصورة اتعدلت|تم تعديلها لتصبح)/.test(outF))outF=NOEDIT_CLAIM;
   if(readWarn)outF=readWarn+"\n\n"+outF;
   let full=outF;
-  setA(d,outF);
-  if(linkSrc){const ls=document.createElement("div");ls.className="src";ls.textContent="المصدر: "+linkSrc.host+(linkSrc.date?" — "+linkSrc.date:"");d.appendChild(ls);full+="\n\nالمصدر: "+linkSrc.host+(linkSrc.date?" — "+linkSrc.date:"")}
-  if(sources){const s=document.createElement("div");s.className="src";s.innerHTML="المصادر: "+sources.slice(0,4).map((r,i)=>`[${i+1}] <a href="${esc(r.u)}" target="_blank" rel="noopener">${esc(new URL(r.u).hostname.replace(/^www\./,""))}</a>`+(r.date?" — "+esc(r.date):"")).join(" · ");d.appendChild(s);full+="\n\nالمصادر:\n"+sources.slice(0,4).map((r,i)=>`[${i+1}] `+String(r.u||"").replace(/^https?:\/\/(www\.)?/,"").split("/")[0]+(r.date?" — "+r.date:"")).join("\n")}
+  const pageRefs=linkSrc.length?linkSrc:plainResearch?sources:[];
+  if(pageRefs.length){
+   const refs=pageRefs.map((r,i)=>"["+(i+1)+"] "+new URL(r.u).href.replaceAll('"','%22')+(r.date?"\nتاريخ المصدر: "+r.date:""));
+   full+="\n\nالمصادر:\n"+refs.join("\n");
+  }
+  setA(d,full);
+  if(sources&&!plainResearch){const s=document.createElement("div");s.className="src";s.innerHTML="المصادر: "+sources.slice(0,4).map((r,i)=>`[${i+1}] <a href="${esc(r.u)}" target="_blank" rel="noopener">${esc(new URL(r.u).hostname.replace(/^www\./,""))}</a>`+(r.date?" — "+esc(r.date):"")).join(" · ");d.appendChild(s);full+="\n\nالمصادر:\n"+sources.slice(0,4).map((r,i)=>`[${i+1}] `+String(r.u||"").replace(/^https?:\/\/(www\.)?/,"").split("/")[0]+(r.date?" — "+r.date:"")).join("\n")}
   if(newsInfo&&newsInfo.scanNote){const sc=document.createElement("div");sc.className="src";sc.textContent=newsInfo.scanNote;d.appendChild(sc)}
   acts(d,full,true);c.m.push({r:"assistant",c:full});save();if(S.voice==="1")speak(outF);
  }catch(e){
