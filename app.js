@@ -280,11 +280,27 @@ async function webSearch(q,df){const md=await jina("https://html.duckduckgo.com/
  while((m=re.exec(md))&&res.length<6){let u=m[2];const x=u.match(/uddg=([^&]+)/);if(x)try{u=decodeURIComponent(x[1])}catch(e){}if(!/^https?:/.test(u)||/duckduckgo\.com\/y\.js/.test(u))continue;
   const sn=m[3].replace(/!\[[^\]]*\]\([^)]*\)/g,"").replace(/\[([^\]]*)\]\([^)]*\)/g,"$1 ").replace(/\*\*/g,"").replace(/\s+/g," ").trim().slice(0,300);res.push({t:m[1].replace(/\s+/g," "),u,s:sn})}
  if(res.length)tOk("ddg");return res}
+// تنظيف الصفحة قبل ما النص يوصل للموديل: القوايم واللوجو والفوتر بياكلوا الميزانية،
+// والجدول الحقيقي كان بيقع في آخر الصفحة فبيتقطع في القص. (١٢ ديسمبر)
+function pageClean(md){
+ const out=[];
+ for(const raw of String(md||"").split("\n")){
+  const t=raw.trim();if(!t)continue;
+  if(/^\[!\[.*?\]\(.*?\)\]\(.*?\)$/.test(t))continue;      // صورة ملفوفة بلينك
+  if(/^!\[.*?\]\(.*?\)$/.test(t))continue;                     // صورة لوحدها
+  if(/^[-*•]?\s*\[.*?\]\(.*?\)\s*$/.test(t))continue;        // عنصر قايمة/تنقل لينك لوحده
+  if(/^[-*•]$/.test(t))continue;
+  out.push(t);
+ }
+ return out.join("\n");
+}
+// بدل ما نقص أول الصفحة بس: نحتفظ بالبداية والنهاية، لأن الجداول والأرقام بتيجي في الآخر
+function pageSlice(txt,head,tail){txt=String(txt||"");head=head||2600;tail=tail||1400;if(txt.length<=head+tail)return txt;return txt.slice(0,head)+"\n…\n"+txt.slice(-tail)}
 async function researchContext(q,d){d&&setA(d,"بدور في النت... 🔎");let res=[];try{res=await webSearch(q)}catch(e){tFail("ddg",e)}
  if(!res.length)return null;
  d&&setA(d,"لقيت "+res.length+" نتايج، بتأكد من أهم ٣ صفحات... 📖");
  const cand=res.slice(0,3);
- const pages=await Promise.all(cand.map(r=>jina(r.u,12000).then(t=>t.replace(/!?\[([^\]]*)\]\([^)]*\)/g,"$1").slice(0,3500)).catch(()=>"")));
+ const pages=await Promise.all(cand.map(r=>jina(r.u,12000).then(t=>pageSlice(pageClean(t).replace(/!?\[([^\]]*)\]\([^)]*\)/g,"$1"),3000,1500)).catch(()=>"")));
  const ok=[];
  cand.forEach((r,i)=>{if(String(pages[i]||"").trim().length>150)ok.push({r,p:pages[i]})});
  if(!ok.length)return null;
