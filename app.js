@@ -619,7 +619,7 @@ async function send(text,imgData,opts){
  const c=cur();busy=true;setBusy(true);ctl=new AbortController();
  if(c.m.length===0)c.t=(text||pendingDoc&&pendingDoc.name||"صورة").slice(0,40);
  if(mode==="pic"&&!imgData){c.m.push({r:"user",c:text});render();const isEdit=lastPicPrompt&&/(^|\s)(\u062e\u0644\u064a|\u062e\u0644\u064a\u0647\u0627|\u062e\u0644\u064a\u0647|\u063a\u064a\u0651\u0631|\u063a\u064a\u0631|\u0639\u062f\u0651\u0644|\u0639\u062f\u0644|\u0628\u062f\u0644|\u0634\u064a\u0644|\u0636\u064a\u0641)(\s|$)/.test(text);
- const pp=(/^(اعرضها|ورينيها|وريني الصورة|اعرض الصورة|ارسمها|ارسمه|اعملها)/.test(text)&&lastPicPrompt)?lastPicPrompt:(isEdit?(lastPicPrompt+" \u2014 \u0628\u0639\u062f \u0627\u0644\u062a\u0639\u062f\u064a\u0644: "+text):text);return genImage(pp,c)}
+ const pp=(/^(اعرضها|ورينيها|وريني الصورة|اعرض الصورة|ارسمها|ارسمه|اعملها)/.test(text)&&lastPicPrompt)?lastPicPrompt:(isEdit?(text+" (\u0646\u0641\u0633 \u0627\u0644\u0645\u0643\u0627\u0646 \u0648\u0627\u0644\u062a\u0641\u0627\u0635\u064a\u0644 \u0627\u0644\u062a\u0627\u0646\u064a\u0629 \u0632\u064a \u0642\u0628\u0644: "+lastPicPrompt+")"):text);return genImage(pp,c)}
  if(mode==="vid"){c.m.push({r:"user",c:text,img:imgData&&imgData.thumb});render();const v=pendingVid;pendingVid=null;return genVideo(text,imgData&&imgData.full,c)}
  if(mode==="anim"){
   // «صورة متحركة» بالكلام كانت بتروح لمولّد الصور وترجع صورة ثابتة. بقت تروح لمسار الحركة
