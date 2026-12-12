@@ -797,12 +797,31 @@ function wantDays(t){t=String(t||"");const AR="٠١٢٣٤٥٦٧٨٩";const num=x
 function planDays(o){const AR="٠١٢٣٤٥٦٧٨٩";const set=new Set();for(const m of String(o||"").matchAll(/اليوم\s*([٠-٩0-9]+)/g))set.add(+m[1].replace(/[٠-٩]/g,d=>AR.indexOf(d)));return set.size}
 function regenerate(){if(busy)return;const c=cur();while(c.m.length&&c.m[c.m.length-1].r!=="user")c.m.pop();const u=c.m.pop();if(!u)return;send(u.c.split("\n\n--- محتوى")[0]===u.c?u.c:u.c,null,{})}
 function setBusy(b){const s=$("bSend");s.textContent=b?"⏹":"➤";s.classList.toggle("stop",b)}
+// الأرقام المهمة في نص طويل: خانتين وأكتر (عشان «24 جهاز» متضيعش)، مع استثناءات ضجيج
+// محدودة: الساعات، أجزاء التواريخ، وأرقام الصفحات/السطور/البنود.
+function keyNums(text){
+ const t=String(text||"");const out=[];const seen={};
+ const re=/[0-9\u0660-\u0669][0-9\u0660-\u0669.,\u066B\u066C]*/g;let m;
+ while((m=re.exec(t))){
+  const raw=m[0].replace(/[.,\u066B\u066C]+$/,"");
+  const val=raw.replace(/[\u0660-\u0669]/g,d=>String(d.charCodeAt(0)&0xF));
+  const digits=val.replace(/[^0-9]/g,"");
+  if(digits.length<2)continue;
+  const before=t.slice(Math.max(0,m.index-14),m.index), after=t.slice(m.index+raw.length,m.index+raw.length+2);
+  if(/[:.]$/.test(before)||/^[:]/.test(after))continue;                 // وقت زي 2:30
+  if(/[\/\-]$/.test(before)&&/^[0-9\/\-]/.test(after))continue;         // جزء من تاريخ
+  if(/(صفحة|صفحه|سطر|بند|فقرة|فقره|صفحات|سطور|الفصل|المادة|الماده|رقم)\s*$/.test(before))continue; // ترقيم
+  if(seen[val])continue;seen[val]=1;
+  out.push(val);
+  if(out.length>=30)break;
+ }
+ return out}
 async function mapReduce(text,d){const parts=[];for(let i=0;i<text.length;i+=9000)parts.push(text.slice(i,i+9000));const notes=[];
  for(let i=0;i<parts.length;i++){setA(d,`النص طويل، بقرا الجزء ${i+1} من ${parts.length}...`);
   notes.push(await askRetry([{role:"system",content:BASE},{role:"user",content:"استخرج من هذا الجزء كل: المواضيع، القرارات، المهام (مين/إيه/امتى)، الأرقام والأسماء المذكورة. نقاط مختصرة ودقيقة، بدون إضافة:\n\n"+parts[i]}],null,{signal:ctl&&ctl.signal})); await sleep(1500)}
  // الأرقام والأسماء هي أول حاجة بتضيع في التلخيص على أجزاء: بنلمّها من الملاحظات
  // وبنحطها قدام الموديل كقايمة إلزامية، وبعدين بنتأكد إنها ظهرت في الرد.
- const nums=[...new Set((String(text||"").match(/[0-9\u0660-\u0669][0-9\u0660-\u0669.,\u066B]{2,}/g)||[]).map(x=>x.replace(/[\u0660-\u0669]/g,d=>String(d.charCodeAt(0)&0xF))))].slice(0,25);
+ const nums=keyNums(text);
  try{window.__mrNums=nums}catch(e){}
  const lock=nums.length?("أرقام ومبالغ وردت في النص — كل واحد فيها لازم يظهر في الرد بنفس قيمته، وممنوع تسيب واحد منهم:\n"+nums.join(" · ")+"\n\n"):"";
  return "ده ملخص الأجزاء المستخرجة من نص طويل، اكتب منه الرد المطلوب:\n\n"+lock+notes.map((n,i)=>`[جزء ${i+1}]\n${n}`).join("\n\n")}
