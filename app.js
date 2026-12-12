@@ -303,7 +303,13 @@ async function researchContext(q,d){d&&setA(d,"بدور في النت... 🔎");
  const pages=await Promise.all(cand.map(r=>jina(r.u,12000).then(t=>pageSlice(pageClean(t).replace(/!?\[([^\]]*)\]\([^)]*\)/g,"$1"),3000,1500)).catch(()=>"")));
  const ok=[];
  cand.forEach((r,i)=>{if(String(pages[i]||"").trim().length>150)ok.push({r,p:pages[i]})});
- if(!ok.length)return null;
+ if(!ok.length){
+  // الصفحات كلها طلعت فاضية أو قوايم بس: أغلبها محتواها بيتحمّل بالجافاسكريبت أو محتاجة تسجيل دخول.
+  // بدل ما نرجّع null ونسيب الموديل يهرّب كلام عام، بنقوله يقول الحقيقة. (١٢ ديسمبر)
+  const hs=cand.map(function(r){try{return hostOf(r.u)||r.u}catch(e){return r.u}}).slice(0,3);
+  window.__thinPages=hs.join("، ");
+  return {res:[],thin:true,ctx:"ملاحظة إلزامية: الصفحات اللي لقيتها ("+hs.join("، ")+") محتواها بيتحمّل بالجافاسكريبت أو محتاجة تسجيل دخول، ومقدرتش أقرا محتواها. قول للمستخدم بصراحة إنك مش قادر تقرا الصفحة دي، واقترح عليه مصدر تاني أو إنه يفتحها بنفسه. ممنوع تخمّن أي رقم أو معلومة من عندك."};
+ }
  res=ok.map(x=>x.r);
  let ctx="نتائج بحث حديثة من الإنترنت (استخدمها كمصدر، واذكر رقم المصدر [1] [2] في الإجابة، ولو المصادر مش كافية قول كده):\n";
  ok.forEach((x,i)=>{const r=x.r;ctx+=`\n[${i+1}] ${r.t}\n${r.u}\n${r.s}\nمحتوى الصفحة:\n${x.p}\n`});
@@ -799,6 +805,7 @@ async function send(text,imgData,opts){
   outF=fixSums(outF);
   if(calcUsed){try{const m=outF.match(/(?:الإجمالي|اجمالي|المجموع|مجموع|الفرق|الفاضل|فاضل|الباقي|باقي)[^\n0-9\u0660-\u0669]{0,25}([0-9\u0660-\u0669][0-9\u0660-\u0669٬,]{2,})/);const got=m?_numA(m[1]):null;
    if(got!=null&&Math.abs(got-calcUsed.exp)>0.5)outF=outF+"\n\n⚠️ الحساب الصح: "+calcUsed.short+" = "+calcUsed.exp+"."}catch(e){}}
+  outF=arSpace(outF);
   // ممنوع الرد يدّعي تعديل صورة في مسار المحادثة، لأن مسار المحادثة ما بيرسمش صور.
   if(!imgData&&/(تم تعديل الصورة|عدّلت الصورة|عدلت الصورة|اتعدلت الصورة|الصورة اتعدلت|تم تعديلها لتصبح)/.test(outF))outF=NOEDIT_CLAIM;
   let full=outF;
@@ -1304,6 +1311,8 @@ async function meetingReport(text,c){
   c.m.push({r:"assistant",c:rep});save();d.textContent=rep;acts(d,rep);
  }catch(e){d.textContent=/stopped/.test(e.message)?"اتوقف.":"معرفتش أكمّل التقرير دلوقتي. اكتب: اعمل ملخص تنفيذي للاجتماع ده، وهحاول تاني."}
 }
+// لزق عربي/رقم من غير مسافة (زي «هو20.00%») بيخلّي الرقم يبان مش مضبوط. (١٢ ديسمبر)
+function arSpace(t){return String(t||"").replace(/([\u0600-\u06FF])([0-9])/g,"$1 $2").replace(/([0-9%])([\u0600-\u06FF])/g,"$1 $2")}
 function arClean(t){return String(t||"").split("\n").map(function(line){
  if(!/[\u0600-\u06FF]/.test(line))return line;
  return line.replace(/[\u0600-\u06FF\u0660-\u0669]+[A-Za-z][A-Za-z0-9]*/g,"").replace(/[A-Za-z][A-Za-z0-9]*[\u0600-\u06FF\u0660-\u0669]+/g,"").replace(/[ \t]{2,}/g," ").replace(/[ \t]+([،.:؛!؟])/g,"$1").trim();
