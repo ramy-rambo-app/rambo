@@ -895,7 +895,7 @@ async function genImage(prompt,c){const d=bubble("a","برسم الصورة... �
   for(const t of queue){if(src)break;try{setA(d,"بجرب "+t.name+"...");src=await IMGF[t.id]();if(src)tOk(t.id)}catch(e){if(ctl.signal.aborted)throw e;tFail(t.id,e);errs.push(1)}}
   if(!src)throw new Error(queue.length?"all":"down");
   let store=src;if(!src.startsWith("data:")){try{const r=await fetch(src,{signal:ctl.signal});const b=await r.blob();if(!/image/.test(b.type))throw 0;src=await new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(b)})}catch(e){}}store=await shrink(src,640);
-  d.textContent="";d.appendChild(mediaEl({type:"image",url:store}));
+  d.textContent="";d.appendChild(mediaEl({type:"image",url:store}));lastPicPrompt=prompt; // عشان طلب تعديل بعد كده يبقى له أساس
   const a=document.createElement("div");a.className="acts";const sv=document.createElement("button");sv.textContent="حفظ/مشاركة";sv.onclick=async()=>{try{const b=await (await fetch(store)).blob();const f=new File([b],"rambo.jpg",{type:b.type});if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f]});else window.open(store)}catch(e){}};a.appendChild(sv);
   const ed=document.createElement("button");ed.textContent="✏️ عدّل الوصف";ed.onclick=()=>{$("in").value="ارسم "+en;$("in").focus()};a.appendChild(ed);
   const rg=document.createElement("button");rg.textContent="🔄 ارسم تاني";rg.onclick=()=>{if(busy)return;lastPicPrompt=prompt;send("ارسمها تاني")};a.appendChild(rg);d.appendChild(a);
