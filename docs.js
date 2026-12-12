@@ -23,7 +23,7 @@ $("f").onchange=async e=>{
  const f=e.target.files[0];e.target.value="";
  if(!f)return;
  lastFile=f;
- $("out").hidden=true;
+ $("out").hidden=true;$("bForce").hidden=true;
  hint("بقرا الملف... 📎");
  ctl={cancelled:false};$("bStop").hidden=false;
  try{
@@ -36,15 +36,15 @@ $("f").onchange=async e=>{
   $("stats").innerHTML="النوع: <b>"+r.kind.toUpperCase()+"</b> · الصفحات: <b>"+(r.numPages||r.pages.length)+"</b> · الحروف: <b>"+r.chars+"</b><br>الـOCR: <b>"+ocrTxt+"</b>"+fixNote+(r.ocrUsed?"<br><span style='color:#f59e0b'>الأرقام اللي وراها «؟» مش متأكد منها — راجعها بنفسك.</span>":"");
   $("text").textContent=r.text;
   $("out").hidden=false;
-  hint("خلاص — النص تحت. عدّل اللي تحبه أو نزّله.");
-  $("bForce").hidden=false;
+  hint("خلاص، النص تحت. تقدر تنسخه أو تنزّله.");
+  $("bForce").hidden=r.kind!=="pdf"||r.ocrPages.length+r.garbledFixed.length>=(r.numPages||r.pages.length);
  }catch(er){
   if(er&&er.stopped){hint("وقفت. مفيش نص اتحفظ.");$("bStop").hidden=true;return}
   try{console.log("[docs] fail",er&&er.message||er)}catch(e){}
   hint("معرفتش أقرا الملف — يمكن الملف تالف أو مقفول بكلمة سر، أو القارئ جوّه الصفحة ماقدرش يشتغل. جرّب تاني، ولو كرر ابعتلي الملف.")}
  $("bStop").hidden=true;
 };
-$("bForce").onclick=()=>{if(!lastFile)return;window.__forceOcr=true;hint("هعيد القراءة بالـOCR...");$("f").files=null;const dt=new DataTransfer();dt.items.add(lastFile);$("f").files=dt.files;$("f").dispatchEvent(new Event("change"));setTimeout(()=>{window.__forceOcr=false},500)};
+$("bForce").onclick=()=>{if(!lastFile||$("bForce").hidden)return;window.__forceOcr=true;hint("هعيد القراءة بالـOCR...");$("f").files=null;const dt=new DataTransfer();dt.items.add(lastFile);$("f").files=dt.files;$("f").dispatchEvent(new Event("change"));setTimeout(()=>{window.__forceOcr=false},500)};
 $("bCopy").onclick=async()=>{
  if(!last)return;
  try{await navigator.clipboard.writeText(last.text);hint("اتنسخ ✅")}catch(e){hint("النسخ مامشيش — اختار النص بإيدك")}
