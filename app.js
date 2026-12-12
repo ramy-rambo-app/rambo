@@ -26,6 +26,7 @@ const BASE=`أنت "رامبو"، المساعد الشخصي لرامي (رام
 ممنوع تكتب قائمة "المصادر" بنفسك ولا تخترع لينكات؛ التطبيق بيضيف المصادر من نتايج البحث الحقيقية.`;
 const MODES={
  chat:{n:"💬 شات",p:BASE},
+ anim:{n:"🎞️ صورة متحركة",p:BASE},
  deep:{n:"🧠 تفكير عميق",p:BASE+"\nالمهمة: حلل المسألة بعمق وخطوة خطوة (منطق، حساب، قرارات، كود)، وبعدين اديه الخلاصة في الأول بوضوح وبعدها التفاصيل.",model:"strong"},
  web:{n:"🔎 بحث في النت",p:BASE+`
 قواعد الأخبار (إلزامية): لو السؤال عن خبر أو حاجة حصلت النهارده أو آخر أخبار، استخدم المصادر اللي هتوصلك بس ومتجيبش من معرفتك. خبر واحد في كل فقرة: ممنوع تدمج عنوان خبر مع تفاصيل خبر تاني، وكل مصدر لازم يخص نفس الخبر اللي مكتوب جنبه. أي مصدر مش مصري ميتحطش في أخبار مصر. كل معلومة يتبعها [رقم المصدر] وتاريخه. لو أحدث مصدر تاريخه قديم، قول التاريخ صراحة وقول مفيش حاجة أحدث النهارده. ممنوع تبدأ بـ"لو سمعت" أو "مفيش معلومات كافية"، وممنوع تقدّم خبر قديم كأنه حصل النهارده.`},
@@ -589,6 +590,7 @@ function detectIntent(t,img,doc){t=(t||"").trim();
  if(/^\s*(فيديو|فيديوهات|مقطع|ريل|كليب)\b/.test(t)||(/فيديو|فيديوهات|مقطع|ريل|كليب|animate|animation|video/i.test(t)&&/(اعمل|اعملي|اعملى|اعملّي|تعمل|تعملي|عايز|عاوز|محتاج|هات|انتج|أنتج|اصنع|اطلع|حرك|حرّك|حول|حوّل|للصورة|للصوره|للصور)/i.test(t)))return "vid";
  if(/(^|\s)(ارسم|ارسمي|ارسملي|ارسملى|صمم|صممي|صمملي)(\s|$)/.test(t)||/(اعمل|اعملي|اعملى|ولد|ولّد|عايز|عاوز|محتاج|هات|انتج|أنتج|اصنع|اطلع).{0,25}(صورة|صوره|صور|لوجو|شعار|بوستر|رسمة|رسمه|انفوجراف)/.test(t)||/generate (an? )?(image|picture|logo|photo)|(^|\s)draw /i.test(t))return "pic";
  if(/(اعمل|اعملي|اعملى|اعملّي|عايز|عاوز|محتاج|هات).{0,14}(كرتون|كرتوني|انيميشن|أنيميشن|رسوم متحركة).{0,50}(بيتمشي|بيمشي|بيجري|بيلعب|بياكل|بيرقص|بيتحرك|بيسوق|بيضحك|بيتكلم|بيطير|بيسبح)/.test(t))return "vid";
+ if(/(صورة|صوره|صور)\s*متحرك(ة|ه)|متحرك(ة|ه)\s*(مش|بدل)|ken ?burns|animated (photo|image)/i.test(t))return "anim";
  if(/(اعمل|اعملي|اعملى|ولد|ولّد|عايز|عاوز|محتاج|هات|انتج|أنتج|اصنع|حرك).{0,25}(فيديو|فيديوهات|ريل|مقطع|كليب)|generate (a )?video|make (a )?video/i.test(t))return "vid";
  if(doc&&!t)return "sum";
  if(/^(ترجم|ترجمة|ترجملي|translate)/i.test(t))return "tr";
@@ -617,6 +619,16 @@ async function send(text,imgData,opts){
  if(c.m.length===0)c.t=(text||pendingDoc&&pendingDoc.name||"صورة").slice(0,40);
  if(mode==="pic"&&!imgData){c.m.push({r:"user",c:text});render();const pp=(/^(اعرضها|ورينيها|وريني الصورة|اعرض الصورة|ارسمها|ارسمه|اعملها)/.test(text)&&lastPicPrompt)?lastPicPrompt:text;return genImage(pp,c)}
  if(mode==="vid"){c.m.push({r:"user",c:text,img:imgData&&imgData.thumb});render();const v=pendingVid;pendingVid=null;return genVideo(text,imgData&&imgData.full,c)}
+ if(mode==="anim"){
+  // «صورة متحركة» بالكلام كانت بتروح لمولّد الصور وترجع صورة ثابتة. بقت تروح لمسار الحركة
+  // اللي بيستخدمه زرار «صورة متحركة» وقت فشل الفيديو، وبيقول بصراحة إنها مش فيديو حقيقي.
+  c.m.push({r:"user",c:text,img:imgData&&imgData.thumb});render();
+  const db=bubble("a","بجهّز صورة متحركة... 🎞️");
+  try{await motionFallback(text,c,db,imgData&&imgData.full)}
+  catch(e){db.textContent="مقدرتش أعمل صورة متحركة دلوقتي."}
+  finally{busy=false;setBusy(false);hint("")}
+  return;
+ }
  let model_text=text,show=text;
  let hadDoc=!!pendingDoc,calcUsed=null;
  if(pendingDoc){const __docTxt=String(pendingDoc.text||""),__ocr=/\(OCR/.test(pendingDoc.name);model_text=(text||"لخّص الملف ده وطلّع أهم النقاط")+"\n\n--- محتوى الملف ("+pendingDoc.name+") ---\n"+pendingDoc.text+(__ocr?"\n\n--- ملاحظة إلزامية: النص ده مستخرج بالـOCR من صورة، وأرقامه غير مؤكدة. لو هتذكر أي رقم أو تاريخ منه، اكتبه زي ما هو وقل إنه غير مؤكد، ولو الرقم مش واضح قول «الرقم مش واضح في المستند». ممنوع تقدّم رقم من المستند على إنه مؤكد. ---":"");const __h=__ocr?null:sumHint(__docTxt,text);if(__h)model_text+="\n\n--- حساب آلي من التطبيق (استخدم الرقم ده زي ما هو، متجمعهاش بنفسك) ---\nالمبالغ الظاهرة في الملف: "+__h.list.join("، ")+". مجموعها = "+__h.sum+".";show="📎 "+pendingDoc.name+"\n"+(text||"لخّص الملف ده");pendingDoc=null;hint("")}
