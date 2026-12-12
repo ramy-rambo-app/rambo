@@ -802,7 +802,7 @@ async function mapReduce(text,d){const parts=[];for(let i=0;i<text.length;i+=900
   notes.push(await askRetry([{role:"system",content:BASE},{role:"user",content:"استخرج من هذا الجزء كل: المواضيع، القرارات، المهام (مين/إيه/امتى)، الأرقام والأسماء المذكورة. نقاط مختصرة ودقيقة، بدون إضافة:\n\n"+parts[i]}],null,{signal:ctl&&ctl.signal})); await sleep(1500)}
  // الأرقام والأسماء هي أول حاجة بتضيع في التلخيص على أجزاء: بنلمّها من الملاحظات
  // وبنحطها قدام الموديل كقايمة إلزامية، وبعدين بنتأكد إنها ظهرت في الرد.
- const nums=[...new Set((notes.join(" ").match(/[0-9\u0660-\u0669][0-9\u0660-\u0669.,\u066B]{2,}/g)||[]).map(x=>x.replace(/[\u0660-\u0669]/g,d=>String(d.charCodeAt(0)&0xF))))].slice(0,25);
+ const nums=[...new Set((String(text||"").match(/[0-9\u0660-\u0669][0-9\u0660-\u0669.,\u066B]{2,}/g)||[]).map(x=>x.replace(/[\u0660-\u0669]/g,d=>String(d.charCodeAt(0)&0xF))))].slice(0,25);
  try{window.__mrNums=nums}catch(e){}
  const lock=nums.length?("أرقام ومبالغ وردت في النص — كل واحد فيها لازم يظهر في الرد بنفس قيمته، وممنوع تسيب واحد منهم:\n"+nums.join(" · ")+"\n\n"):"";
  return "ده ملخص الأجزاء المستخرجة من نص طويل، اكتب منه الرد المطلوب:\n\n"+lock+notes.map((n,i)=>`[جزء ${i+1}]\n${n}`).join("\n\n")}
