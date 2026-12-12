@@ -695,6 +695,10 @@ async function send(text,imgData,opts){
   if(bad.length&&/[\u0600-\u06FF]/.test(text||'')&&!/[A-Za-z]{3,}/.test(text||'')&&['chat','deep','web','plan','msg','study','sum'].includes(mode)&&!ctl.signal.aborted){hint('بصحّح اللغة...');try{outF=await askRetry([{role:'system',content:sysPrompt(BASE)},{role:'user',content:'أعد كتابة النص التالي بعامية مصرية سليمة بحروف عربية فقط، احذف أي كلمة أجنبية أو غريبة وسط الكلام، وصحح الإملاء، من غير ما تغير المعنى أو المعلومات. اكتب النص المصحح فقط:\n\n'+out}],t=>setA(d,t),{signal:ctl.signal,temp:0.2})}catch(e){outF=out}}
   let outN=String(outF||"").trim();
   if(window.__imgRef){try{outN=legalWarn(outN,msgs)}catch(e){}window.__imgRef=0}
+  try{ // لو رقم من النص الطويل ماظهرش في الملخص، نقوله بصراحة بدل ما يضيع في صمت
+   const miss=(window.__mrNums||[]).filter(function(n){return outN.indexOf(n)<0});
+   if(miss.length)outN+="\n\n(أرقام وردت في النص ومالقتهاش في الملخص: "+miss.join("، ")+" — راجعها.)";
+   window.__mrNums=null}catch(e){}
   try{
    // سؤال عن سعر الفائدة: الجدول الرسمي فيه عائد إيداع وعائد إقراض (في صف واحد أحيانًا)،
    // والإجابة كانت بتاخد رقم واحد بس وتسيبه يبان كأنه السعر الوحيد.
@@ -796,7 +800,12 @@ function setBusy(b){const s=$("bSend");s.textContent=b?"⏹":"➤";s.classList.t
 async function mapReduce(text,d){const parts=[];for(let i=0;i<text.length;i+=9000)parts.push(text.slice(i,i+9000));const notes=[];
  for(let i=0;i<parts.length;i++){setA(d,`النص طويل، بقرا الجزء ${i+1} من ${parts.length}...`);
   notes.push(await askRetry([{role:"system",content:BASE},{role:"user",content:"استخرج من هذا الجزء كل: المواضيع، القرارات، المهام (مين/إيه/امتى)، الأرقام والأسماء المذكورة. نقاط مختصرة ودقيقة، بدون إضافة:\n\n"+parts[i]}],null,{signal:ctl&&ctl.signal})); await sleep(1500)}
- return "ده ملخص الأجزاء المستخرجة من نص طويل، اكتب منه الرد المطلوب:\n\n"+notes.map((n,i)=>`[جزء ${i+1}]\n${n}`).join("\n\n")}
+ // الأرقام والأسماء هي أول حاجة بتضيع في التلخيص على أجزاء: بنلمّها من الملاحظات
+ // وبنحطها قدام الموديل كقايمة إلزامية، وبعدين بنتأكد إنها ظهرت في الرد.
+ const nums=[...new Set((notes.join(" ").match(/[0-9\u0660-\u0669][0-9\u0660-\u0669.,\u066B]{2,}/g)||[]).map(x=>x.replace(/[\u0660-\u0669]/g,d=>String(d.charCodeAt(0)&0xF))))].slice(0,25);
+ try{window.__mrNums=nums}catch(e){}
+ const lock=nums.length?("أرقام ومبالغ وردت في النص — كل واحد فيها لازم يظهر في الرد بنفس قيمته، وممنوع تسيب واحد منهم:\n"+nums.join(" · ")+"\n\n"):"";
+ return "ده ملخص الأجزاء المستخرجة من نص طويل، اكتب منه الرد المطلوب:\n\n"+lock+notes.map((n,i)=>`[جزء ${i+1}]\n${n}`).join("\n\n")}
 // ---------- image + video generation
 
 const LM=[
