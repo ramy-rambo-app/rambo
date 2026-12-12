@@ -589,6 +589,7 @@ function detectIntent(t,img,doc){t=(t||"").trim();
  if(img)return /(حرك|تحريك|animate|فيديو)/i.test(t)?"vid":"chat";
  if(/^\s*(فيديو|فيديوهات|مقطع|ريل|كليب)\b/.test(t)||(/فيديو|فيديوهات|مقطع|ريل|كليب|animate|animation|video/i.test(t)&&/(اعمل|اعملي|اعملى|اعملّي|تعمل|تعملي|عايز|عاوز|محتاج|هات|انتج|أنتج|اصنع|اطلع|حرك|حرّك|حول|حوّل|للصورة|للصوره|للصور)/i.test(t)))return "vid";
  if(/(صورة|صوره|صور)\s*متحرك(ة|ه)|متحرك(ة|ه)\s*(مش|بدل)|ken ?burns|animated (photo|image)/i.test(t))return "anim";
+ if(lastPicPrompt&&t.length<140&&/(^|\s)(\u062e\u0644\u064a|\u062e\u0644\u064a\u0647\u0627|\u062e\u0644\u064a\u0647|\u063a\u064a\u0651\u0631|\u063a\u064a\u0631|\u0639\u062f\u0651\u0644|\u0639\u062f\u0644|\u0628\u062f\u0644|\u0634\u064a\u0644|\u0636\u064a\u0641)(\s|$)/.test(t))return "pic";
  if(/(^|\s)(ارسم|ارسمي|ارسملي|ارسملى|صمم|صممي|صمملي)(\s|$)/.test(t)||/(اعمل|اعملي|اعملى|ولد|ولّد|عايز|عاوز|محتاج|هات|انتج|أنتج|اصنع|اطلع).{0,25}(صورة|صوره|صور|لوجو|شعار|بوستر|رسمة|رسمه|انفوجراف)/.test(t)||/generate (an? )?(image|picture|logo|photo)|(^|\s)draw /i.test(t))return "pic";
  if(/(اعمل|اعملي|اعملى|اعملّي|عايز|عاوز|محتاج|هات).{0,14}(كرتون|كرتوني|انيميشن|أنيميشن|رسوم متحركة).{0,50}(بيتمشي|بيمشي|بيجري|بيلعب|بياكل|بيرقص|بيتحرك|بيسوق|بيضحك|بيتكلم|بيطير|بيسبح)/.test(t))return "vid";
  if(/(اعمل|اعملي|اعملى|ولد|ولّد|عايز|عاوز|محتاج|هات|انتج|أنتج|اصنع|حرك).{0,25}(فيديو|فيديوهات|ريل|مقطع|كليب)|generate (a )?video|make (a )?video/i.test(t))return "vid";
@@ -617,7 +618,8 @@ async function send(text,imgData,opts){
  mode=opts.mode||detectIntent(text,imgData,pendingDoc);if(mode!=="chat")hint("فهمت إنك عايز: "+MODES[mode].n);
  const c=cur();busy=true;setBusy(true);ctl=new AbortController();
  if(c.m.length===0)c.t=(text||pendingDoc&&pendingDoc.name||"صورة").slice(0,40);
- if(mode==="pic"&&!imgData){c.m.push({r:"user",c:text});render();const pp=(/^(اعرضها|ورينيها|وريني الصورة|اعرض الصورة|ارسمها|ارسمه|اعملها)/.test(text)&&lastPicPrompt)?lastPicPrompt:text;return genImage(pp,c)}
+ if(mode==="pic"&&!imgData){c.m.push({r:"user",c:text});render();const isEdit=lastPicPrompt&&/(^|\s)(\u062e\u0644\u064a|\u062e\u0644\u064a\u0647\u0627|\u062e\u0644\u064a\u0647|\u063a\u064a\u0651\u0631|\u063a\u064a\u0631|\u0639\u062f\u0651\u0644|\u0639\u062f\u0644|\u0628\u062f\u0644|\u0634\u064a\u0644|\u0636\u064a\u0641)(\s|$)/.test(text);
+ const pp=(/^(اعرضها|ورينيها|وريني الصورة|اعرض الصورة|ارسمها|ارسمه|اعملها)/.test(text)&&lastPicPrompt)?lastPicPrompt:(isEdit?(lastPicPrompt+" \u2014 \u0628\u0639\u062f \u0627\u0644\u062a\u0639\u062f\u064a\u0644: "+text):text);return genImage(pp,c)}
  if(mode==="vid"){c.m.push({r:"user",c:text,img:imgData&&imgData.thumb});render();const v=pendingVid;pendingVid=null;return genVideo(text,imgData&&imgData.full,c)}
  if(mode==="anim"){
   // «صورة متحركة» بالكلام كانت بتروح لمولّد الصور وترجع صورة ثابتة. بقت تروح لمسار الحركة
