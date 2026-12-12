@@ -1275,19 +1275,23 @@ async function meetingReport(text,c){
    notes=ns.map((n,i)=>"[جزء "+(i+1)+"]\n"+n).join("\n\n");
    if(notes.length>12000){const g=[];for(let i=0;i<notes.length;i+=10000)g.push(notes.slice(i,i+10000));const m=[];for(let i=0;i<g.length;i++){setA(d,"بجمّع النقاط... "+(i+1)+" من "+g.length);m.push(await askOK(SY,"اجمع واختصر النقاط دي من غير ما تضيّع أي قرار أو مهمة أو رقم أو اسم:\n\n"+g[i],40)||g[i].slice(0,3000))}notes=m.join("\n\n")}}
   setA(d,"بكتب الملخص... ✍️");
-  const sum=await askOK(SY,"اكتب ملخص تنفيذي للاجتماع ده: نقطة واحدة لكل معلومة جديدة في النص، من غير تكرار ومن غير تزيين. كل نقطة جملة كاملة مفيدة، وكل نقطة في سطر جديد بتبدأ بشرطة. لو الاجتماع قصير، 3 نقاط كفاية.\n\n"+notes,60);
+  const sum=await askOK(SY,"قاعدة إلزامية: اكتب بالعربي بالكامل، وممنوع أي حروف لاتينية أو كلمة إنجليزية جوه الجمل العربي.\nاكتب ملخص تنفيذي للاجتماع ده: نقطة واحدة لكل معلومة جديدة في النص، من غير تكرار ومن غير تزيين. كل نقطة جملة كاملة مفيدة، وكل نقطة في سطر جديد بتبدأ بشرطة. لو الاجتماع قصير، 3 نقاط كفاية.\n\n"+notes,60);
   setA(d,"بطلّع القرارات... ✅");
-  const dec=tidyDec(await askOK(SY,"اكتب القرارات اللي اتاخدت في الاجتماع من النص بس (موافقة أو تخصيص أو تعيين). المعلومات اللي اتقالت كخلفية أو وصف للحالة متتحطش كقرار. نقطة لكل قرار، كل نقطة في سطر جديد بتبدأ بشرطة. لو مفيش قرار صريح، اكتب سطر: مفيش قرارات نهائية واضحة، وبعده سطر بالاتجاه العام للنقاش.\n\n"+notes,15,0));
+  const dec=tidyDec(await askOK(SY,"قاعدة إلزامية: اكتب بالعربي بالكامل، وممنوع أي حروف لاتينية أو كلمة إنجليزية جوه الجمل العربي.\nاكتب القرارات اللي اتاخدت في الاجتماع من النص بس (موافقة أو تخصيص أو تعيين). المعلومات اللي اتقالت كخلفية أو وصف للحالة متتحطش كقرار. نقطة لكل قرار، كل نقطة في سطر جديد بتبدأ بشرطة. لو مفيش قرار صريح، اكتب سطر: مفيش قرارات نهائية واضحة، وبعده سطر بالاتجاه العام للنقاش.\n\n"+notes,15,0));
   setA(d,"بطلّع المهام... 📌");
-  const act=await askOK(SY,"اكتب قائمة المهام المطلوبة بعد الاجتماع، من النص بس. كل مهمة في سطر جديد بالشكل: - المسؤول: المهمة (الموعد لو مذكور). لو المسؤول أو الموعد مش مذكور اكتب: مش مذكور. متخترعش مسؤول ولا فريق ولا موعد.\n\n"+notes,40);
+  const act=await askOK(SY,"قاعدة إلزامية: اكتب بالعربي بالكامل، وممنوع أي حروف لاتينية أو كلمة إنجليزية جوه الجمل العربي.\nاكتب قائمة المهام المطلوبة بعد الاجتماع، من النص بس. كل مهمة في سطر جديد بالشكل: - المسؤول: المهمة (الموعد لو مذكور). لو المسؤول أو الموعد مش مذكور اكتب: مش مذكور. متخترعش مسؤول ولا فريق ولا موعد.\n\n"+notes,40);
   const missNames=[];
   const fmtB=function(v){return String(v||"").replace(/\s+-\s+/g,"\n- ").replace(/\n{2,}/g,"\n").trim()};
-  const sum2=fmtB(sum),dec2=fmtB(dec),act2=fmtB(act);
+  const sum2=arClean(fmtB(sum)),dec2=arClean(fmtB(dec)),act2=arClean(fmtB(act));
   const sec=function(title,val){if(val&&String(val).trim())return title+"\n"+String(val).trim();missNames.push(title.replace(/^[^\u0600-\u06FF]+/,"").trim());return title+"\n—"};
   const rep=sec("📋 ملخص تنفيذي",sum2)+"\n\n"+sec("✅ القرارات",dec2)+"\n\n"+sec("📌 المهام",act2)+(missNames.length?"\n\n(⚠️ مش جاهز دلوقتي: "+missNames.join("، ")+" — جرّب «اعمل الملخص تاني» بعد شوية.)":"");
   c.m.push({r:"assistant",c:rep});save();d.textContent=rep;acts(d,rep);
  }catch(e){d.textContent=/stopped/.test(e.message)?"اتوقف.":"معرفتش أكمّل التقرير دلوقتي. اكتب: اعمل ملخص تنفيذي للاجتماع ده، وهحاول تاني."}
 }
+function arClean(t){return String(t||"").split("\n").map(function(line){
+ if(!/[\u0600-\u06FF]/.test(line))return line;
+ return line.replace(/[\u0600-\u06FF\u0660-\u0669]+[A-Za-z][A-Za-z0-9]*/g,"").replace(/[A-Za-z][A-Za-z0-9]*[\u0600-\u06FF\u0660-\u0669]+/g,"").replace(/[ \t]{2,}/g," ").replace(/[ \t]+([،.:؛!؟])/g,"$1").trim();
+}).join("\n")}
 const arRatio=x=>{const l=(x.match(/[A-Za-z\u0600-\u06FF\u00C0-\u024F\u0400-\u04FF\u0900-\u097F\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]/g)||[]);const a=(x.match(/[\u0600-\u06FF]/g)||[]);return l.length?a.length/l.length:1};
 async function translateAr(t,onP){const parts=[];let cur="";for(const ln of t.split(/\n+/)){if((cur+ln).length>3500&&cur){parts.push(cur);cur=""}cur+=(cur?"\n":"")+ln}if(cur)parts.push(cur);
  const out=[];for(let i=0;i<parts.length;i++){onP&&onP(i+1,parts.length);
