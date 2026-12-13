@@ -25,20 +25,20 @@ const BASE=`أنت "رامبو"، المساعد الشخصي لرامي (رام
 لو السؤال معرفة عامة، ادّي الجواب في سطرين أو تلاتة مع توضيح مختصر، مش كلمة واحدة. ومتكررش نفس الجملة أو نفس الحساب مرتين.
 ممنوع تكتب قائمة "المصادر" بنفسك ولا تخترع لينكات؛ التطبيق بيضيف المصادر من نتايج البحث الحقيقية.`;
 const MODES={
- chat:{n:"💬 شات",p:BASE},
- anim:{n:"🎞️ صورة متحركة",p:BASE},
- deep:{n:"🧠 تفكير عميق",p:BASE+"\nالمهمة: حلل المسألة بعمق وخطوة خطوة (منطق، حساب، قرارات، كود)، وبعدين اديه الخلاصة في الأول بوضوح وبعدها التفاصيل.",model:"strong"},
- web:{n:"🔎 بحث في النت",p:BASE+`
+ chat:{n:"شات",p:BASE},
+ anim:{n:"صورة متحركة",p:BASE},
+ deep:{n:"تفكير عميق",p:BASE+"\nالمهمة: حلل المسألة بعمق وخطوة خطوة (منطق، حساب، قرارات، كود)، وبعدين اديه الخلاصة في الأول بوضوح وبعدها التفاصيل.",model:"strong"},
+ web:{n:"بحث في النت",p:BASE+`
 قواعد الأخبار (إلزامية): لو السؤال عن خبر أو حاجة حصلت النهارده أو آخر أخبار، استخدم المصادر اللي هتوصلك بس ومتجيبش من معرفتك. خبر واحد في كل فقرة: ممنوع تدمج عنوان خبر مع تفاصيل خبر تاني، وكل مصدر لازم يخص نفس الخبر اللي مكتوب جنبه. أي مصدر مش مصري ميتحطش في أخبار مصر. كل معلومة يتبعها [رقم المصدر] وتاريخه. لو أحدث مصدر تاريخه قديم، قول التاريخ صراحة وقول مفيش حاجة أحدث النهارده. ممنوع تبدأ بـ"لو سمعت" أو "مفيش معلومات كافية"، وممنوع تقدّم خبر قديم كأنه حصل النهارده.`},
- meet:{n:"🎙️ تقرير اجتماع",p:BASE+`\nالمهمة: المستخدم هيديك نص اجتماع (تفريغ). اكتب: (1) ملخص تنفيذي من 5 نقاط على الأكثر. (2) تقرير تفصيلي مرتب بعناوين: المواضيع، القرارات، المهام (مين/إيه/امتى لو ذُكر)، النقاط المفتوحة. لا تضيف أي معلومة مش في النص. لو النص بلغة أجنبية اكتب التقرير بالعربي وبعده نسخة بنفس لغة الاجتماع.`},
- sum:{n:"📝 تلخيص",p:BASE+"\nالمهمة: لخّص النص أو الملف اللي هيتبعت بشكل مركز: سطر الخلاصة، ثم نقاط رئيسية. لا تضيف معلومات من برّه النص."},
- tr:{n:"🌍 ترجمة",p:BASE+"\nالمهمة: ترجم. لو النص عربي ترجمه للإنجليزية، ولو بأي لغة تانية ترجمه للعربي الواضح. اكتب الترجمة فقط بدون شرح، إلا لو المستخدم طلب لغة معينة."},
- plan:{n:"🗓️ خطة",p:BASE+"\nالمهمة: رتب خطة زمنية من اللي المستخدم كتبه. التزم حرفيًا بالمدى اللي طلبه (يوم، أسبوع، أسبوعين، شهر) وبعدد الساعات اليومية اللي قاله — متزودش عنه ولا ساعة. لو المدى أكتر من يوم، اكتبها يوم بيوم (اليوم ١، اليوم ٢...) أو أسبوع بأسبوع زي ما يناسب، وكل يوم مجموع ساعاته زي ما طلب بالظبط. خليها واقعية مع مواعيد شغله ونومه، وحط فواصل راحة. ماتبدأش بتعريف نفسك. لو ناقصك معلومة أساسية اسأل سؤال واحد بس. لو المستخدم ذكر مبالغ أو أرقام أو أسماء، استخدمها زي ما هي جوه الخطة (وزّع المبلغ على الأيام لو طلب توزيع) — ممنوع تغيّر رقم أو تخترع رقم جديد. ولو ماقالش عدد الساعات اليومية، خليها من ساعتين لتلاتة في اليوم وماتكتبش ٨ ساعات من نفسك."},
- msg:{n:"✉️ صياغة رسالة",p:BASE+"\nالمهمة: اكتب رسالة جاهزة للإرسال حسب طلب المستخدم (واتساب/إيميل/رسمي). اديه نسختين: قصيرة ومفصلة. التزم بالحقائق اللي ذكرها بس."},
- study:{n:"📚 شرح ومذاكرة",p:BASE+"\nالمهمة: اشرح بخطوات بسيطة ومثال، وبعدها 3 أسئلة تدريب بإجاباتها. مناسب لطالب إعدادي لو لم يُذكر غير كده."},
- code:{n:"👨‍💻 كود",p:BASE+"\nالمهمة: اكتب كود نضيف يشتغل مع شرح مختصر بالعربي، وكتل كود مرتبة. اسأل سؤال واحد لو المتطلبات ناقصة."},
- pic:{n:"🖼️ صورة",p:""},
- vid:{n:"🎬 فيديو",p:""}
+ meet:{n:"تقرير اجتماع",p:BASE+`\nالمهمة: المستخدم هيديك نص اجتماع (تفريغ). اكتب: (1) ملخص تنفيذي من 5 نقاط على الأكثر. (2) تقرير تفصيلي مرتب بعناوين: المواضيع، القرارات، المهام (مين/إيه/امتى لو ذُكر)، النقاط المفتوحة. لا تضيف أي معلومة مش في النص. لو النص بلغة أجنبية اكتب التقرير بالعربي وبعده نسخة بنفس لغة الاجتماع.`},
+ sum:{n:"تلخيص",p:BASE+"\nالمهمة: لخّص النص أو الملف اللي هيتبعت بشكل مركز: سطر الخلاصة، ثم نقاط رئيسية. لا تضيف معلومات من برّه النص."},
+ tr:{n:"ترجمة",p:BASE+"\nالمهمة: ترجم. لو النص عربي ترجمه للإنجليزية، ولو بأي لغة تانية ترجمه للعربي الواضح. اكتب الترجمة فقط بدون شرح، إلا لو المستخدم طلب لغة معينة."},
+ plan:{n:"خطة",p:BASE+"\nالمهمة: رتب خطة زمنية من اللي المستخدم كتبه. التزم حرفيًا بالمدى اللي طلبه (يوم، أسبوع، أسبوعين، شهر) وبعدد الساعات اليومية اللي قاله — متزودش عنه ولا ساعة. لو المدى أكتر من يوم، اكتبها يوم بيوم (اليوم ١، اليوم ٢...) أو أسبوع بأسبوع زي ما يناسب، وكل يوم مجموع ساعاته زي ما طلب بالظبط. خليها واقعية مع مواعيد شغله ونومه، وحط فواصل راحة. ماتبدأش بتعريف نفسك. لو ناقصك معلومة أساسية اسأل سؤال واحد بس. لو المستخدم ذكر مبالغ أو أرقام أو أسماء، استخدمها زي ما هي جوه الخطة (وزّع المبلغ على الأيام لو طلب توزيع) — ممنوع تغيّر رقم أو تخترع رقم جديد. ولو ماقالش عدد الساعات اليومية، خليها من ساعتين لتلاتة في اليوم وماتكتبش ٨ ساعات من نفسك."},
+ msg:{n:"صياغة رسالة",p:BASE+"\nالمهمة: اكتب رسالة جاهزة للإرسال حسب طلب المستخدم (واتساب/إيميل/رسمي). اديه نسختين: قصيرة ومفصلة. التزم بالحقائق اللي ذكرها بس."},
+ study:{n:"شرح ومذاكرة",p:BASE+"\nالمهمة: اشرح بخطوات بسيطة ومثال، وبعدها 3 أسئلة تدريب بإجاباتها. مناسب لطالب إعدادي لو لم يُذكر غير كده."},
+ code:{n:"كود",p:BASE+"\nالمهمة: اكتب كود نضيف يشتغل مع شرح مختصر بالعربي، وكتل كود مرتبة. اسأل سؤال واحد لو المتطلبات ناقصة."},
+ pic:{n:"صورة",p:""},
+ vid:{n:"فيديو",p:""}
 };
 let S=Object.assign({model:"auto",voice:"0",lang:"ar-EG",cur:null,mem:""},JSON.parse(localStorage.getItem("rambo.s")||"{}"));
 let CH=JSON.parse(localStorage.getItem("rambo.c")||"[]");
@@ -73,7 +73,7 @@ function __loBanner(){
   b.style.background=on?"#0a7d32":"#b3261e";
   b.style.color="#fff";
   b.style.boxShadow=on?"0 2px 10px rgba(10,125,50,.35)":"0 2px 10px rgba(179,38,30,.45)";
-  b.textContent=CLOUD_PAGE?"صفحة السحابة — النصوص هنا بتتبعت لموديلات على النت":(on?"🔒 الوضع المحلي مفعّل — مفيش أي حاجة بتخرج من جهازك":"☁️ الوضع السحابي — النصوص ممكن تتبعت لسيرفرات برّه");
+  b.textContent=CLOUD_PAGE?"صفحة السحابة — النصوص هنا بتتبعت لموديلات على النت":(on?"الوضع المحلي مفعّل — مفيش أي حاجة بتخرج من جهازك":"الوضع السحابي — النصوص ممكن تتبعت لسيرفرات برّه");
   b.title=on?"اضغط لتحويل الوضع للسحابي":"اضغط للرجوع للوضع المحلي";
 }
 function __loToggle(){
@@ -100,7 +100,7 @@ const save=()=>{try{localStorage.setItem("rambo.s",JSON.stringify(S))}catch(e){}
  if(S.localOnly)return;
  const _tot=CH.length;
  let quotaHit=false;
- for(let k=40;k>=1;k=Math.floor(k/2)){try{localStorage.setItem("rambo.c",JSON.stringify(storedChats(k)));if(k<_tot){try{const dn=CH.length-k;const dtx=dn===1?"محادثة واحدة اتشالت":(dn===2?"محادثتين اتشالتا":("أقدم "+dn+" محادثات اتشالت"));hint(quotaHit?("⚠️ مساحة الجهاز اتملّت — "+dtx+" من السجل عشان الجديد يتسجل. نزّل اللي محتاجه."):("⚠️ السجل وصل لحد "+k+" محادثة — "+dtx+" عشان الجديد يتسجل. نزّل اللي محتاجه."))}catch(e){}}return}catch(e){quotaHit=true;
+ for(let k=40;k>=1;k=Math.floor(k/2)){try{localStorage.setItem("rambo.c",JSON.stringify(storedChats(k)));if(k<_tot){try{const dn=CH.length-k;const dtx=dn===1?"محادثة واحدة اتشالت":(dn===2?"محادثتين اتشالتا":("أقدم "+dn+" محادثات اتشالت"));hint(quotaHit?("تنبيه: مساحة الجهاز اتملّت — "+dtx+" من السجل عشان الجديد يتسجل. نزّل اللي محتاجه."):("تنبيه: السجل وصل لحد "+k+" محادثة — "+dtx+" عشان الجديد يتسجل. نزّل اللي محتاجه."))}catch(e){}}return}catch(e){quotaHit=true;
   if(k<=2){let n=0;CH.forEach(c=>c.m.forEach(m=>{if(m.media&&m.media.type==="image"&&m.media.url.startsWith("data:")&&n++>=0&&CH.indexOf(c)>0){m.media={type:"gone"}}}));try{localStorage.setItem("rambo.c",JSON.stringify(storedChats(k)))}catch(e2){}}}}};
 function shrink(src,max){return new Promise(ok=>{const i=new Image();i.onload=()=>{try{const k=Math.min(1,max/Math.max(i.width,i.height));const c=document.createElement("canvas");c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext("2d").drawImage(i,0,0,c.width,c.height);ok(c.toDataURL("image/jpeg",.78))}catch(e){ok(src)}};i.onerror=()=>ok(src);i.src=src})}
 const cur=()=>{let c=CH.find(x=>x.id===S.cur);if(!c){c={id:Date.now().toString(36),t:"محادثة جديدة",m:[]};CH.unshift(c);S.cur=c.id;save()}return c};
@@ -139,32 +139,32 @@ const vidBlobs={};
 function vidActs(d,url,prompt){
  const a=document.createElement("div");a.className="acts";
  const pre=()=>{if(vidBlobs[url])return;vidBlobs[url]="loading";fetch(url).then(r=>r.blob()).then(b=>{vidBlobs[url]=new File([b],"rambo.mp4",{type:"video/mp4"})}).catch(()=>{vidBlobs[url]=null})};pre();
- const sv=document.createElement("button");sv.textContent="📤 مشاركة الفيديو";
+ const sv=document.createElement("button");sv.textContent="مشاركة الفيديو";
  sv.onclick=()=>{const f=vidBlobs[url];
   if(f&&f!=="loading"&&navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(()=>{});return}
   if(navigator.share){navigator.share({url,text:"فيديو من رامبو"}).catch(()=>{});return}
   window.open(url,"_blank")};
  a.appendChild(sv);
- const dl=document.createElement("button");dl.textContent="⬇️ تحميل";
+ const dl=document.createElement("button");dl.textContent="تحميل";
  dl.onclick=()=>{const f=vidBlobs[url];if(f&&f!=="loading"){const u=URL.createObjectURL(f);const l=document.createElement("a");l.href=u;l.download="rambo.mp4";document.body.appendChild(l);l.click();setTimeout(()=>{l.remove()},500);hint("لو متحملش: افتح الفيديو واضغط عليه ضغطة طويلة واختار حفظ")}else{window.open(url,"_blank");hint("اضغط على الفيديو ضغطة طويلة واختار حفظ")}};
  a.appendChild(dl);
- const rg=document.createElement("button");rg.textContent="🔄 اعمل تاني";rg.onclick=()=>{if(busy)return;send("اعمل فيديو "+(prompt||""))};a.appendChild(rg);
+ const rg=document.createElement("button");rg.textContent="اعمل تاني";rg.onclick=()=>{if(busy)return;send("اعمل فيديو "+(prompt||""))};a.appendChild(rg);
  d.appendChild(a)}
-function mediaEl(m){if(m.type==="gone"){const s=document.createElement("div");s.textContent="🖼️ (الصورة اتمسحت من الذاكرة عشان المساحة)";return s}
+function mediaEl(m){if(m.type==="gone"){const s=document.createElement("div");s.textContent="(الصورة اتمسحت من الذاكرة عشان المساحة)";return s}
  if(m.type==="image"){const i=document.createElement("img");i.src=m.url;return i}
  if(m.type==="video"){
   const src=(m.id&&vidUrls[m.id])||m.url;
   const note=t=>{const s=document.createElement("div");s.className="src";s.textContent=t;return s};
-  if(!src)return note("🎬 الفيديو ده مش محفوظ عندك (النسخ القديمة كانت بتحفظه على سيرفر مؤقت واتمسح). اعمل واحد جديد.");
+  if(!src)return note("الفيديو ده مش محفوظ عندك (النسخ القديمة كانت بتحفظه على سيرفر مؤقت واتمسح). اعمل واحد جديد.");
   const v=document.createElement("video");v.src=src;v.controls=true;v.playsInline=true;v.setAttribute("playsinline","");v.setAttribute("webkit-playsinline","");v.loop=true;v.muted=true;v.defaultMuted=true;v.autoplay=true;v.preload="auto";v.style.width="100%";
-  v.onerror=()=>{const n=note("🎬 الفيديو ده مش متاح دلوقتي (النسخة القديمة كانت بتحفظه على سيرفر مؤقت). اعمل واحد جديد.");if(v.parentNode)v.parentNode.replaceChild(n,v)};
+  v.onerror=()=>{const n=note("الفيديو ده مش متاح دلوقتي (النسخة القديمة كانت بتحفظه على سيرفر مؤقت). اعمل واحد جديد.");if(v.parentNode)v.parentNode.replaceChild(n,v)};
   const go=()=>{try{const p=v.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}};
   v.onloadeddata=go;v.oncanplay=go;setTimeout(go,700);
   return v}}
-function render(){$("log").innerHTML="";const c=cur();if(!c.m.length)bubble("s","أهلاً يا رامي 👋 أنا رامبو. اكتب أي حاجة وأنا أفهم عايز إيه: سؤال، بحث في النت، صورة، فيديو، ترجمة، تلخيص، كود، مذاكرة. وتقدر تبعت صورة 📷 أو ملف 📎 أو تسجيل 🎙️ أو تتكلم 🎤.");
+function render(){$("log").innerHTML="";const c=cur();if(!c.m.length)bubble("s","أهلاً يا رامي، أنا رامبو. اكتب أي حاجة وأنا أفهم عايز إيه: سؤال، بحث في النت، صورة، فيديو، ترجمة، تلخيص، كود، مذاكرة. وتقدر تبعت صورة أو ملف أو تسجيل أو تتكلم .");
  c.m.forEach((m,i)=>{const d=bubble(m.r==="user"?"u":"a",m.media?"":(m.show||(typeof m.c==="string"?m.c:"")),m.img);if(m.media){d.appendChild(mediaEl(m.media))}if(m.r!=="user"){if(m.media&&m.media.type==="video")vidActs(d,m.media.url,m.vprompt);else acts(d,m.c,i===c.m.length-1)}});}
 function modesUI(){}
-function showRecBar(on){$("modes").innerHTML="";if(on){const b=document.createElement("button");b.className="chip on";b.id="chipRec";b.textContent="⏹️ وقّف وطلّع التقرير";b.onclick=toggleRec;$("modes").appendChild(b)}}
+function showRecBar(on){$("modes").innerHTML="";if(on){const b=document.createElement("button");b.className="chip on";b.id="chipRec";b.textContent="وقّف وطلّع التقرير";b.onclick=toggleRec;$("modes").appendChild(b)}}
 // ---------- network helpers
 async function post(url,body,signal){const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal});if(r.ok)return r;throw new Error("HTTP "+r.status+" "+(await r.text()).slice(0,160))}
 function clean(t){return (t||"").replace(/<think>[\s\S]*?<\/think>/g,"").replace(/\((رامبو ولّد|ملاحظة داخلية)[^)]*\)?/g,"").trim()}
@@ -225,8 +225,8 @@ function sysPrompt(extra){return (extra||BASE)+toolsBrief()+"\nلو السؤال
 const LEGALRE=/(مادة|مواد|قانون|قوانين|محكمة|لائحة|توكيل|محضر|شهر\s*عقاري|جنحة|جناية|نيابة|عقد|إيجار|ايجار|إيصال|شيك)/;
 const NUMRE=/[0-9٠-٩]/;
 function legalWarn(text,msgs){let q="";try{q=(msgs||[]).filter(m=>m&&m.role==="user").map(m=>typeof m.content==="string"?m.content:(Array.isArray(m.content)?m.content.filter(c=>c&&c.type==="text").map(c=>c.text).join(" "):"")).join(" ")}catch(e){}
- if(LEGALRE.test(q+" "+text))return text+"\n\n⚠️ دي قراءة تقديرية للورقة. أي مادة أو رقم أو كلمة نفي زي «لا» و«غير» راجعها على الأصل قبل ما تعتمد عليها.";
- if(NUMRE.test(text))return text+"\n\n⚠️ الأرقام في الورقة اللي بخط اليد مش مضمونة — راجعها على الأصل قبل ما تعتمد عليها.";
+ if(LEGALRE.test(q+" "+text))return text+"\n\nتنبيه: دي قراءة تقديرية للورقة. أي مادة أو رقم أو كلمة نفي زي «لا» و«غير» راجعها على الأصل قبل ما تعتمد عليها.";
+ if(NUMRE.test(text))return text+"\n\nتنبيه: الأرقام في الورقة اللي بخط اليد مش مضمونة — راجعها على الأصل قبل ما تعتمد عليها.";
  return text}
 function modelList(text,vision){if(vision)return [VISION];let m=MODELS[S.model||"auto"]||MODELS.auto;const t=String(text||"");
  const TRIVIAL=/^(اه|أه|ايوه|أيوه|تمام|ماشي|شكرا|شكرًا|تسلم|تسلم ايدك|صباح الخير|صباح الفل|مساء الخير|ازيك|إزيك|هاي|hi|hello|ok|اوك|أوك|سلام|السلام عليكم|باي|يلا|حبيبي|جميل|حلو)([\s!؟.،,]*)$/i;
@@ -309,9 +309,9 @@ function readPage(md,head=3000,tail=1500){
  return {text:pageSlice(body,head,tail),js:false};
 }
 function unreadPage(js){return (js?"الصفحة بتطلب تشغيل الجافاسكريبت، ومقدرتش أقرا محتواها.":"مقدرتش أقرا محتوى الصفحة بشكل يكفي للتأكد، فمش هخمّن.")+" جرّب تبعت لينك تاني أو الصق النص هنا."}
-async function researchContext(q,d){d&&setA(d,"بدور في النت... 🔎");let res=[];try{res=await webSearch(q)}catch(e){tFail("ddg",e)}
+async function researchContext(q,d){d&&setA(d,"بدور في النت... ");let res=[];try{res=await webSearch(q)}catch(e){tFail("ddg",e)}
  if(!res.length)return null;
- d&&setA(d,"لقيت "+res.length+" نتايج، بتأكد من أهم ٣ صفحات... 📖");
+ d&&setA(d,"لقيت "+res.length+" نتايج، بتأكد من أهم ٣ صفحات... ");
  const cand=res.slice(0,3);
  const pages=await Promise.all(cand.map(r=>jina(r.u,12000).then(t=>readPage(t)).catch(()=>({text:"",js:false}))));
  const ok=cand.flatMap((r,i)=>pages[i].text?[{r,p:pages[i].text}]:[]);
@@ -341,7 +341,7 @@ function findDate(txt){const t=String(txt||"").slice(0,5000);let m;
 function ageDays(iso){if(!iso)return null;const d=new Date(iso+"T12:00:00");if(isNaN(d.getTime()))return null;return Math.round((Date.now()-d.getTime())/86400000)}
 function todayAr(){try{return new Date().toLocaleDateString("ar-EG",{timeZone:"Africa/Cairo",weekday:"long",day:"numeric",month:"long",year:"numeric"})}catch(e){return ""}}
 async function newsContextOld(q,d){
- d&&setA(d,"بدور على آخر الأخبار... 📰");
+ d&&setA(d,"بدور على آخر الأخبار... ");
  const qs=[q,q+" أخبار",q+" "+new Date().toLocaleDateString("en-GB",{timeZone:"Africa/Cairo",day:"numeric",month:"long",year:"numeric"})];
  let all=[];
  for(let i=0;i<qs.length;i++){try{const r=await webSearch(qs[i],i===0?"w":"");all=all.concat(r||[])}catch(e){tFail("ddg",e)}
@@ -349,7 +349,7 @@ async function newsContextOld(q,d){
  const seen={},res=[],social=/facebook\.com|instagram\.com|twitter\.com|x\.com|tiktok\.com|youtube\.com|threads\.net/i;
  for(const r of all){const k=String(r.u||"").split("#")[0];if(!k||seen[k]||social.test(k))continue;seen[k]=1;res.push(r)}
  if(!res.length)return null;
- const n=Math.min(6,res.length);d&&setA(d,"بفتح "+n+" صفحات عشان أقرا الخبر وتاريخه... 📖");
+ const n=Math.min(6,res.length);d&&setA(d,"بفتح "+n+" صفحات عشان أقرا الخبر وتاريخه... ");
  const pages=await Promise.all(res.slice(0,n).map(r=>jina(r.u,15000).catch(()=>"")));
  const items=res.slice(0,n).map((r,i)=>{const raw=String(pages[i]||"");
   const dt=findDate(raw)||findDate(r.s)||findDate(r.t);
@@ -512,7 +512,7 @@ async function newsContext(q,d){
   items=scan.items;scanNote=scan.note;
  }else{
   // (١) بحث سريع: عنوان النتيجة هو عنوان الخبر، فبنفلتر على طول
-  d&&setA(d,"بدور على الأخبار... 🔎");
+  d&&setA(d,"بدور على الأخبار... ");
   // البحث وصفحات الأقسام بيشتغلوا مع بعض بدل ما يبقوا ورا بعض
   const both=await Promise.all([
    webSearch(q,"w").catch(function(e){tFail("ddg",e);return []}),
@@ -553,7 +553,7 @@ async function newsContext(q,d){
   picks.push({t:sc.best.t,u:sc.best.u,src:sc.best.src,date:sc.date,sec:sc.best.sec?1:0,others:sc.g.sources.filter(function(x){return x!==sc.best.src}).slice(0,2)});
  }
  if(!picks.length)return null;
- d&&setA(d,"بفتح "+picks.length+" خبر من المواقع المصرية... 📖");
+ d&&setA(d,"بفتح "+picks.length+" خبر من المواقع المصرية... ");
  const pages=await Promise.all(picks.map(function(p){return jina(p.u,15000).catch(function(){return ""})}));
  const live=[];
  picks.forEach(function(p,i){if(HOMEURL(p.u)){try{console.log("[news] drop (لينك رئيسية)")}catch(e){}return}
@@ -669,7 +669,7 @@ async function send(text,imgData,opts){
   // «صورة متحركة» بالكلام كانت بتروح لمولّد الصور وترجع صورة ثابتة. بقت تروح لمسار الحركة
   // اللي بيستخدمه زرار «صورة متحركة» وقت فشل الفيديو، وبيقول بصراحة إنها مش فيديو حقيقي.
   c.m.push({r:"user",c:text,img:imgData&&imgData.thumb});render();
-  const db=bubble("a","بجهّز صورة متحركة... 🎞️");
+  const db=bubble("a","بجهّز صورة متحركة... ");
   try{await motionFallback(text,c,db,imgData&&imgData.full)}
   catch(e){db.textContent="مقدرتش أعمل صورة متحركة دلوقتي."}
   finally{busy=false;setBusy(false);hint("")}
@@ -701,7 +701,7 @@ async function send(text,imgData,opts){
    if(uq.length<400&&(BOOKRE.test(uq)||MONEYMV.test(uq))&&!HOWTO.test(uq)){const bm="أنا مش بقدر أحجز ولا أدفع حاجة بنفسي — مفيش عندي وسيلة دفع أو حجز. اللي أقدر أعمله إني أدورلك على الخيارات والأسعار والمواعيد، وتنت تحجز وتدفع من الموقع أو التطبيق بنفسك. تحب أدورلك؟";setA(d,bm);c.m.push({r:"assistant",c:bm});save();return}
    // read links the user pasted
    const urls=(uq.match(/https?:\/\/[^\s]+/g)||[]).slice(0,2);
-   if(urls.length&&!cur().priv){setA(d,"بقرا اللينك... 📖");let add="",failed=0,js=0;for(const u of urls){try{const r=readPage(await jina(u,15000),6000,3000);if(!r.text){failed++;if(r.js)js++;continue}add+="\n\n--- محتوى "+u+" ---\n"+r.text;linkSrc.push({u:u})}catch(e){failed++}}
+   if(urls.length&&!cur().priv){setA(d,"بقرا اللينك... ");let add="",failed=0,js=0;for(const u of urls){try{const r=readPage(await jina(u,15000),6000,3000);if(!r.text){failed++;if(r.js)js++;continue}add+="\n\n--- محتوى "+u+" ---\n"+r.text;linkSrc.push({u:u})}catch(e){failed++}}
     if(!linkSrc.length){const lm=unreadPage(js===urls.length);setA(d,lm);c.m.push({r:"assistant",c:lm});save();return}
     partialRead=failed>0;
     lastUser.content+=add+"\n\n(المطلوب منك: لخّص من محتوى الصفحة اللي فوق بس. ممنوع تضيف أسباب أو تفاصيل أو نتايج مش مكتوبة فيها، ولو حاجة مهمة مش موجودة فيها قول إنها مش مذكورة في الخبر.)"}
@@ -710,7 +710,7 @@ async function send(text,imgData,opts){
     // بدل ما الموديل يرد رد مبهم زي «مقدرش أأكد الوضع الحالي».
     const pv="المحادثة دي فيها تسجيل صوتي خاص، فمش ببعت محتواها لمزوّد تالت — يعني مش هقدر أدور في النت من هنا. افتح محادثة جديدة واسألني نفس السؤال هناك وأنا هجيبلك الأخبار بمصادرها وتواريخها.";
     setA(d,pv);d.style.borderColor="var(--err)";
-    const nb2=document.createElement("button");nb2.className="chip";nb2.textContent="➕ محادثة جديدة";nb2.onclick=()=>{const b=$("bNew");if(b)b.click()};d.appendChild(nb2);
+    const nb2=document.createElement("button");nb2.className="chip";nb2.textContent="محادثة جديدة";nb2.onclick=()=>{const b=$("bNew");if(b)b.click()};d.appendChild(nb2);
     c.m.push({r:"assistant",c:pv});save();return;
    }
    else if(mode==="web"&&uq&&!opts.noWeb&&!cur().priv){
@@ -733,7 +733,7 @@ async function send(text,imgData,opts){
    else if(mode==="meet"&&lastUser.content.length>14000){lastUser.content=await mapReduce(lastUser.content,d)}
   }
   if(newsInfo)msgs=[{role:"system",content:sysPrompt(MODES.web.p)},{role:"user",content:lastUser.content}];
-  const readWarn=partialRead?"⚠️ مقدرتش أقرا كل الصفحات. الرد مبني على اللي قدرت أقراه بس.":"";
+  const readWarn=partialRead?"تنبيه: مقدرتش أقرا كل الصفحات. الرد مبني على اللي قدرت أقراه بس.":"";
   const showAnswer=t=>setA(d,readWarn?readWarn+"\n\n"+t:t);
   const out=await askRetry(msgs,showAnswer,{vision:!!imgData,signal:ctl.signal});
   let outF=out;const LAT=/(^|[^A-Za-z])([A-Za-z]{3,})(?![A-Za-z])/g;const okL=/^(iphone|ios|whatsapp|facebook|instagram|tiktok|youtube|google|wifi|app|gmail|excel|word|pdf|ok|http|https|www|com|api|usb|gps|ai|chatgpt|claude|pocketpal|aiko|rambo|safari|apple|android|windows)$/i;
@@ -801,7 +801,7 @@ async function send(text,imgData,opts){
     if(!failed&&planDays(joined)>=need)outF=joined;
     else{if(planDays(joined)>planDays(outF))outF=joined;
      outF=outF+"\n\n(الخطة دي طلعت ناقصة: مطلوب "+need+" يوم وطلع "+planDays(outF)+" — اطلبها على أسبوعين لو تحب أدق.)"}}}
-  if(sources){const cut=outF.search(/(^|\n)\s*(المصادر|مصادر)\s*[:：]/);if(cut>0)outF=outF.slice(0,cut).trim()}
+  if(sources){const cut=outF.search(/(^|\n)\s*(المصادر|مصادر)\s*[:\uFF1A]/);if(cut>0)outF=outF.slice(0,cut).trim()}
   try{if(imgData&&imgData.facts&&imgData.facts.uniform){const __n=imgData.facts.name;if(COLOR_WORDS.test(outF)&&outF.indexOf(__n)<0){
    const mm=outF.match(COLOR_WORDS);const fem=!!(mm&&/(اء|ية|ة)$/.test(mm[0]));const target=fem?(FEMC[__n]||__n):__n;
    const fixed=outF.replace(COLOR_WORDS,target);
@@ -824,8 +824,8 @@ async function send(text,imgData,opts){
   acts(d,full,true);c.m.push({r:"assistant",c:full});save();if(S.voice==="1")speak(outF);
  }catch(e){
   if(/stopped/.test(e.message)){d.innerHTML+="<br><span class='src'>(اتوقف)</span>"}
-  else if(cur().priv){d.textContent="المحادثة دي فيها تسجيل صوتي خاص، فمش ببعت محتواها لمزوّد تالت. المزوّد الوحيد المسموح شغال عليه ضغط دلوقتي — افتح محادثة جديدة واسأل هناك.";d.style.borderColor="var(--err)";const nb=document.createElement("button");nb.className="chip";nb.textContent="➕ محادثة جديدة";nb.onclick=()=>{const b=$("bNew");if(b)b.click()};d.appendChild(nb)}
-  else{d.textContent="السيرفرات المجانية مشغولة شوية دلوقتي 😅 استنى دقيقة وداس إعادة المحاولة، أو ابعت تاني.";d.style.borderColor="var(--err)"}
+  else if(cur().priv){d.textContent="المحادثة دي فيها تسجيل صوتي خاص، فمش ببعت محتواها لمزوّد تالت. المزوّد الوحيد المسموح شغال عليه ضغط دلوقتي — افتح محادثة جديدة واسأل هناك.";d.style.borderColor="var(--err)";const nb=document.createElement("button");nb.className="chip";nb.textContent="محادثة جديدة";nb.onclick=()=>{const b=$("bNew");if(b)b.click()};d.appendChild(nb)}
+  else{d.textContent="السيرفرات المجانية مشغولة شوية دلوقتي. استنى دقيقة وداس إعادة المحاولة، أو ابعت تاني.";d.style.borderColor="var(--err)"}
  }finally{busy=false;setBusy(false);hint("");save()}
 }
 function wantDays(t){t=String(t||"");const AR="٠١٢٣٤٥٦٧٨٩";const num=x=>+String(x).replace(/[٠-٩]/g,d=>AR.indexOf(d));
@@ -839,7 +839,7 @@ function planDays(o){const AR="٠١٢٣٤٥٦٧٨٩";const set=new Set();for(con
 const OLD_DOC_NOTICE="المحادثة القديمة دي فيها نص مستند. افتح محادثة جديدة عشان النص ما يتبعتش لمزوّد خارجي. لو عايز تقرا مستند، افتح صفحة قراءة المستندات من زر المشبك.";
 function hasLegacyDoc(c){return c.m.some(m=>m.r==="user"&&/\n--- محتوى الملف \(.*?\) ---\n/.test(String(m.c||"")))}
 function regenerate(){if(busy)return;const c=cur();if(hasLegacyDoc(c)){bubble("a",OLD_DOC_NOTICE);return}while(c.m.length&&c.m[c.m.length-1].r!=="user")c.m.pop();const u=c.m.pop();if(!u)return;send(u.c,null,{})}
-function setBusy(b){const s=$("bSend");s.textContent=b?"⏹":"➤";s.classList.toggle("stop",b)}
+function setBusy(b){const s=$("bSend");s.textContent=b?"وقف":"➤";s.classList.toggle("stop",b)}
 // الأرقام المهمة في نص طويل: خانتين وأكتر (عشان «24 جهاز» متضيعش)، مع استثناءات ضجيج
 // محدودة: الساعات، أجزاء التواريخ، وأرقام الصفحات/السطور/البنود.
 function keyNums(text){
@@ -914,16 +914,16 @@ async function gradioQ(base,fn,data,signal){const sh=Math.random().toString(36).
    if(m.msg==="process_completed"){if(m.success===false||!m.output||!m.output.data)throw new Error(String((m.output&&m.output.error)||"failed"));return m.output.data}}}
  throw new Error("no result")}
 function loadImg(url,ms){return new Promise((ok,no)=>{const i=new Image();const t=setTimeout(()=>{i.src="";no(new Error("timeout"))},ms);i.onload=()=>{clearTimeout(t);ok(url)};i.onerror=()=>{clearTimeout(t);no(new Error("img"))};i.src=url})}
-async function genImage(prompt,c){const d=bubble("a","برسم الصورة... 🎨 (ممكن توصل لدقيقة)");
+async function genImage(prompt,c){const d=bubble("a","برسم الصورة... (ممكن توصل لدقيقة)");
  try{
   const en=addLandmarks(await toEnglish(prompt),prompt);let src=null;const errs=[];
   const seed=()=>Math.floor(Math.random()*1e6);
   const pol=(m)=>"https://image.pollinations.ai/prompt/"+encodeURIComponent(en)+"?width=768&height=768&nologo=true"+(m?"&model="+m:"")+"&seed="+seed();
-  const flux=async()=>{setA(d,"برسم الصورة... 🎨");const o=await gradioQ("https://black-forest-labs-flux-1-schnell.hf.space/gradio_api",2,[en,0,true,768,768,4],ctl.signal);const f=o[0];const u=f.url||("https://black-forest-labs-flux-1-schnell.hf.space/gradio_api/file="+f.path);const b=await (await fetch(u,{signal:ctl.signal})).blob();return await new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(b)})};
-  const ovh=async()=>{setA(d,"بجرب مصدر تاني... 🎨");const r=await post(OVH+"/images/generations",{model:"stable-diffusion-xl-base-v10",prompt:en,n:1,response_format:"b64_json"},ctl.signal);const j=await r.json();return "data:image/png;base64,"+j.data[0].b64_json};
-  const pl=async()=>{let u=null;for(const m of ["flux",""]){if(u)break;try{setA(d,"بجرب مصدر تالت... 🎨");u=await loadImg(pol(m),70000)}catch(e){}}if(!u)throw 0;return u};
-  const cf=async()=>{setA(d,"برسم الصورة... 🎨");const r=await post(CF+"/image",{prompt:en},ctl.signal);const b=await r.blob();return await new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(b)})};
-  const horde=async()=>{setA(d,"بجرب مصدر مجاني تاني (ممكن ياخد دقيقة)... 🎨");
+  const flux=async()=>{setA(d,"برسم الصورة... ");const o=await gradioQ("https://black-forest-labs-flux-1-schnell.hf.space/gradio_api",2,[en,0,true,768,768,4],ctl.signal);const f=o[0];const u=f.url||("https://black-forest-labs-flux-1-schnell.hf.space/gradio_api/file="+f.path);const b=await (await fetch(u,{signal:ctl.signal})).blob();return await new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(b)})};
+  const ovh=async()=>{setA(d,"بجرب مصدر تاني... ");const r=await post(OVH+"/images/generations",{model:"stable-diffusion-xl-base-v10",prompt:en,n:1,response_format:"b64_json"},ctl.signal);const j=await r.json();return "data:image/png;base64,"+j.data[0].b64_json};
+  const pl=async()=>{let u=null;for(const m of ["flux",""]){if(u)break;try{setA(d,"بجرب مصدر تالت... ");u=await loadImg(pol(m),70000)}catch(e){}}if(!u)throw 0;return u};
+  const cf=async()=>{setA(d,"برسم الصورة... ");const r=await post(CF+"/image",{prompt:en},ctl.signal);const b=await r.blob();return await new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(b)})};
+  const horde=async()=>{setA(d,"بجرب مصدر مجاني تاني (ممكن ياخد دقيقة)... ");
    const H="https://stablehorde.net/api/v2/generate/",hd={"apikey":"0000000000","Content-Type":"application/json","Client-Agent":"rambo:1:ramy"};
    const j=await (await fetch(H+"async",{method:"POST",headers:hd,signal:ctl.signal,body:JSON.stringify({prompt:en.slice(0,900),params:{width:512,height:512,steps:25,n:1,sampler_name:"k_euler_a",cfg_scale:7},nsfw:false,censor_nsfw:true,models:["SDXL 1.0","stable_diffusion"],r2:false,shared:false})})).json();
    if(!j.id)throw 0;const t0=Date.now();
@@ -937,11 +937,11 @@ async function genImage(prompt,c){const d=bubble("a","برسم الصورة... �
   let store=src;if(!src.startsWith("data:")){try{const r=await fetch(src,{signal:ctl.signal});const b=await r.blob();if(!/image/.test(b.type))throw 0;src=await new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(b)})}catch(e){}}store=await shrink(src,640);
   d.textContent="";d.appendChild(mediaEl({type:"image",url:store}));lastPicPrompt=prompt; // عشان طلب تعديل بعد كده يبقى له أساس
   const a=document.createElement("div");a.className="acts";const sv=document.createElement("button");sv.textContent="حفظ/مشاركة";sv.onclick=async()=>{try{const b=await (await fetch(store)).blob();const f=new File([b],"rambo.jpg",{type:b.type});if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f]});else window.open(store)}catch(e){}};a.appendChild(sv);
-  const ed=document.createElement("button");ed.textContent="✏️ عدّل الوصف";ed.onclick=()=>{$("in").value="ارسم "+en;$("in").focus()};a.appendChild(ed);
-  const rg=document.createElement("button");rg.textContent="🔄 ارسم تاني";rg.onclick=()=>{if(busy)return;lastPicPrompt=prompt;send("ارسمها تاني")};a.appendChild(rg);d.appendChild(a);
+  const ed=document.createElement("button");ed.textContent="عدّل الوصف";ed.onclick=()=>{$("in").value="ارسم "+en;$("in").focus()};a.appendChild(ed);
+  const rg=document.createElement("button");rg.textContent="ارسم تاني";rg.onclick=()=>{if(busy)return;lastPicPrompt=prompt;send("ارسمها تاني")};a.appendChild(rg);d.appendChild(a);
   if(/(مكتوب|مكتوبة|مكتوب عليه|لافتة|يفطة|بوستر|كلمة|نص|عربي|اسم مكتوب)/.test(prompt)&&/[\u0600-\u06FF]/.test(prompt)){const w=document.createElement("div");w.className="src";w.textContent="(ملحوظة: موديلات الصور المجانية مش بتكتب عربي صح جوه الصورة — الحروف اللي جوه الصورة ممكن تطلع غلط. لو النص مهم، اكتبه انت فوق الصورة أو اطلب صورة من غيره.)";d.appendChild(w)}
   c.m.push({r:"assistant",c:"[صورة] "+prompt,media:{type:"image",url:store},prompt:en});save();
- }catch(e){if(ctl&&ctl.signal.aborted){d.textContent="اتوقف."}else{d.textContent=e.message==="down"?downMsg("image"):"معرفتش أرسم الصورة دلوقتي (المصادر المجانية مشغولة أو الحد بتاعها خلص). ";const b=document.createElement("button");b.className="chip";b.textContent="🔄 جرّب تاني";b.onclick=()=>{if(busy)return;lastPicPrompt=prompt;send("ارسمها تاني")};d.appendChild(b)}}
+ }catch(e){if(ctl&&ctl.signal.aborted){d.textContent="اتوقف."}else{d.textContent=e.message==="down"?downMsg("image"):"معرفتش أرسم الصورة دلوقتي (المصادر المجانية مشغولة أو الحد بتاعها خلص). ";const b=document.createElement("button");b.className="chip";b.textContent="جرّب تاني";b.onclick=()=>{if(busy)return;lastPicPrompt=prompt;send("ارسمها تاني")};d.appendChild(b)}}
  finally{busy=false;setBusy(false);hint("")}
 }
 // ---------- media store: video bytes kept on the phone
@@ -1027,7 +1027,7 @@ function toolsBrief(){const live=[],dead=[];
 function downMsg(kind){const dead=TOOLS.filter(t=>t.kind===kind&&tCool(t.id)).sort((a,b)=>(tEnt(a.id).cool||0)-(tEnt(b.id).cool||0))[0];
  return "كل مصادر "+(kind==="image"?"الصور":"الفيديو")+" المجانية خلص حدها دلوقتي"+(dead?" — أقرب واحد ("+dead.name+") هيرجع بعد "+tLeft(dead.id):"")+". مش هعرضلك حاجة مش حقيقية وأقول عليها إنها شغالة."}
 function renderTools(){const box=$("tList");if(!box)return;box.innerHTML="";
- const kinds=[["chat","💬 شات"],["image","🖼️ صور"],["video","🎬 فيديو"],["vision","👁️ قراءة صور"],["speech","🎙️ صوت"],["search","🔎 بحث"],["read","📖 قراءة صفحات"]];
+ const kinds=[["chat","شات"],["image","صور"],["video","فيديو"],["vision","قراءة صور"],["speech","صوت"],["search","بحث"],["read","قراءة صفحات"]];
  kinds.forEach(kk=>{const list=TOOLS.filter(t=>t.kind===kk[0]).sort((a,b)=>(a.pri||9)-(b.pri||9));if(!list.length)return;
   const h=document.createElement("div");h.className="tk";h.textContent=kk[1];box.appendChild(h);
   list.forEach(t=>{const st=tStatus(t);const r=document.createElement("div");r.className="tr";
@@ -1052,7 +1052,7 @@ async function probeTools(){const b=$("tProbe");if(b.dataset.busy)return;b.datas
   ping("ddg",async()=>{const r=await webSearch("cairo weather today");if(!r.length)throw new Error("no results")}),
   ping("jina",async()=>{const t=await jina("https://example.com",15000);if(!t||t.length<40)throw new Error("empty page")})
  ]);
- b.dataset.busy="";b.textContent="🔄 افحص الأدوات دلوقتي";renderTools();hint("خلصت الفحص — شوف حالة كل أداة تحت")}
+ b.dataset.busy="";b.textContent="افحص الأدوات دلوقتي";renderTools();hint("خلصت الفحص — شوف حالة كل أداة تحت")}
 const VID_NEG="blurry, static, low quality, subtitles, watermark, deformed, distorted, extra fingers, bad hands";
 const VID_ROUTES=[
  {name:"wan",land:false,base:WAN,fn:0,mk:(img,en,sec,land)=>[img,en,6,VID_NEG,Math.min(5,Math.max(2,sec)),1,1,Math.floor(Math.random()*1e9),false]},
@@ -1093,7 +1093,7 @@ function kenBurns(src,secs){return new Promise((ok,no)=>{const im=new Image();im
   if(p<1)requestAnimationFrame(draw);else setTimeout(()=>rec.stop(),150)};
  rec.start(250);draw()}catch(e){no(e)}};im.onerror=()=>no(new Error("img"));im.src=src})}
 async function motionFallback(prompt,c,d,srcIn){
- setA(d,"بحوّل الصورة لفيديو متحرك... 🎞️");
+ setA(d,"بحوّل الصورة لفيديو متحرك... ");
  let src=srcIn;
  if(!src){const clean=String(prompt||"").replace(/فيديو|فيديوهات|مقطع|ريل/g,"صورة");
   const en=addLandmarks(await toEnglish(clean,"image"),prompt);
@@ -1105,7 +1105,7 @@ async function motionFallback(prompt,c,d,srcIn){
  vidActs(d,url,prompt);
  const cap=document.createElement("div");cap.className="src";cap.textContent="(دي صورة متحركة، مش فيديو متولّد حقيقي)";d.appendChild(cap);
  c.m.push({r:"assistant",c:"[صورة متحركة] "+prompt,media:{type:"image",url:src},prompt:prompt});save()}
-async function genVideo(prompt,imgFull,c){const d=bubble("a","بجهّز الفيديو... 🎬");
+async function genVideo(prompt,imgFull,c){const d=bubble("a","بجهّز الفيديو... ");
  try{
   // «٥ ثواني» بأرقام عربية كانت بتتقري ٤ لأن \d مابيمسكش ٥. بنحوّل الأرقام الأول.
   const pNum=String(prompt||"").replace(/[\u0660-\u0669\u06F0-\u06F9]/g,d=>String(d.charCodeAt(0)&0xF));
@@ -1115,8 +1115,8 @@ async function genVideo(prompt,imgFull,c){const d=bubble("a","بجهّز الف�
   let en=addLandmarks((await toEnglish(prompt,"video")).slice(0,520),prompt).slice(0,900);
   if(cart&&!/cartoon|animated/i.test(en))en="3D animated cartoon style like a Pixar movie, NOT realistic, NOT live action. "+en;
   let src=imgFull;
-  if(!src){setA(d,"برسم أول لقطة للفيديو... 🎨");src=await stillForVideo(prompt)}
-  setA(d,"برفع الصورة وبهيّئ التوليد... 🎬");
+  if(!src){setA(d,"برسم أول لقطة للفيديو... ");src=await stillForVideo(prompt)}
+  setA(d,"برفع الصورة وبهيّئ التوليد... ");
   let blob=null,quota=false,lastErr="",directUrl=null,usedRoute=null;
   const vRoutes=VID_ROUTES.filter(r=>tAvail(r.name));
   // لو المستخدم طلب أفقي، نجرّب المسار اللي بيدعم الأفقي الأول بدل ما نطلّع مربع ونسكت.
@@ -1125,7 +1125,7 @@ async function genVideo(prompt,imgFull,c){const d=bubble("a","بجهّز الف�
   for(const rt of vRoutes){if(blob||directUrl)break;
    let step="upload";
    try{
-    setA(d,"بتولّد الفيديو... 🎥 (ممكن ياخد دقيقة)");
+    setA(d,"بتولّد الفيديو... (ممكن ياخد دقيقة)");
     const img=await uploadGradio(rt.base,src);
     step="join";
     const data=rt.mk(img,en+(cart?", smooth cartoon animation, vibrant colors":", cinematic, natural motion"),sec,land);
@@ -1151,7 +1151,7 @@ async function genVideo(prompt,imgFull,c){const d=bubble("a","بجهّز الف�
   }
   d.textContent="";const v=mediaEl({type:"video",id,url});d.appendChild(v);
   const cap=document.createElement("div");cap.className="src";
-  cap.textContent=blob?"🎬 فيديو حقيقي — بيتشغّل لوحده، ومحفوظ عندك جوه التطبيق":"🎬 فيديو حقيقي — بيتشغّل لوحده (النسخة دي مش محفوظة عندك، حمّلها لو عايز تحتفظ بيها)";
+  cap.textContent=blob?"فيديو حقيقي — بيتشغّل لوحده، ومحفوظ عندك جوه التطبيق":"فيديو حقيقي — بيتشغّل لوحده (النسخة دي مش محفوظة عندك، حمّلها لو عايز تحتفظ بيها)";
   d.appendChild(cap);
   if(land&&usedRoute&&usedRoute.land===false){
    const nn=document.createElement("div");nn.className="src";
@@ -1167,9 +1167,9 @@ async function genVideo(prompt,imgFull,c){const d=bubble("a","بجهّز الف�
    d.textContent=e.message==="down"?downMsg("video"):e.message==="quota"
     ?"حصة توليد الفيديو المجانية خلصت دلوقتي (بتتجدّد بعد ٢٤ ساعة تقريبًا). مش هعرضلك صورة وأقولك دي فيديو. جرّب بعدين، أو اطلب مني صورة متحركة وانا هقولك صريح إنها صورة متحركة."
     :"مقدرتش أولّد فيديو حقيقي دلوقتي. مش هعرضلك صورة وأقولك دي فيديو.";
-   const rg=document.createElement("button");rg.className="chip";rg.textContent="🔄 جرّب تاني";
+   const rg=document.createElement("button");rg.className="chip";rg.textContent="جرّب تاني";
    rg.onclick=()=>{if(busy)return;send(prompt,imgFull?{full:imgFull,thumb:null}:null,{mode:"vid"})};d.appendChild(rg);
-   const mv=document.createElement("button");mv.className="chip";mv.textContent="🎞️ صورة متحركة (مش فيديو حقيقي)";
+   const mv=document.createElement("button");mv.className="chip";mv.textContent="صورة متحركة (مش فيديو حقيقي)";
    mv.onclick=async()=>{if(busy)return;busy=true;setBusy(true);ctl=new AbortController();
     try{await motionFallback(prompt,c,d,imgFull)}catch(e2){d.textContent="مقدرتش أعملها دلوقتي."}finally{busy=false;setBusy(false)}};
    d.appendChild(mv);
@@ -1274,21 +1274,21 @@ async function recoverRec(){if(REC||busy)return;const all=await idbAll();if(!all
  b2.onclick=async()=>{await idbDelS(sid);d.textContent="اتمسح."};
  b1.onclick=async()=>{if(busy)return;busy=true;await wlOn();try{const tx=[];for(let i=0;i<segs.length;i++){setA(d,"بفرّغ الجزء "+(i+1)+" من "+segs.length+"...");let t=segs[i].txt;if(!t||!t.trim()){t=null;for(let k=0;k<3&&t==null;k++){try{t=await transcribe(segs[i].blob,"seg"+i+(segs[i].blob.type.includes("webm")?".webm":".m4a"))}catch(e){await sleep(6000)}}}
    tx.push(t==null?"[جزء "+(i+1)+" مفقود]":t);if(t&&t.trim())idbPut(Object.assign({},segs[i],{txt:t}))}
-   wlOff();const t=tx.join("\n");d.textContent="";busy=false;c.m.length||(c.t="اجتماع (مسترجع)");c.m.push({r:"user",c:"🎙️ تسجيل اجتماع مسترجع"});if(!t.includes("[جزء")&&t.trim())idbDelS(sid);if(segs.length>=2&&t.replace(/\[جزء \d+ مفقود\]/g,"").trim().length<30){d.textContent="التفريغ رجع فاضي. غالبا حصة Cloudflare المجانية خلصت النهاردة. التسجيل لسه متحفظ على الموبايل، جرّب تاني بعد كام ساعة.";return}await afterTranscript(t,d,c)}catch(e){wlOff();busy=false;d.textContent="معرفتش أكمّل: "+(e.message||e)}};
+   wlOff();const t=tx.join("\n");d.textContent="";busy=false;c.m.length||(c.t="اجتماع (مسترجع)");c.m.push({r:"user",c:"تسجيل اجتماع مسترجع"});if(!t.includes("[جزء")&&t.trim())idbDelS(sid);if(segs.length>=2&&t.replace(/\[جزء \d+ مفقود\]/g,"").trim().length<30){d.textContent="التفريغ رجع فاضي. غالبا حصة Cloudflare المجانية خلصت النهاردة. التسجيل لسه متحفظ على الموبايل، جرّب تاني بعد كام ساعة.";return}await afterTranscript(t,d,c)}catch(e){wlOff();busy=false;d.textContent="معرفتش أكمّل: "+(e.message||e)}};
  d.appendChild(document.createElement("br"));d.append(b1,b2)}
 async function transcribeBig(file){ // OVH limit is per request; split big files by bytes is unsafe for m4a, so warn above 24MB
  if(file.size>24*1024*1024)throw new Error("الملف أكبر من 24 ميجا. قسّمه لأجزاء أقل (مثلاً ساعة لكل جزء) أو سجّله من داخل رامبو.");
  return transcribe(file,file.name)}
 $("fAud").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f||busy)return;busy=true;const c=cur();c.m.length||(c.t="تفريغ: "+f.name.slice(0,30));
- c.m.push({r:"user",c:"📂 تسجيل: "+f.name+" ("+(f.size<1048576?Math.max(1,Math.round(f.size/1024))+" كيلو":Math.round(f.size/1048576)+" ميجا")+")"});render();const d=bubble("a","بجهّز الملف وأقسّمه...");
+ c.m.push({r:"user",c:"تسجيل: "+f.name+" ("+(f.size<1048576?Math.max(1,Math.round(f.size/1024))+" كيلو":Math.round(f.size/1048576)+" ميجا")+")"});render();const d=bubble("a","بجهّز الملف وأقسّمه...");
  const __dur=await audioDur(f);
  await wlOn();
- try{const r=await transcribeLong(f,(a,n)=>setA(d,"بفرّغ التسجيل... "+a+" من "+n+" ("+Math.round(a*100/n)+"%) 🎙️ سيب الشاشة شغالة ومتقفلش التطبيق. لو وقف، اختار نفس الملف تاني وهيكمل من حيث وقف."),240,n=>setA(d,"بحاول أفرّغ التسجيل... خدمة التفريغ المجانية بترد ببطء دلوقتي (محاولة "+n+"). سيب الصفحة مفتوحة."));
+ try{const r=await transcribeLong(f,(a,n)=>setA(d,"بفرّغ التسجيل... "+a+" من "+n+" ("+Math.round(a*100/n)+"%) سيب الشاشة شغالة ومتقفلش التطبيق. لو وقف، اختار نفس الملف تاني وهيكمل من حيث وقف."),240,n=>setA(d,"بحاول أفرّغ التسجيل... خدمة التفريغ المجانية بترد ببطء دلوقتي (محاولة "+n+"). سيب الصفحة مفتوحة."));
   wlOff();const t=r.text;const __w=(String(t).match(/[\u0621-\u064A]{2,}|[A-Za-z]{2,}/g)||[]).length;
   const __tx=String(t).replace(/\[جزء \d+ مفقود\]/g,"").trim();
   if(!__tx){if(r.fail)throw new Error("مش قادر أوصل لخدمة التفريغ المجانية دلوقتي — مفيش ولا جزء اتفّرغ، فمش هعمل تقرير من نص مش موجود. جرّب تاني بعد شوية.");throw new Error("مفيش كلام مفهوم في التسجيل (التفريغ رجع فاضي). مش هعمل تقرير من غير كلام حقيقي.")}
   if(__w<12&&!(__dur!=null&&__dur<=20))throw new Error("مفيش كلام مفهوم كفاية في التسجيل — اللي طلع منه: «"+__tx.slice(0,80)+"». مش هعمل تقرير من غير كلام حقيقي.");
-  d.textContent="";busy=false;if(r.fail)hint("⚠️ "+r.fail+" جزء مفقود. اختار نفس الملف تاني لإكمالهم.");
+  d.textContent="";busy=false;if(r.fail)hint("تنبيه: "+r.fail+" جزء مفقود. اختار نفس الملف تاني لإكمالهم.");
   await afterTranscript(t,d,c)}
  catch(er){wlOff();d.textContent="معرفتش أفرّغ التسجيل: "+(er.message||er);busy=false}};
 
@@ -1305,26 +1305,26 @@ function tidyDec(x){
  return /مفيش قرارات نهائية واضحة|لا توجد قرارات نهائية|لم يتم اتخاذ (?:أي )?قرار|لم يُتخذ (?:أي )?قرار/.test(s)?NO_MEETING_DEC:s;
 }
 async function meetingReport(text,c){
- const d=bubble("a","بجهّز تقرير الاجتماع... 📋");const SY="أنت مساعد مصري بيكتب تقارير اجتماعات. اكتب بعربي مبسط وواضح، من غير أي كلمة أجنبية.\nقاعدة ثابتة: كل معلومة أو رقم أو اسم أو قرار أو مهمة في التقرير لازم يكون مذكور حرفياً في نص الاجتماع. ممنوع تكمل من عندك أو تخترع تفاصيل (زي «سيتم متابعة الأداء بشكل دوري» أو جهة أو فريق مش مذكور). لو حاجة مش مذكورة، اكتب: مش مذكور.\nممنوع أي تعليق أو تقييم من عندك على المعلومة (زي «وهو موعد حاسم»، «جزء أساسي من الاستراتيجية»، «بشكل فعال»، «لضمان التقدم»). انقل المعلومة زي ما هي من غير تزيين.\nممنوع تكتب سطر عن حاجة مش موجودة في النص (زي «لم يتم ذكر تفاصيل أخرى عن…»). كلمة «مش مذكور» للحاجات المطلوبة بس: القرارات والمهام.\nقاعدة الفصل: كل سطر يخص معلومة واحدة بس. لو جملتين ورا بعض بيتكلموا عن حاجات مختلفة، افصلهم في سطرين وماتدمجهمش. وممنوع تنسب مهمة أو مسؤولية لشخص أو فريق مش منسوبة له صريح في النص — لو النص ماقالش مين المسؤول، اكتب: مش مذكور.";
+ const d=bubble("a","بجهّز تقرير الاجتماع... ");const SY="أنت مساعد مصري بيكتب تقارير اجتماعات. اكتب بعربي مبسط وواضح، من غير أي كلمة أجنبية.\nقاعدة ثابتة: كل معلومة أو رقم أو اسم أو قرار أو مهمة في التقرير لازم يكون مذكور حرفياً في نص الاجتماع. ممنوع تكمل من عندك أو تخترع تفاصيل (زي «سيتم متابعة الأداء بشكل دوري» أو جهة أو فريق مش مذكور). لو حاجة مش مذكورة، اكتب: مش مذكور.\nممنوع أي تعليق أو تقييم من عندك على المعلومة (زي «وهو موعد حاسم»، «جزء أساسي من الاستراتيجية»، «بشكل فعال»، «لضمان التقدم»). انقل المعلومة زي ما هي من غير تزيين.\nممنوع تكتب سطر عن حاجة مش موجودة في النص (زي «لم يتم ذكر تفاصيل أخرى عن…»). كلمة «مش مذكور» للحاجات المطلوبة بس: القرارات والمهام.\nقاعدة الفصل: كل سطر يخص معلومة واحدة بس. لو جملتين ورا بعض بيتكلموا عن حاجات مختلفة، افصلهم في سطرين وماتدمجهمش. وممنوع تنسب مهمة أو مسؤولية لشخص أو فريق مش منسوبة له صريح في النص — لو النص ماقالش مين المسؤول، اكتب: مش مذكور.";
  try{
   let notes=text;
   if(text.length>9000){const parts=[];for(let i=0;i<text.length;i+=7000)parts.push(text.slice(i,i+7000));const ns=[];
-   for(let i=0;i<parts.length;i++){setA(d,"بقرا الاجتماع... جزء "+(i+1)+" من "+parts.length+" 📋");
+   for(let i=0;i<parts.length;i++){setA(d,"بقرا الاجتماع... جزء "+(i+1)+" من "+parts.length+" ");
     const r=await askOK(SY,"ده جزء من نص اجتماع. استخرج منه نقاط مختصرة ودقيقة: المواضيع، القرارات، المهام (مين/إيه/امتى لو اتذكر)، الأرقام والأسماء. سطر لكل نقطة.\n\n"+parts[i],40);ns.push(r||parts[i].slice(0,1500))}
    notes=ns.map((n,i)=>"[جزء "+(i+1)+"]\n"+n).join("\n\n");
    if(notes.length>12000){const g=[];for(let i=0;i<notes.length;i+=10000)g.push(notes.slice(i,i+10000));const m=[];for(let i=0;i<g.length;i++){setA(d,"بجمّع النقاط... "+(i+1)+" من "+g.length);m.push(await askOK(SY,"اجمع واختصر النقاط دي من غير ما تضيّع أي قرار أو مهمة أو رقم أو اسم:\n\n"+g[i],40)||g[i].slice(0,3000))}notes=m.join("\n\n")}}
-  setA(d,"بكتب الملخص... ✍️");
+  setA(d,"بكتب الملخص... ");
   const sum=await askOK(SY,"قاعدة إلزامية: اكتب بالعربي بالكامل، وممنوع أي حروف لاتينية أو كلمة إنجليزية جوه الجمل العربي.\nاكتب ملخص تنفيذي للاجتماع ده: نقطة واحدة لكل معلومة جديدة في النص، من غير تكرار ومن غير تزيين. كل نقطة جملة كاملة مفيدة، وكل نقطة في سطر جديد بتبدأ بشرطة. لو الاجتماع قصير، 3 نقاط كفاية.\n\n"+notes,60);
-  setA(d,"بطلّع القرارات... ✅");
+  setA(d,"بطلّع القرارات... ");
   const dec=tidyDec(await askOK(SY,"قاعدة إلزامية: اكتب بالعربي بالكامل، وممنوع أي حروف لاتينية أو كلمة إنجليزية جوه الجمل العربي.\nاكتب القرارات اللي اتاخدت في الاجتماع من النص بس (موافقة أو تخصيص أو تعيين). المعلومات اللي اتقالت كخلفية أو وصف للحالة متتحطش كقرار. نقطة لكل قرار، كل نقطة في سطر جديد بتبدأ بشرطة. لو مفيش قرار صريح، اكتب بس: مفيش قرارات نهائية واضحة. ممنوع تكتب الاتجاه العام أو موضوع النقاش في خانة القرارات.\n\n"+notes,15,0));
-  setA(d,"بطلّع المهام... 📌");
+  setA(d,"بطلّع المهام... ");
   const act=await askOK(SY,"قاعدة إلزامية: اكتب بالعربي بالكامل، وممنوع أي حروف لاتينية أو كلمة إنجليزية جوه الجمل العربي.\nاكتب قائمة المهام المطلوبة بعد الاجتماع، من النص بس. كل مهمة في سطر جديد بالشكل: - المسؤول: المهمة (الموعد لو مذكور). لو المسؤول أو الموعد مش مذكور اكتب: مش مذكور. متخترعش مسؤول ولا فريق ولا موعد.\n\n"+notes,40);
   const missNames=[];
   const fmtB=function(v){return String(v||"").replace(/\s+-\s+/g,"\n- ").replace(/\n{2,}/g,"\n").trim()};
   const sum2=arClean(fmtB(sum)),dec2=arClean(fmtB(dec)),act2=arClean(fmtB(act));
   const sec=function(title,val){if(val&&String(val).trim())return title+"\n"+String(val).trim();missNames.push(title.replace(/^[^\u0600-\u06FF]+/,"").trim());return title+"\n—"};
-  const rep=sec("📋 ملخص تنفيذي",sum2)+"\n\n"+sec("✅ القرارات",dec2)+"\n\n"+sec("📌 المهام",act2)+(missNames.length?"\n\n(⚠️ مش جاهز دلوقتي: "+missNames.join("، ")+" — جرّب «اعمل الملخص تاني» بعد شوية.)":"");
-  c.m.push({r:"assistant",c:rep});save();d.textContent=rep;acts(d,rep);
+  const rep=sec("ملخص تنفيذي",sum2)+"\n\n"+sec("القرارات",dec2)+"\n\n"+sec("المهام",act2)+(missNames.length?"\n\n(تنبيه: مش جاهز دلوقتي: "+missNames.join("، ")+" — جرّب «اعمل الملخص تاني» بعد شوية.)":"");
+  c.m.push({r:"assistant",c:rep});save();d.textContent=rep;d.classList.add("meeting-report");acts(d,rep);
  }catch(e){d.textContent=/stopped/.test(e.message)?"اتوقف.":"معرفتش أكمّل التقرير دلوقتي. اكتب: اعمل ملخص تنفيذي للاجتماع ده، وهحاول تاني."}
 }
 // لزق عربي/رقم من غير مسافة (زي «هو20.00%») بيخلّي الرقم يبان مش مضبوط. (١٢ ديسمبر)
@@ -1342,20 +1342,20 @@ async function afterTranscript(t,d,c){
  if(!sessionTranscriptHistory.has(c))sessionTranscriptHistory.set(c,c.m.slice());
  c.priv=true;
  let ar=null;
- if(t.trim()&&arRatio(t)<0.4){setA(d,"النص بلغة أجنبية، بترجمه للعربي... 🌍");try{ar=await translateAr(t,(i,n)=>setA(d,"بترجم للعربي... جزء "+i+" من "+n+" 🌍"))}catch(e){ar=null}}
- const shown=ar?("📄 النص الأصلي:\n"+t+"\n\n🇪🇬 الترجمة العربية:\n"+ar):("📄 التفريغ:\n"+t)+(arRatio(t)<0.4?"\n\n(معرفتش أترجمه دلوقتي، السيرفر مشغول. جرب كمان شوية.)":"");
+ if(t.trim()&&arRatio(t)<0.4){setA(d,"النص بلغة أجنبية، بترجمه للعربي... ");try{ar=await translateAr(t,(i,n)=>setA(d,"بترجم للعربي... جزء "+i+" من "+n+" "))}catch(e){ar=null}}
+ const shown=ar?("النص الأصلي:\n"+t+"\n\nالترجمة العربية:\n"+ar):("التفريغ:\n"+t)+(arRatio(t)<0.4?"\n\n(معرفتش أترجمه دلوقتي، السيرفر مشغول. جرب كمان شوية.)":"");
  const ephemeral="التفريغ والتقرير والردود اللي بعدهم في نفس المحادثة مش بيتحفظوا بعد تحديث الصفحة أو قفلها. انسخ اللي محتاجه أو نزّله قبل ما تقفل.";
  c.m.push({r:"assistant",c:shown+"\n\n"+ephemeral});save();d.textContent=shown;
  const notice=document.createElement("p");notice.className="src";notice.textContent=ephemeral;d.appendChild(notice);acts(d,shown);
  {const ac=d.querySelector(".acts");
   if(ar){const b=document.createElement("button");b.textContent="نسخ العربي بس";b.onclick=async()=>{try{await navigator.clipboard.writeText(ar);b.textContent="اتنسخ ✓"}catch(e){b.textContent="مش قادر"}};ac&&ac.appendChild(b)}
-  const fb=document.createElement("button");fb.textContent="📄 ملف";fb.onclick=()=>{const f=new File([shown],"transcript.txt",{type:"text/plain"});if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f]}).catch(()=>{});else{const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download="transcript.txt";a.click()}};ac&&ac.appendChild(fb)}
+  const fb=document.createElement("button");fb.textContent="ملف";fb.onclick=()=>{const f=new File([shown],"transcript.txt",{type:"text/plain"});if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f]}).catch(()=>{});else{const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download="transcript.txt";a.click()}};ac&&ac.appendChild(fb)}
  await meetingReport(ar||t,c)}
 let recBlobs=[],REC=null,MR=null,recParts=[],recTxt=[],recTimer=null,recStart=0,stream=null;
 function mime(){for(const m of ["audio/mp4","audio/webm;codecs=opus","audio/webm"])if(window.MediaRecorder&&MediaRecorder.isTypeSupported(m))return m;return ""}
 async function toggleRec(){
  if(REC){REC.stop2();return}
- if(!window.MediaRecorder){hint("التسجيل مش مدعوم هنا. سجّل بتطبيق Voice Memos وارفعه من 📂");return}
+ if(!window.MediaRecorder){hint("التسجيل مش مدعوم هنا. سجّل بتطبيق Voice Memos وارفعه من زر رفع التسجيل");return}
  try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){hint("لازم تدي Safari إذن الميكروفون");return}
  await wlOn();showRecBar(true);
  recTxt=[];recBlobs=[];recStart=Date.now();let seg=0,pend=[],stopping=false;const sid="m"+Date.now();
@@ -1367,13 +1367,13 @@ async function toggleRec(){
    if(!stopping)startSeg();};
   m.start(30000);MR=m;};
  REC={stop2:async()=>{stopping=true;wlOff();clearInterval(recTimer);try{MR.stop()}catch(e){}stream.getTracks().forEach(t=>t.stop());MR=null;REC=null;showRecBar(false);
-   const c=cur();c.m.length||(c.t="اجتماع "+new Date().toLocaleString("ar-EG"));c.m.push({r:"user",c:"🎙️ سجلت اجتماع"});render();const d=bubble("a","بفرّغ التسجيل... استنى لحظات.");
+   const c=cur();c.m.length||(c.t="اجتماع "+new Date().toLocaleString("ar-EG"));c.m.push({r:"user",c:"سجلت اجتماع"});render();const d=bubble("a","بفرّغ التسجيل... استنى لحظات.");
    await sleep(800);await Promise.all(pend);const t=recTxt.filter(Boolean).join("\n");
    if(!t.trim()||t.includes("[جزء مفقود]")){d.textContent="التفريغ التلقائي فشل أو ناقص (السيرفر المجاني مشغول). التسجيل لسه معاك: اضغط الزرار تحت واحفظه، وفرّغه في تطبيق Aiko، وبعدها الصق النص هنا.";const b=document.createElement("button");b.className="ib";b.textContent="حفظ التسجيل";b.onclick=()=>{const fs=recBlobs.map((x,i)=>new File([x],"meeting"+(i+1)+(x.type.includes("webm")?".webm":".m4a"),{type:x.type}));if(navigator.canShare&&navigator.canShare({files:fs}))navigator.share({files:fs}).catch(()=>{});else hint("المتصفح مش بيدعم المشاركة هنا")};d.appendChild(document.createElement("br"));d.appendChild(b);if(!t.trim())return}
    if(!t.includes("[جزء مفقود]"))idbDelS(sid);await afterTranscript(t,d,c)},
   resume:async()=>{if(stopping)return;try{if(!stream||stream.getTracks().some(t=>t.readyState==="ended"))stream=await navigator.mediaDevices.getUserMedia({audio:true});if(!MR||MR.state!=="recording")startSeg()}catch(e){}}};
  startSeg();
- recTimer=setInterval(()=>{const s=Math.floor((Date.now()-recStart)/1000);hint("🔴 بسجّل "+Math.floor(s/60)+":"+String(s%60).padStart(2,"0")+(WL?" — ✅ الشاشة هتفضل شغالة، سيب الموبايل على الشاحن":" — ⚠️ قفل الشاشة هيوقف التسجيل، سيب الشاشة مفتوحة"));
+ recTimer=setInterval(()=>{const s=Math.floor((Date.now()-recStart)/1000);hint("بسجّل "+Math.floor(s/60)+":"+String(s%60).padStart(2,"0")+(WL?" — الشاشة هتفضل شغالة، سيب الموبايل على الشاحن":" — تنبيه: قفل الشاشة هيوقف التسجيل، سيب الشاشة مفتوحة"));
   if(MR&&MR.state==="recording"&&s%240===239){MR.stop()} },1000);
 }
 // ---------- ui
@@ -1390,7 +1390,7 @@ $("in").oninput=autosize;
 $("bSend").onclick=()=>{if(busy){ctl&&ctl.abort();return}const t=$("in").value;$("in").value="";autosize();send(t)};
 $("in").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey&&e.ctrlKey){e.preventDefault();$("bSend").click()}};
 $("bNew").onclick=()=>{S.cur=null;cur();render();save()};
-$("bMenu").onclick=()=>{const h=$("hist");h.innerHTML="";CH.forEach(c=>{const r=document.createElement("div");r.className="li";const b=document.createElement("b");b.textContent=c.t;b.onclick=()=>{S.cur=c.id;save();render();$("shHist").classList.remove("on")};const x=document.createElement("button");x.className="ib";x.textContent="🗑️";x.onclick=()=>{CH=CH.filter(z=>z.id!==c.id);if(S.cur===c.id)S.cur=null;save();$("bMenu").onclick()};r.append(b,x);h.appendChild(r)});if(!CH.length)h.textContent="لا يوجد محادثات";$("shHist").classList.add("on")};
+$("bMenu").onclick=()=>{const h=$("hist");h.innerHTML="";CH.forEach(c=>{const r=document.createElement("div");r.className="li";const b=document.createElement("b");b.textContent=c.t;b.onclick=()=>{S.cur=c.id;save();render();$("shHist").classList.remove("on")};const x=document.createElement("button");x.className="ib";x.textContent="حذف";x.onclick=()=>{CH=CH.filter(z=>z.id!==c.id);if(S.cur===c.id)S.cur=null;save();$("bMenu").onclick()};r.append(b,x);h.appendChild(r)});if(!CH.length)h.textContent="لا يوجد محادثات";$("shHist").classList.add("on")};
 $("cH").onclick=()=>$("shHist").classList.remove("on");
 $("bSet").onclick=()=>{$("sModel").value=S.model;$("sVoice").value=S.voice;$("sLang").value=S.lang;$("sMem").value=S.mem||"";$("shSet").classList.add("on")};
 $("cS").onclick=()=>{S.model=$("sModel").value;S.voice=$("sVoice").value;S.lang=$("sLang").value;S.mem=$("sMem").value.slice(0,800);save();$("shSet").classList.remove("on")};

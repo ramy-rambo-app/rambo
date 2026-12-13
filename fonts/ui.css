@@ -1,0 +1,4 @@
+@font-face{font-family:RamboSans;src:url('./RamboSans.woff') format('woff');font-display:swap}
+@font-face{font-family:RamboArabic;src:url('./RamboArabic.woff') format('woff');font-display:swap}
+:root{--ui-font:RamboArabic,RamboSans,sans-serif}
+html body,button,input,select,textarea,option,pre,code{font-family:var(--ui-font)}

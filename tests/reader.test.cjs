@@ -16,7 +16,7 @@ const cases=[
  ['readable table','اقرا https://fixture.invalid/rate',{rate:good},/هو 20\.00%.*21\.00%/,1],
  ['two exact direct sources','اقرا https://fixture.invalid/rate https://fixture.invalid/rate2',{rate:good,rate2:good},/\[1\] https:\/\/fixture.invalid\/rate\n\[2\] https:\/\/fixture.invalid\/rate2$/,1],
  ['exact search source','سعر الفائدة',{search:[{u:'https://fixture.invalid/rate?edition=2',t:'Fixture'}],rate:good},/\[1\] https:\/\/fixture.invalid\/rate\?edition=2$/,1],
- ['partial warning','اقرا https://fixture.invalid/js https://fixture.invalid/rate',{js:shell,rate:good},/^⚠️/,1],
+ ['partial warning','اقرا https://fixture.invalid/js https://fixture.invalid/rate',{js:shell,rate:good},/^تنبيه:/,1],
  ['private link not fetched','اقرا https://fixture.invalid/js',{js:shell,priv:true},/محتواها لمزوّد تالت/,0],
 ];
 (async()=>{
@@ -27,7 +27,7 @@ const cases=[
   await ctx.send(query,null);
   assert.match(chat.m.at(-1).c,expected,name);assert.equal(calls,wantsModel,name);
   if(pages.priv)assert.equal(reads,0,name);
-  if(name==='partial warning'){assert(seen.filter(t=>t.includes('20.00%')).every(t=>t.startsWith('⚠️')),name);assert(!chat.m.at(-1).c.includes('fixture.invalid/js'));}
+  if(name==='partial warning'){assert(seen.filter(t=>t.includes('20.00%')).every(t=>t.startsWith('تنبيه:')),name);assert(!chat.m.at(-1).c.includes('fixture.invalid/js'));}
   if(name.includes('exact')){assert.match(seen.at(-1),expected,name);assert.equal(seen.at(-1),chat.m.at(-1).c,name);}
   console.log('PASS '+name);
  }

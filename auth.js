@@ -156,14 +156,14 @@ function confirmSend(d) {
   return new Promise((ok) => {
     const w = document.createElement("div");
     w.style.cssText = "position:fixed;inset:0;z-index:10000;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;direction:rtl";
-    w.innerHTML = '<div style="background:#fff;color:#111;border-radius:16px 16px 0 0;padding:16px;width:100%;max-height:82vh;overflow:auto;font:14px/1.7 system-ui">' +
+    w.innerHTML = '<div style="background:#fff;color:#111;border-radius:16px 16px 0 0;padding:16px;width:100%;max-height:82vh;overflow:auto;font:14px/1.7 var(--ui-font)">' +
       '<div style="font-weight:700;margin-bottom:8px">الرسالة دي هتتبعت باسمك</div>' +
       '<div style="background:#f6f6f6;border-radius:10px;padding:10px;margin-bottom:8px">' +
       '<div><b>إلى:</b> <span id="csTo"></span></div><div><b>الموضوع:</b> <span id="csSub"></span></div></div>' +
       '<div id="csBody" style="white-space:pre-wrap;border:1px solid #ddd;border-radius:10px;padding:10px;margin-bottom:12px"></div>' +
       '<div style="display:flex;gap:8px">' +
-      '<button id="csNo" style="flex:1;padding:12px;border:0;border-radius:10px;background:#eee;font:600 14px system-ui">إلغاء</button>' +
-      '<button id="csYes" style="flex:1;padding:12px;border:0;border-radius:10px;background:#0a7d32;color:#fff;font:600 14px system-ui">ابعت</button></div></div>';
+      '<button id="csNo" style="flex:1;padding:12px;border:0;border-radius:10px;background:#eee;font:600 14px var(--ui-font)">إلغاء</button>' +
+      '<button id="csYes" style="flex:1;padding:12px;border:0;border-radius:10px;background:#0a7d32;color:#fff;font:600 14px var(--ui-font)">ابعت</button></div></div>';
     document.body.appendChild(w);
     const q = (x) => w.querySelector(x);
     q("#csTo").textContent = d.to || "";
@@ -186,7 +186,7 @@ function sentReceipt(to, subject) {
   const t = document.createElement("div");
   const hh = new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
   t.textContent = "اتبعت ✓ إلى " + to + " — " + (subject || "(بدون موضوع)") + " — " + hh;
-  t.style.cssText = "position:fixed;left:8px;right:8px;bottom:8px;z-index:10001;background:#0a7d32;color:#fff;border-radius:12px;padding:10px 12px;font:600 13px system-ui;direction:rtl;text-align:right;box-shadow:0 4px 14px rgba(0,0,0,.35)";
+  t.style.cssText = "position:fixed;left:8px;right:8px;bottom:8px;z-index:10001;background:#0a7d32;color:#fff;border-radius:12px;padding:10px 12px;font:600 13px var(--ui-font);direction:rtl;text-align:right;box-shadow:0 4px 14px rgba(0,0,0,.35)";
   document.body.appendChild(t);
   setTimeout(() => { try { t.remove(); } catch (e) {} }, 9000);
 }
@@ -241,11 +241,11 @@ window.RamboAuth = { CFG, redirectUri, clientId, isPlaceholder, connect, handleR
 "use strict";
 const A = window.RamboAuth;
 if (!A) return;
-const css = `#raBtn{position:fixed;bottom:76px;left:12px;z-index:9998;background:#0a7d32;color:#fff;border:0;border-radius:22px;padding:10px 14px;font:600 14px system-ui;box-shadow:0 2px 8px rgba(0,0,0,.3)}
-#raP{position:fixed;inset:auto 8px 130px 8px;z-index:9999;background:#fff;color:#111;border-radius:16px;padding:14px;font:14px/1.6 system-ui;box-shadow:0 6px 24px rgba(0,0,0,.35);display:none;max-height:70vh;overflow:auto;direction:rtl;text-align:right}
+const css = `#raBtn{position:fixed;bottom:76px;left:12px;z-index:9998;background:#0a7d32;color:#fff;border:0;border-radius:22px;padding:10px 14px;font:600 14px var(--ui-font);box-shadow:0 2px 8px rgba(0,0,0,.3)}
+#raP{position:fixed;inset:auto 8px 130px 8px;z-index:9999;background:#fff;color:#111;border-radius:16px;padding:14px;font:14px/1.6 var(--ui-font);box-shadow:0 6px 24px rgba(0,0,0,.35);display:none;max-height:70vh;overflow:auto;direction:rtl;text-align:right}
 #raP h3{margin:0 0 8px;font-size:15px}#raP code{background:#f0f0f0;padding:2px 4px;border-radius:4px;font-size:11px;direction:ltr;display:block;word-break:break-all;margin:4px 0}
-#raP input{width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;margin:4px 0;font:14px system-ui;direction:ltr}
-#raP button{margin:6px 4px 0 0;padding:8px 12px;border:0;border-radius:10px;background:#0a7d32;color:#fff;font:600 13px system-ui}
+#raP input{width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;margin:4px 0;font:14px var(--ui-font);direction:ltr}
+#raP button{margin:6px 4px 0 0;padding:8px 12px;border:0;border-radius:10px;background:#0a7d32;color:#fff;font:600 13px var(--ui-font)}
 #raP button.g{background:#eee;color:#111}#raP .warn{background:#fff4e5;border:1px solid #f0c48a;border-radius:8px;padding:8px;margin:8px 0;font-size:13px}
 #raP .ok{color:#0a7d32;font-weight:600}#raP .er{color:#b3261e;font-weight:600}`;
 const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);

@@ -31,7 +31,7 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profile:
   cmd('Page.enable');ver,expected,output=sys.argv[2:5];Path(output).mkdir(parents=True,exist_ok=True)
   for viewport,width,height in [('mobile',390,844),('desktop',1440,900)]:
    cmd('Emulation.setDeviceMetricsOverride',width=width,height=height,deviceScaleFactor=1,mobile=viewport=='mobile');cmd('Page.navigate',url=url);until('!!document.querySelector(".watchbar button")');
-   assert ver in js('document.querySelector("#verLine").textContent');assert js('document.querySelector(".watchbar bdi").textContent')==expected;
+   assert ver in js('document.querySelector("#verLine").textContent');assert js('document.querySelector(".watchbar bdi").textContent')==expected; assert js('getComputedStyle(document.querySelector(".watchbar bdi")).whiteSpace')=='nowrap';
    js('document.querySelector(".watchbar button").click();true');
    checks=js("""(()=>{const card=document.querySelector('#log .m.a:last-child');const dates=[...card.querySelectorAll('code')];return {dates:dates.map(d=>d.textContent),isolated:dates.every(d=>getComputedStyle(d).direction==='ltr'&&getComputedStyle(d).unicodeBidi==='isolate'&&d.getClientRects().length===1),square:/[□�]|\\p{Extended_Pictographic}/u.test(card.innerText+document.querySelector('header h1').innerText),overflow:card.scrollWidth>card.clientWidth}})()""");
    print(viewport,checks);assert checks=={'dates':[expected,expected],'isolated':True,'square':False,'overflow':False};open(Path(output)/('rambo-watch-'+viewport+'.png'),'wb').write(base64.b64decode(cmd('Page.captureScreenshot',format='png')['data']))

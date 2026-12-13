@@ -3,21 +3,21 @@
 "use strict";
 const WORKER = "https://rambo-ai2.ramy-1986-2030.workers.dev/fetch";
 const css = `
-#fbBtn{position:fixed;bottom:76px;right:12px;z-index:9998;background:#0f1115;color:#fff;border:0;border-radius:22px;padding:10px 14px;font:600 14px system-ui;box-shadow:0 2px 8px rgba(0,0,0,.3)}
-#fbP{position:fixed;inset:auto 8px 130px 8px;z-index:9999;background:#fff;color:#111;border-radius:16px;padding:14px;font:14px/1.6 system-ui;box-shadow:0 6px 24px rgba(0,0,0,.35);display:none;max-height:78vh;overflow:hidden;direction:rtl;text-align:right;display:none;flex-direction:column}
+#fbBtn{position:fixed;bottom:76px;right:12px;z-index:9998;background:#0f1115;color:#fff;border:0;border-radius:22px;padding:10px 14px;font:600 14px var(--ui-font);box-shadow:0 2px 8px rgba(0,0,0,.3)}
+#fbP{position:fixed;inset:auto 8px 130px 8px;z-index:9999;background:#fff;color:#111;border-radius:16px;padding:14px;font:14px/1.6 var(--ui-font);box-shadow:0 6px 24px rgba(0,0,0,.35);display:none;max-height:78vh;overflow:hidden;direction:rtl;text-align:right;display:none;flex-direction:column}
 #fbP.on{display:flex}
 #fbP h3{margin:0 0 8px;font-size:15px}
 #fbRow{display:flex;gap:8px}
-#fbUrl{flex:1;padding:10px;border:1px solid #ccc;border-radius:10px;font:14px system-ui;direction:ltr;min-width:0}
-#fbGo{padding:10px 14px;border:0;border-radius:10px;background:#0f1115;color:#fff;font:600 13px system-ui;white-space:nowrap}
+#fbUrl{flex:1;padding:10px;border:1px solid #ccc;border-radius:10px;font:14px var(--ui-font);direction:ltr;min-width:0}
+#fbGo{padding:10px 14px;border:0;border-radius:10px;background:#0f1115;color:#fff;font:600 13px var(--ui-font);white-space:nowrap}
 #fbGo[disabled]{opacity:.55}
 #fbMsg{margin-top:8px;font-size:13px;color:#555;min-height:18px}
 #fbMsg.er{color:#b3261e;font-weight:600}
 #fbOut{margin-top:6px;overflow:auto;max-height:46vh;border:1px solid #eee;border-radius:10px;padding:0;display:none}
 #fbOut.on{display:block}
-#fbSrc{display:block;padding:8px 10px;background:#f3f7f4;border-bottom:1px solid #e3ece6;font:600 12px system-ui;color:#0a5c26;direction:ltr;text-align:left;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#fbSrc{display:block;padding:8px 10px;background:#f3f7f4;border-bottom:1px solid #e3ece6;font:600 12px var(--ui-font);color:#0a5c26;direction:ltr;text-align:left;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #fbTxt{padding:10px;white-space:pre-wrap;word-break:break-word;font-size:15px;line-height:1.75;color:#111;unicode-bidi:plaintext}
-#fbClose{margin-top:8px;padding:10px;border:0;border-radius:10px;background:#eee;color:#111;font:600 13px system-ui}`;
+#fbClose{margin-top:8px;padding:10px;border:0;border-radius:10px;background:#eee;color:#111;font:600 13px var(--ui-font)}`;
 const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
 const btn = document.createElement("button"); btn.id = "fbBtn"; btn.textContent = "صفحة";
 btn.onclick = () => { p.classList.toggle("on"); if (p.classList.contains("on")) setTimeout(() => inp.focus(), 50); };
