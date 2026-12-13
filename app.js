@@ -93,7 +93,7 @@ function md(t){const parts=t.split(/```/);let out="";
    if(/^\s*\|.*\|\s*$/.test(l)){endList();tbl.push(l);continue}else endTbl();
    if((m=l.match(/^(#{1,4})\s+(.*)/))){endList();html+="<h4>"+inl(m[2])+"</h4>";continue}
    if((m=l.match(/^\s*[-*•]\s+(.*)/))){if(list!=="ul"){endList();html+="<ul>";list="ul"}html+="<li>"+inl(m[1])+"</li>";continue}
-   if((m=l.match(/^\s*(\d+)[.)]\s+(.*)/))){if(list!=="ol"){endList();html+="<ol>";list="ol"}html+="<li>"+inl(m[2])+"</li>";continue}
+   if((m=l.match(/^\s*(\d+)[.)]\s+(.*)/))){if(list!=="ol"){endList();const start=Number(m[1]);html+=Number.isSafeInteger(start)&&start!==1?'<ol start="'+start+'">':"<ol>";list="ol"}html+="<li>"+inl(m[2])+"</li>";continue}
    endList();if(!l.trim())continue;if((m=l.match(/^\[(\d+)\]\s+(https?:\/\/\S+)$/))){let h2="";try{h2=new URL(m[2]).hostname.replace(/^www\./,"")}catch(e){h2=m[2]}html+='<p class="src">['+m[1]+'] <a href="'+esc(m[2])+'" target="_blank" rel="noopener">'+esc(h2)+"</a></p>";continue}html+="<p>"+inl(l)+"</p>"}
   endList();endTbl();out+=html});return out}
 function bubble(role,text,img){const d=document.createElement("div");d.className="m "+role;if(role==="a")d.innerHTML=md(text);else d.textContent=text;if(img){const i=document.createElement("img");i.src=img;d.appendChild(i)}$("log").appendChild(d);$("log").scrollTop=1e9;return d}
