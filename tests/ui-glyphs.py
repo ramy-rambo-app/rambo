@@ -15,7 +15,7 @@ assert fonts, 'No bundled UI font declared'
 coverage = set()
 for font in fonts:
     coverage.update(cp for cp, glyph in TTFont(css_path.parent/font).getBestCmap().items() if glyph != '.notdef')
-paths = {root/'cloud.html', root/'index.html', css_path}
+paths = {root/'cloud.html', root/'index.html', css_path, root/'mode-nav.css'}
 for page in (root/'cloud.html', root/'index.html'):
     html = page.read_text()
     assert 'href="./fonts/ui.css?' in html, f'{page.name}: font stylesheet not linked'

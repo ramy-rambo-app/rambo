@@ -61,34 +61,6 @@ if(CLOUD_PAGE)S.localOnly=false;
   };
 })();
 function __loNote(host){try{const b=document.getElementById("loBar");if(b){b.dataset.last=host;}}catch(e){}}
-function __loBanner(){
-  let b=document.getElementById("loBar");
-  if(!b){
-    b=document.createElement("div");b.id="loBar";
-    b.style.cssText="position:sticky;top:0;z-index:99999;padding:9px 12px;font:700 15px/1.4 system-ui,-apple-system,'Segoe UI',sans-serif;text-align:center;cursor:pointer;letter-spacing:.2px";
-    b.onclick=__loToggle;
-    if(document.body)document.body.insertBefore(b,document.body.firstChild);
-  }
-  const on=!!S.localOnly;
-  b.style.background=on?"#0a7d32":"#b3261e";
-  b.style.color="#fff";
-  b.style.boxShadow=on?"0 2px 10px rgba(10,125,50,.35)":"0 2px 10px rgba(179,38,30,.45)";
-  b.textContent=CLOUD_PAGE?"صفحة السحابة — النصوص هنا بتتبعت لموديلات على النت":(on?"الوضع المحلي مفعّل — مفيش أي حاجة بتخرج من جهازك":"الوضع السحابي — النصوص ممكن تتبعت لسيرفرات برّه");
-  b.title=on?"اضغط لتحويل الوضع للسحابي":"اضغط للرجوع للوضع المحلي";
-}
-function __loToggle(){
-  if(CLOUD_PAGE)return;
-  if(S.localOnly){
-    if(!confirm("الوضع السحابي بيسمح إن اللي بتكتبه أو المستندات اللي بتقراها تتبعت لموديلات على النت. متأكد؟"))return;
-    S.localOnly=false;
-  }else{S.localOnly=true}
-  try{save()}catch(e){}
-  __loBanner();
-}
-try{
-  if(document.body)__loBanner();
-  else document.addEventListener("DOMContentLoaded",__loBanner);
-}catch(e){}
 // مفيش نص مستند يتخزن على الجهاز في الوضع المحلي
 try{Object.keys(localStorage).filter(k=>k.indexOf("rambo.tr.")===0).forEach(k=>localStorage.removeItem(k))}catch(e){}
 
