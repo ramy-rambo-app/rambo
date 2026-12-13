@@ -3588,7 +3588,8 @@ function wordCheck(txt){
  }
  return L.join("\n");
 }
-function markNums(t){return String(t||"").replace(/([0-9\u0660-\u0669\u06F0-\u06F9]{2,}(?:[.,\u066B\u066C\/\-:][0-9\u0660-\u0669\u06F0-\u06F9]+)*)/g,m=>m+"؟")}
+function markNums(t){return String(t||"").replace(/[0-9\u0660-\u0669\u06F0-\u06F9]+(?:[.,\u066B\u066C\/\-:][0-9\u0660-\u0669\u06F0-\u06F9]+)*\u061F?/g,m=>m.endsWith("؟")?m:m+"؟")}
+function markExtractedPages(pages){return pages.map(p=>({ ...p,text:(p.method==="ocr"||p.method==="ocr-fix")?wordCheck(markNums(p.text)):p.text }))}
 async function loadTess(){if(window.Tesseract)return;
  await new Promise((res,rej)=>{const s=document.createElement("script");s.src=new URL("tess/tesseract.min.js",location.href).href;s.onload=res;s.onerror=()=>rej(new Error("مكتبة قراءة الصور ماقدرتش تنزّل — جرّب تاني وانت على نت"));document.head.appendChild(s)})}
 let _ocrW=null;
@@ -3785,8 +3786,8 @@ async function extractFile(file,onHint,ctl,opts){
  out.ocrUsed=out.pages.some(p=>p.method==="ocr"||p.method==="ocr-fix");
  out.garbledFixed=out.pages.filter(p=>p.method==="ocr-fix").map(p=>p.n);
  out.ocrPages=out.pages.filter(p=>p.method==="ocr").map(p=>p.n);
- let full=out.pages.map(p=>out.pages.length>1?("\u2500\u2500 صفحة "+p.n+" \u2500\u2500\n"+p.text):p.text).join("\n\n");
- if(out.ocrUsed){full=markNums(full);full=wordCheck(full)}
+ out.pages=markExtractedPages(out.pages);
+ const full=out.pages.map(p=>out.pages.length>1?("── صفحة "+p.n+" ──\n"+p.text):p.text).join("\n\n");
  out.text=full;out.chars=full.length;
  if(!full.trim())throw new Error("الملف مفيهوش نص يتقري — جرّب صورة أوضح أو ملف تاني");
  return out}
