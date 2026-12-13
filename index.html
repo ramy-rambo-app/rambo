@@ -46,15 +46,15 @@ pre#text{white-space:pre-wrap;word-wrap:break-word;overflow-wrap:anywhere;backgr
 </head>
 <body>
 <div id="app">
- <header><h1>رامبو <span>📄</span></h1><div class="tag">قراءة مستندات</div></header>
- <div id="loBar">🔒 الوضع المحلي شغّال: النت مقفول، والشات مش هيشتغل هنا. عشان تستخدم رامبو كامل، افتح <a href="./cloud.html" style="color:inherit;text-decoration:underline">صفحة السحابة</a>.</div>
+ <header><h1>رامبو</h1><div class="tag">قراءة مستندات</div></header>
+ <div id="loBar">الوضع المحلي شغّال: النت مقفول، والشات مش هيشتغل هنا. عشان تستخدم رامبو كامل، افتح <a href="./cloud.html" style="color:inherit;text-decoration:underline">صفحة السحابة</a>.</div>
  <main>
   <section class="card">
    <h2>اقرا مستند عربي</h2>
    <p class="small">PDF أو Word أو صورة أو ملف نصي. الاستخراج بيحصل على جهازك: مفيش رفع، مفيش سيرفر، مفيش موديل. الصفحات المصوّرة بتتقري بالـOCR اللي جوّه التطبيق.</p>
-   <button class="big" id="pick">📎 اختار ملف</button>
+   <button class="big" id="pick">اختار ملف</button>
    <input type="file" id="f" accept=".pdf,.docx,.txt,.md,.csv,.json,.log,application/pdf,image/*,text/*" hidden>
-   <button class="big ghost" id="bStop" hidden>⏹ وقف القراءة</button>
+   <button class="big ghost" id="bStop" hidden>وقف القراءة</button>
    <div id="hint"></div>
   </section>
   <section class="card" id="out" hidden>
@@ -62,16 +62,16 @@ pre#text{white-space:pre-wrap;word-wrap:break-word;overflow-wrap:anywhere;backgr
    <div id="stats"></div>
    <pre id="text" dir="auto"></pre>
    <div class="btns">
-    <button id="bCopy">📋 نسخ النص</button>
-    <button id="bTxt">⬇️ تنزيل .txt</button>
-    <button id="bMd">⬇️ تنزيل .md</button>
-    <button id="bForce" hidden>🔍 النص شكله غلط — اقراه بالـOCR</button>
+    <button id="bCopy">نسخ النص</button>
+    <button id="bTxt">تنزيل <bdi dir="ltr">.txt</bdi></button>
+    <button id="bMd">تنزيل <bdi dir="ltr">.md</bdi></button>
+    <button id="bForce" hidden>النص شكله غلط — اقراه بالـOCR</button>
    </div>
   </section>
  </main>
- <div class="ver">رامبو نسخة 4.60 — 11 ديسمبر 2026</div>
+ <div class="ver">رامبو نسخة 4.61 — 11 ديسمبر 2026</div>
 </div>
-<script src="extract.js?v=4.60"></script>
-<script src="docs.js?v=4.60"></script>
+<script src="extract.js?v=4.61"></script>
+<script src="docs.js?v=4.61"></script>
 </body>
 </html>

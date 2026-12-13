@@ -24,7 +24,7 @@ $("f").onchange=async e=>{
  if(!f)return;
  lastFile=f;
  $("out").hidden=true;$("bForce").hidden=true;
- hint("بقرا الملف... 📎");
+ hint("بقرا الملف...");
  ctl={cancelled:false};$("bStop").hidden=false;
  try{
   const r=await EXTRACT.extractFile(f,hint,ctl,{forceOcr:!!window.__forceOcr});
@@ -47,7 +47,7 @@ $("f").onchange=async e=>{
 $("bForce").onclick=()=>{if(!lastFile||$("bForce").hidden)return;window.__forceOcr=true;hint("هعيد القراءة بالـOCR...");$("f").files=null;const dt=new DataTransfer();dt.items.add(lastFile);$("f").files=dt.files;$("f").dispatchEvent(new Event("change"));setTimeout(()=>{window.__forceOcr=false},500)};
 $("bCopy").onclick=async()=>{
  if(!last)return;
- try{await navigator.clipboard.writeText(last.text);hint("اتنسخ ✅")}catch(e){hint("النسخ مامشيش — اختار النص بإيدك")}
+ try{await navigator.clipboard.writeText(last.text);hint("اتنسخ")}catch(e){hint("النسخ مامشيش — اختار النص بإيدك")}
 };
 const dl=(txt,name,type)=>{const b=new Blob([txt],{type:type});const u=URL.createObjectURL(b);const a=document.createElement("a");a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),4000)};
 $("bTxt").onclick=()=>{if(last)dl(last.text,last.name.replace(/\.[^.]+$/,"")+".txt","text/plain;charset=utf-8")};
