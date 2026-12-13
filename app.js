@@ -1265,12 +1265,12 @@ $("fAud").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f||
  c.m.push({r:"user",c:"تسجيل: "+f.name+" ("+(f.size<1048576?Math.max(1,Math.round(f.size/1024))+" كيلو":Math.round(f.size/1048576)+" ميجا")+")"});render();const d=bubble("a","بجهّز الملف وأقسّمه...");
  const __dur=await audioDur(f);
  await wlOn();
- try{const r=await transcribeLong(f,(a,n)=>setA(d,"بفرّغ التسجيل... "+a+" من "+n+" ("+Math.round(a*100/n)+"%) سيب الشاشة شغالة ومتقفلش التطبيق. لو وقف، اختار نفس الملف تاني وهيكمل من حيث وقف."),240,n=>setA(d,"بحاول أفرّغ التسجيل... خدمة التفريغ المجانية بترد ببطء دلوقتي (محاولة "+n+"). سيب الصفحة مفتوحة."));
+ try{const r=await transcribeLong(f,(a,n)=>setA(d,"بفرّغ التسجيل... "+a+" من "+n+" ("+Math.round(a*100/n)+"%) سيب الشاشة شغالة ومتقفلش التطبيق. لو التفريغ وقف، هتحتاج تبدأ من الأول."),240,n=>setA(d,"بحاول أفرّغ التسجيل... خدمة التفريغ المجانية بترد ببطء دلوقتي (محاولة "+n+"). سيب الصفحة مفتوحة."));
   wlOff();const t=r.text;const __w=(String(t).match(/[\u0621-\u064A]{2,}|[A-Za-z]{2,}/g)||[]).length;
   const __tx=String(t).replace(/\[جزء \d+ مفقود\]/g,"").trim();
   if(!__tx){if(r.fail)throw new Error("مش قادر أوصل لخدمة التفريغ المجانية دلوقتي — مفيش ولا جزء اتفّرغ، فمش هعمل تقرير من نص مش موجود. جرّب تاني بعد شوية.");throw new Error("مفيش كلام مفهوم في التسجيل (التفريغ رجع فاضي). مش هعمل تقرير من غير كلام حقيقي.")}
   if(__w<12&&!(__dur!=null&&__dur<=20))throw new Error("مفيش كلام مفهوم كفاية في التسجيل — اللي طلع منه: «"+__tx.slice(0,80)+"». مش هعمل تقرير من غير كلام حقيقي.");
-  d.textContent="";busy=false;if(r.fail)hint("تنبيه: "+r.fail+" جزء مفقود. اختار نفس الملف تاني لإكمالهم.");
+  d.textContent="";busy=false;if(r.fail)hint("تنبيه: "+r.fail+" جزء مفقود من التفريغ. لو اخترت نفس الملف تاني، هيتفرّغ من الأول.");
   await afterTranscript(t,d,c)}
  catch(er){wlOff();d.textContent="معرفتش أفرّغ التسجيل: "+(er.message||er);busy=false}};
 
