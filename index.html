@@ -37,6 +37,12 @@ main{padding:14px;display:flex;flex-direction:column;gap:14px}
 #stats{font-size:13px;color:var(--mut);line-height:1.9}
 #stats b{color:var(--tx);font-weight:600}
 pre#text{white-space:pre-wrap;word-wrap:break-word;overflow-wrap:anywhere;background:#12151c;border:1px solid #2a2f3b;border-radius:12px;padding:12px;max-height:52vh;overflow:auto;font-size:14px;line-height:1.9;margin:10px 0 0}
+#docAsk{margin-top:12px;border:1px solid #2a2f3b;border-radius:12px;padding:12px;scroll-margin-top:130px}
+#docAsk label{display:block;font-size:14px;margin:9px 0 4px}
+#docAsk input,#docAsk select{width:100%;padding:9px;border:1px solid #2a2f3b;border-radius:8px;background:#12151c;color:var(--tx);font:inherit}
+#docHits{display:grid;gap:8px;margin-top:8px}
+#docHits article{border:1px solid #2a2f3b;border-radius:8px;padding:9px}
+#docHits blockquote{margin:5px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.65}
 .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .btns button{flex:1;min-width:120px;background:var(--card2);color:var(--tx);border:1px solid #2a2f3b;border-radius:12px;padding:11px;font:inherit;font-size:14px}
 .btns button:active{background:#2c3241}
@@ -61,6 +67,17 @@ pre#text{white-space:pre-wrap;word-wrap:break-word;overflow-wrap:anywhere;backgr
   <section class="card" id="out" hidden>
    <h2 id="fname">—</h2>
    <div id="stats"></div>
+   <button class="big ghost" id="bAskDoc" aria-expanded="false" aria-controls="docAsk">اسأل المستند</button>
+   <form id="docAsk" autocomplete="off" hidden>
+    <p class="small">بحث على جهازك بيرجع مقاطع من النص وأرقام صفحاتها. مش إجابة من موديل، ولا بيبعت أو يحفظ السؤال. في الجداول راجع الأرقام وترتيب الأعمدة في الأصل.</p>
+    <label for="docQuestion">سؤالك أو كلمات من المستند</label>
+    <input id="docQuestion" type="search" dir="auto" maxlength="260" autocomplete="off" placeholder="مثال: إيه اللي اتقال عن الموازنة؟">
+    <label for="docPage">الصفحات</label>
+    <select id="docPage"><option value="">كل الصفحات</option></select>
+    <button type="submit" class="big">دور في النص</button>
+    <div id="docSearchStatus" class="small" role="status"></div>
+    <div id="docHits"></div>
+   </form>
    <pre id="text" dir="auto"></pre>
    <div class="btns">
     <button id="bCopy">نسخ النص</button>
@@ -70,9 +87,10 @@ pre#text{white-space:pre-wrap;word-wrap:break-word;overflow-wrap:anywhere;backgr
    </div>
   </section>
  </main>
- <div class="ver">رامبو نسخة 4.65 — 11 ديسمبر 2026</div>
+ <div class="ver">رامبو نسخة 4.66 — 11 ديسمبر 2026</div>
 </div>
-<script src="extract.js?v=4.65"></script>
-<script src="docs.js?v=4.65"></script>
+<script src="extract.js?v=4.66"></script>
+<script src="doc-search.js?v=4.66"></script>
+<script src="docs.js?v=4.66"></script>
 </body>
 </html>
