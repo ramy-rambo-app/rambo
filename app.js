@@ -196,13 +196,19 @@ const AR_D="٠١٢٣٤٥٦٧٨٩";
 function _numA(s){const t=String(s).replace(/[٬,\s]/g,"");let o="";for(const ch of t){const i=AR_D.indexOf(ch);o+=i>=0?String(i):ch}const v=Number(o);return Number.isFinite(v)?v:null}
 function _fmtA(v,like){const s=String(Math.round(v));return /[٠-٩]/.test(String(like))?s.replace(/\d/g,d=>AR_D[+d]):s}
 function fixSums(text){
- return String(text||"").replace(/([٠-٩0-9][٠-٩0-9٬,]*(?:\s*\+\s*[٠-٩0-9][٠-٩0-9٬,]*)+)\s*=\s*([٠-٩0-9][٠-٩0-9٬,]*)/g,(m,ops,res)=>{
-  const parts=String(ops).split("+").map(_numA).filter(x=>x!=null),got=_numA(res);
-  if(parts.length<2||got==null)return m;
+ // A partial match can turn a correct decimal calculation into a wrong one.
+ const d="[0-9٠-٩]", n=`(?:${d}{1,3}(?:[,٬]${d}{3})+|${d}+)`;
+ const eq=new RegExp(`^(\\s*)(${n}(?:[ \\t]*\\+[ \\t]*${n})+)[ \\t]*=[ \\t]*(${n})([ \\t]*)$`);
+ let fenced=false;
+ return String(text||"").split("\n").map(line=>{
+  if(/^\s*(?:```|~~~)/.test(line)){fenced=!fenced;return line}
+  if(fenced||/^ {4}|^\t/.test(line))return line;
+  const m=line.match(eq);if(!m)return line;
+  const parts=m[2].split("+").map(_numA),got=_numA(m[3]);
   const sum=parts.reduce((a,b)=>a+b,0);
-  if(Math.abs(sum-got)<0.5)return m;
-  return ops+" = "+_fmtA(sum,res)+" (المجموع اتحسب آليًا)";
- });
+  if(!parts.every(Number.isSafeInteger)||!Number.isSafeInteger(got)||!Number.isSafeInteger(sum)||sum===got)return line;
+  return m[1]+m[2]+" = "+_fmtA(sum,m[3])+" (المجموع اتحسب آليًا)"+m[4];
+ }).join("\n");
 }
 // تاريخ البيلد بيتولد من وقت آخر تعديل على الصفحة نفسها (سيرفر جيت هاب بيبعته)،
 // بدل ما يكون مكتوب بإيد ويتقادم زي ما حصل (كان مكتوب ١٠ ديسمبر والنهاردة ١١).
