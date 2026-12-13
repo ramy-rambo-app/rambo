@@ -93,12 +93,15 @@ try{
 try{Object.keys(localStorage).filter(k=>k.indexOf("rambo.tr.")===0).forEach(k=>localStorage.removeItem(k))}catch(e){}
 
 let mode="chat",busy=false,ctl=null,pendingVid=null;
+// Keep the pre-transcript history only. Later replies may quote the transcript.
+const sessionTranscriptHistory=new WeakMap();
+const storedChats=n=>CH.slice(0,n).map(c=>sessionTranscriptHistory.has(c)?{...c,m:sessionTranscriptHistory.get(c)}:c);
 const save=()=>{try{localStorage.setItem("rambo.s",JSON.stringify(S))}catch(e){}
  if(S.localOnly)return;
  const _tot=CH.length;
  let quotaHit=false;
- for(let k=40;k>=1;k=Math.floor(k/2)){try{localStorage.setItem("rambo.c",JSON.stringify(CH.slice(0,k)));if(k<_tot){try{const dn=CH.length-k;const dtx=dn===1?"محادثة واحدة اتشالت":(dn===2?"محادثتين اتشالتا":("أقدم "+dn+" محادثات اتشالت"));hint(quotaHit?("⚠️ مساحة الجهاز اتملّت — "+dtx+" من السجل عشان الجديد يتسجل. نزّل اللي محتاجه."):("⚠️ السجل وصل لحد "+k+" محادثة — "+dtx+" عشان الجديد يتسجل. نزّل اللي محتاجه."))}catch(e){}}return}catch(e){quotaHit=true;
-  if(k<=2){let n=0;CH.forEach(c=>c.m.forEach(m=>{if(m.media&&m.media.type==="image"&&m.media.url.startsWith("data:")&&n++>=0&&CH.indexOf(c)>0){m.media={type:"gone"}}}));try{localStorage.setItem("rambo.c",JSON.stringify(CH.slice(0,k)))}catch(e2){}}}}};
+ for(let k=40;k>=1;k=Math.floor(k/2)){try{localStorage.setItem("rambo.c",JSON.stringify(storedChats(k)));if(k<_tot){try{const dn=CH.length-k;const dtx=dn===1?"محادثة واحدة اتشالت":(dn===2?"محادثتين اتشالتا":("أقدم "+dn+" محادثات اتشالت"));hint(quotaHit?("⚠️ مساحة الجهاز اتملّت — "+dtx+" من السجل عشان الجديد يتسجل. نزّل اللي محتاجه."):("⚠️ السجل وصل لحد "+k+" محادثة — "+dtx+" عشان الجديد يتسجل. نزّل اللي محتاجه."))}catch(e){}}return}catch(e){quotaHit=true;
+  if(k<=2){let n=0;CH.forEach(c=>c.m.forEach(m=>{if(m.media&&m.media.type==="image"&&m.media.url.startsWith("data:")&&n++>=0&&CH.indexOf(c)>0){m.media={type:"gone"}}}));try{localStorage.setItem("rambo.c",JSON.stringify(storedChats(k)))}catch(e2){}}}}};
 function shrink(src,max){return new Promise(ok=>{const i=new Image();i.onload=()=>{try{const k=Math.min(1,max/Math.max(i.width,i.height));const c=document.createElement("canvas");c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext("2d").drawImage(i,0,0,c.width,c.height);ok(c.toDataURL("image/jpeg",.78))}catch(e){ok(src)}};i.onerror=()=>ok(src);i.src=src})}
 const cur=()=>{let c=CH.find(x=>x.id===S.cur);if(!c){c={id:Date.now().toString(36),t:"محادثة جديدة",m:[]};CH.unshift(c);S.cur=c.id;save()}return c};
 const hint=t=>$("hint").textContent=t||"";
@@ -1316,11 +1319,14 @@ async function translateAr(t,onP){const parts=[];let cur="";for(const ln of t.sp
   out.push(await askRetry([{role:"system",content:"أنت مترجم محترف. ترجم النص التالي للعربية الفصحى المبسطة اللي أي مصري يفهمها بسهولة. حافظ على المعنى والأسماء والأرقام بالظبط، من غير أي إضافة أو حذف أو شرح. اكتب العربية فقط."},{role:"user",content:parts[i]}],null,{temp:.2,signal:ctl&&ctl.signal}));await sleep(800)}
  return out.join("\n")}
 async function afterTranscript(t,d,c){
+ if(!sessionTranscriptHistory.has(c))sessionTranscriptHistory.set(c,c.m.slice());
  c.priv=true;
  let ar=null;
  if(t.trim()&&arRatio(t)<0.4){setA(d,"النص بلغة أجنبية، بترجمه للعربي... 🌍");try{ar=await translateAr(t,(i,n)=>setA(d,"بترجم للعربي... جزء "+i+" من "+n+" 🌍"))}catch(e){ar=null}}
  const shown=ar?("📄 النص الأصلي:\n"+t+"\n\n🇪🇬 الترجمة العربية:\n"+ar):("📄 التفريغ:\n"+t)+(arRatio(t)<0.4?"\n\n(معرفتش أترجمه دلوقتي، السيرفر مشغول. جرب كمان شوية.)":"");
- c.m.push({r:"assistant",c:shown});save();d.textContent=shown;acts(d,shown);
+ const ephemeral="التفريغ والتقرير والردود اللي بعدهم في نفس المحادثة مش بيتحفظوا بعد تحديث الصفحة أو قفلها. انسخ اللي محتاجه أو نزّله قبل ما تقفل.";
+ c.m.push({r:"assistant",c:shown+"\n\n"+ephemeral});save();d.textContent=shown;
+ const notice=document.createElement("p");notice.className="src";notice.textContent=ephemeral;d.appendChild(notice);acts(d,shown);
  {const ac=d.querySelector(".acts");
   if(ar){const b=document.createElement("button");b.textContent="نسخ العربي بس";b.onclick=async()=>{try{await navigator.clipboard.writeText(ar);b.textContent="اتنسخ ✓"}catch(e){b.textContent="مش قادر"}};ac&&ac.appendChild(b)}
   const fb=document.createElement("button");fb.textContent="📄 ملف";fb.onclick=()=>{const f=new File([shown],"transcript.txt",{type:"text/plain"});if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f]}).catch(()=>{});else{const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download="transcript.txt";a.click()}};ac&&ac.appendChild(fb)}

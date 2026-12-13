@@ -1,0 +1,8 @@
+const {readFileSync}=require('node:fs'), {join}=require('node:path'), vm=require('node:vm'), assert=require('node:assert/strict');
+const src=readFileSync(process.argv[2]||join(__dirname,'../app.js'),'utf8');
+const c={id:'test',m:[{r:'user',c:'original'}]}, old={id:'legacy',m:[{r:'assistant',c:'existing legacy item'}]};
+const stored={}, section=(a,b)=>src.slice(src.indexOf(a),src.indexOf(b));
+let quota=false;
+const ctx=vm.createContext({CH:[c,old],S:{},localStorage:{setItem(k,v){if(k==='rambo.c'&&quota){quota=false;throw Error('quota fixture')}stored[k]=v}},arRatio:()=>1,acts(){},document:{createElement:()=>({})},meetingReport:async(_,chat)=>{chat.m.push({r:'assistant',c:'report fixture'});ctx.saveNow()}});
+vm.runInContext(section('const sessionTranscriptHistory=','function shrink(')+'\n'+section('async function afterTranscript(','let recBlobs=')+'\nthis.saveNow=save;',ctx);
+(async()=>{const box={appendChild(){},querySelector(){return null}};await ctx.afterTranscript('transcript fixture',box,c);assert.match(box.textContent,/transcript fixture/);assert.match(JSON.stringify(c),/report fixture/);c.m.push({r:'user',c:'follow-up quote of transcript fixture'});await ctx.afterTranscript('second recording fixture',box,c);quota=true;ctx.saveNow();const history=JSON.parse(stored['rambo.c']);assert.equal(history[0].m.length,1);assert.equal(history[0].m[0].c,'original');assert.deepEqual(history[1],old);assert(!/transcript fixture|report fixture|second recording fixture/.test(stored['rambo.c']));console.log('PASS original and legacy history preserved; new transcripts, report and follow-up remain in memory only');})().catch(e=>{console.error(e);process.exitCode=1});
