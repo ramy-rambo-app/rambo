@@ -6,25 +6,18 @@ import path from 'node:path';
 const TOPICS = [
   {
     id: 'beit-elwatan',
-    label: 'بيت الوطن — التجمع الثالث وحرف G',
+    label: 'بيت الوطن بالقاهرة الجديدة: التجمع الرابع، الحي الثالث وحرف G',
     queries: [
-      '"بيت الوطن" التجمع الثالث',
+      '"بيت الوطن" التجمع الرابع',
       '"بيت الوطن" "حرف G"',
       '"بيت الوطن" الحي الثالث التجمع',
       '"بيت الوطن" القاهرة الجديدة مرافق',
-      '"بيت الوطن" التجمع الخامس تخصيص',
+      '"بيت الوطن" التجمع الرابع تخصيص',
       '"بيت الوطن" مرافق التجمع وزيرة الإسكان',
       'بيت الوطن القاهرة الجديدة تسليم قطع أراضي',
-      'بيت الوطن التجمع الثالث تخصيص اعتماد',
+      'بيت الوطن الحي الثالث تخصيص اعتماد',
       'بيت الوطن القاهرة الجديدة كهرباء مياه صرف',
     ],
-    // المكان إلزامي وبالتحديد: «التجمع الثالث» أو «الحي الثالث» أو قسم/حرف G.
-    // «القاهرة الجديدة» لوحدها مش كفاية — المشروع موجود في التجمع الخامس وفي مدن تانية بنفس الاسم.
-    place: /التجمع\s*الثالث|الحي\s*الثالث|(?:حرف|قسم)\s*G/i,
-    must: [
-      /بيت\s*الوطن|بيت\s*وطن/,
-    ],
-    deny: [/حدائق\s*العاصمه?/, /العاشر\s*من\s*رمضان/, /مدينه?\s*بدر/],
   },
 ];
 
@@ -42,6 +35,17 @@ function normAr(s) {
     .replace(/\s+/g, ' ')
     .trim()
     .toLowerCase();
+}
+// Rank only what the headline and summary establish, not navigation or related links.
+function placePriority(title, summary) {
+  const text=normAr(String(title||'')+' '+String(summary||''));
+  if (!/بيت\s*(?:ال)?وطن/.test(text) || /التجمع\s*(?:الثالث|التالت|3|٣)(?=\s|$)/.test(text)) return 0;
+  const elsewhere=/حدائق\s*العاصمه?|العاشر\s*من\s*رمضان|مدينه?\s*بدر/;
+  if (elsewhere.test(normAr(title)) || (elsewhere.test(text) && !/القاهره\s*الجديده|التجمع\s*الرابع/.test(text))) return 0;
+  if (/(?:حرف|قسم|منطقه|قطاع)\s*g(?=\s|$)/i.test(text)) return 4;
+  if (/الحي\s*(?:الثالث|التالت|3|٣)(?=\s|$)/.test(text)) return 3;
+  if (/التجمع\s*(?:الرابع|4|٤)(?=\s|$)/.test(text)) return 2;
+  return /القاهره\s*الجديده/.test(text)?1:0;
 }
 function key(s) { return normAr(s).slice(0, 120); }
 
@@ -190,15 +194,14 @@ async function runTopic(topic) {
       try { items = items.concat(await feed(q)); } catch (e) { console.error('feed failed:', q, e.message); }
     }
     for (const it of items) {
-      const text = it.t + ' ' + it.src;
-      if (!topic.must[0].test(text)) continue;
-      if ((topic.deny || []).some((re) => re.test(it.t))) continue;
+      if (!/بيت\s*(?:ال)?وطن/.test(normAr(it.t+' '+(it.s||'')))) continue;
       if (it.ts && now - it.ts > freshDays * DAY) continue;
       const k = key(it.t);
       if (!k || seen.has(k) || found.has(k)) continue;
       const clean = await resolve(it);
       if (!clean) continue;            // source did not answer: never shown to the user
-      if (!topic.place.test(normAr(clean.t + ' ' + (it.s || '')))) { console.error('drop (مكان مش مطابق): ' + clean.t.slice(0, 60)); continue; }
+      const priority=placePriority(clean.t,it.s);
+      if (!priority) { console.error('drop (مكان مش مطابق): ' + clean.t.slice(0, 60)); continue; }
       found.set(k, {
         k,
         t: clean.t.slice(0, 220),
@@ -206,6 +209,7 @@ async function runTopic(topic) {
         src: clean.src,
         date: it.ts ? new Date(it.ts).toISOString().slice(0, 10) : '',
         firstSeen: new Date(now).toISOString(),
+        priority,
       });
     }
   }
@@ -217,13 +221,13 @@ async function runTopic(topic) {
   for (const it of found.values()) {
     const n = normAr(it.t);
     const th = (THEMES.find((re) => re.test(n)) || /./).source;
-    const gk = it.date + '|' + th;
+    const gk = it.date + '|' + it.priority + '|' + th;
     const g = groups.get(gk);
     if (!g) { groups.set(gk, { ...it, also: [] }); continue; }
     if (g.also.length < 4) g.also.push({ src: it.src, u: it.u });
   }
   const themeOf = (t) => { const n = normAr(t); return (THEMES.find((re) => re.test(n)) || /./).source; };
-  const fresh = [...groups.values()].sort((a, b) => (a.date < b.date ? 1 : -1));
+  const fresh = [...groups.values()].sort((a, b) => b.priority-a.priority || b.date.localeCompare(a.date));
   // نفس الخبر لو ظهر تاني في تشغيل جديد بموقع تاني، بنضيفه كمصدر بديل للخبر الموجود
   // بدل ما نضيف سطر جديد — العدد اللي المستخدم بيشوفه يبقى عدد أخبار.
   // الخبر اللي اتسجل قبل كده بيفضل هو الأساسي بنفس مصدره، وأي موقع جديد بيضاف كمصدر
@@ -231,7 +235,7 @@ async function runTopic(topic) {
   const items = prev.items.map((p) => ({ ...p, also: (p.also || []).slice() }));
   let changed = false;
   for (const x of fresh) {
-    const g = items.find((it) => it.date + '|' + themeOf(it.t) === x.date + '|' + themeOf(x.t));
+    const g = items.find((it) => it.date === x.date && it.priority === x.priority && themeOf(it.t) === themeOf(x.t));
     if (!g) { items.push(x); changed = true; continue; }
     for (const a of [{ src: x.src, u: x.u }].concat(x.also || [])) {
       if (a.u === g.u || (g.also || []).some((z) => z.u === a.u)) continue;
@@ -240,6 +244,7 @@ async function runTopic(topic) {
     }
   }
   if (!changed) { console.log(topic.id + ': no new items, file left untouched'); return; }
+  items.sort((a,b)=>(b.priority||0)-(a.priority||0)||b.date.localeCompare(a.date));
   fs.mkdirSync('data', { recursive: true });
   fs.writeFileSync(file, JSON.stringify({
     topic: topic.id,

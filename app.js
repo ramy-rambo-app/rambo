@@ -583,7 +583,7 @@ async function newsContext(q,d){
  return {digest:digest,res:res,stories:picks,scan:scan,note:scan.note,today:todayAr(),generic:generic}}
 let newsInfo=null;
 // موضوعات المتابعة جوه التطبيق. السؤال عنها بيتجاوب من ملف المتابعة الأول، قبل أي بحث في النت.
-const WATCH_TOPICS=[{id:"beit-elwatan",label:"بيت الوطن — التجمع الثالث وحرف G",re:/بيت\s*الوطن|التجمع|الحي\s*الثالث/i}];
+const WATCH_TOPICS=[{id:"beit-elwatan",label:"بيت الوطن بالقاهرة الجديدة: التجمع الرابع، الحي الثالث وحرف G",re:/بيت\s*الوطن/i}];
 async function watchFirst(q){
  for(const w of WATCH_TOPICS){
   if(!w.re.test(q||""))continue;
