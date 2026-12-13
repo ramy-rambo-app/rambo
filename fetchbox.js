@@ -3,7 +3,6 @@
 "use strict";
 const WORKER = "https://rambo-ai2.ramy-1986-2030.workers.dev/fetch";
 const css = `
-#fbBtn{position:fixed;bottom:76px;right:12px;z-index:9998;background:#0f1115;color:#fff;border:0;border-radius:22px;padding:10px 14px;font:600 14px var(--ui-font);box-shadow:0 2px 8px rgba(0,0,0,.3)}
 #fbP{position:fixed;inset:auto 8px 130px 8px;z-index:9999;background:#fff;color:#111;border-radius:16px;padding:14px;font:14px/1.6 var(--ui-font);box-shadow:0 6px 24px rgba(0,0,0,.35);display:none;max-height:78vh;overflow:hidden;direction:rtl;text-align:right;display:none;flex-direction:column}
 #fbP.on{display:flex}
 #fbP h3{margin:0 0 8px;font-size:15px}
@@ -25,7 +24,7 @@ const p = document.createElement("div"); p.id = "fbP";
 p.innerHTML = '<h3>هات صفحة من لينك</h3><div id="fbRow"><input id="fbUrl" placeholder="https://..." inputmode="url" autocomplete="off"><button id="fbGo">هات</button></div>' +
   '<div id="fbMsg"></div><div id="fbOut"><a id="fbSrc" href="#" target="_blank" rel="noopener noreferrer"></a><div id="fbTxt"></div></div>' +
   '<button id="fbClose">إغلاق</button>';
-document.body.appendChild(btn); document.body.appendChild(p);
+document.getElementById("extraTools")?.appendChild(btn); document.body.appendChild(p);
 const inp = p.querySelector("#fbUrl"), go = p.querySelector("#fbGo"), msg = p.querySelector("#fbMsg"),
   out = p.querySelector("#fbOut"), src = p.querySelector("#fbSrc"), txt = p.querySelector("#fbTxt");
 p.querySelector("#fbClose").onclick = () => p.classList.remove("on");

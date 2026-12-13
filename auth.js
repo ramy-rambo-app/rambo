@@ -241,8 +241,7 @@ window.RamboAuth = { CFG, redirectUri, clientId, isPlaceholder, connect, handleR
 "use strict";
 const A = window.RamboAuth;
 if (!A) return;
-const css = `#raBtn{position:fixed;bottom:76px;left:12px;z-index:9998;background:#0a7d32;color:#fff;border:0;border-radius:22px;padding:10px 14px;font:600 14px var(--ui-font);box-shadow:0 2px 8px rgba(0,0,0,.3)}
-#raP{position:fixed;inset:auto 8px 130px 8px;z-index:9999;background:#fff;color:#111;border-radius:16px;padding:14px;font:14px/1.6 var(--ui-font);box-shadow:0 6px 24px rgba(0,0,0,.35);display:none;max-height:70vh;overflow:auto;direction:rtl;text-align:right}
+const css = `#raP{position:fixed;inset:auto 8px 130px 8px;z-index:9999;background:#fff;color:#111;border-radius:16px;padding:14px;font:14px/1.6 var(--ui-font);box-shadow:0 6px 24px rgba(0,0,0,.35);display:none;max-height:70vh;overflow:auto;direction:rtl;text-align:right}
 #raP h3{margin:0 0 8px;font-size:15px}#raP code{background:#f0f0f0;padding:2px 4px;border-radius:4px;font-size:11px;direction:ltr;display:block;word-break:break-all;margin:4px 0}
 #raP input{width:100%;padding:8px;border:1px solid #ccc;border-radius:8px;margin:4px 0;font:14px var(--ui-font);direction:ltr}
 #raP button{margin:6px 4px 0 0;padding:8px 12px;border:0;border-radius:10px;background:#0a7d32;color:#fff;font:600 13px var(--ui-font)}
@@ -251,7 +250,7 @@ const css = `#raBtn{position:fixed;bottom:76px;left:12px;z-index:9998;background
 const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
 const btn = document.createElement("button"); btn.id = "raBtn"; btn.textContent = "جوجل";
 const p = document.createElement("div"); p.id = "raP";
-document.body.appendChild(btn); document.body.appendChild(p);
+document.getElementById("extraTools")?.appendChild(btn); document.body.appendChild(p);
 const esc = (t) => String(t).replace(/[<>&]/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" }[c]));
 const msg = (t, cls) => { const d = p.querySelector("#raMsg"); if (d) { d.className = cls || ""; d.textContent = t; } };
 async function render() {
