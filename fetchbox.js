@@ -19,7 +19,7 @@ const css = `
 #fbTxt{padding:10px;white-space:pre-wrap;word-break:break-word;font-size:15px;line-height:1.75;color:#111;unicode-bidi:plaintext}
 #fbClose{margin-top:8px;padding:10px;border:0;border-radius:10px;background:#eee;color:#111;font:600 13px system-ui}`;
 const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
-const btn = document.createElement("button"); btn.id = "fbBtn"; btn.textContent = "🌐 صفحة";
+const btn = document.createElement("button"); btn.id = "fbBtn"; btn.textContent = "صفحة";
 btn.onclick = () => { p.classList.toggle("on"); if (p.classList.contains("on")) setTimeout(() => inp.focus(), 50); };
 const p = document.createElement("div"); p.id = "fbP";
 p.innerHTML = '<h3>هات صفحة من لينك</h3><div id="fbRow"><input id="fbUrl" placeholder="https://..." inputmode="url" autocomplete="off"><button id="fbGo">هات</button></div>' +

@@ -249,7 +249,7 @@ const css = `#raBtn{position:fixed;bottom:76px;left:12px;z-index:9998;background
 #raP button.g{background:#eee;color:#111}#raP .warn{background:#fff4e5;border:1px solid #f0c48a;border-radius:8px;padding:8px;margin:8px 0;font-size:13px}
 #raP .ok{color:#0a7d32;font-weight:600}#raP .er{color:#b3261e;font-weight:600}`;
 const st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
-const btn = document.createElement("button"); btn.id = "raBtn"; btn.textContent = "🔗 جوجل";
+const btn = document.createElement("button"); btn.id = "raBtn"; btn.textContent = "جوجل";
 const p = document.createElement("div"); p.id = "raP";
 document.body.appendChild(btn); document.body.appendChild(p);
 const esc = (t) => String(t).replace(/[<>&]/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" }[c]));

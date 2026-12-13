@@ -73,7 +73,7 @@ function __loBanner(){
   b.style.background=on?"#0a7d32":"#b3261e";
   b.style.color="#fff";
   b.style.boxShadow=on?"0 2px 10px rgba(10,125,50,.35)":"0 2px 10px rgba(179,38,30,.45)";
-  b.textContent=CLOUD_PAGE?"☁️ صفحة السحابة — النصوص هنا بتتبعت لموديلات على النت":(on?"🔒 الوضع المحلي مفعّل — مفيش أي حاجة بتخرج من جهازك":"☁️ الوضع السحابي — النصوص ممكن تتبعت لسيرفرات برّه");
+  b.textContent=CLOUD_PAGE?"صفحة السحابة — النصوص هنا بتتبعت لموديلات على النت":(on?"🔒 الوضع المحلي مفعّل — مفيش أي حاجة بتخرج من جهازك":"☁️ الوضع السحابي — النصوص ممكن تتبعت لسيرفرات برّه");
   b.title=on?"اضغط لتحويل الوضع للسحابي":"اضغط للرجوع للوضع المحلي";
 }
 function __loToggle(){
@@ -129,9 +129,9 @@ function setA(d,t){d.innerHTML=md(t);$("log").scrollTop=1e9}
 function acts(d,text,regen){const a=document.createElement("div");a.className="acts";
  const cp=document.createElement("button");cp.textContent="نسخ";cp.onclick=async()=>{try{await navigator.clipboard.writeText(text);cp.textContent="اتنسخ ✓"}catch(e){cp.textContent="مش قادر"}};
  const sh=document.createElement("button");sh.textContent="مشاركة";sh.onclick=()=>{if(navigator.share)navigator.share({text}).catch(()=>{});else cp.click()};
- const sp=document.createElement("button");sp.textContent="🔊";sp.onclick=()=>speak(text);
+ const sp=document.createElement("button");sp.textContent="استمع";sp.onclick=()=>speak(text);
  a.append(cp,sh,sp);
- if(regen){const rg=document.createElement("button");rg.textContent="🔄 إعادة";rg.onclick=regenerate;a.appendChild(rg)}
+ if(regen){const rg=document.createElement("button");rg.textContent="إعادة";rg.onclick=regenerate;a.appendChild(rg)}
  d.appendChild(a)}
 function speak(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/[#*`|]/g,"").slice(0,1500));u.lang="ar-EG";speechSynthesis.speak(u)}catch(e){}}
 
@@ -584,18 +584,26 @@ async function newsContext(q,d){
 let newsInfo=null;
 // موضوعات المتابعة جوه التطبيق. السؤال عنها بيتجاوب من ملف المتابعة الأول، قبل أي بحث في النت.
 const WATCH_TOPICS=[{id:"beit-elwatan",label:"بيت الوطن بالقاهرة الجديدة: التجمع الرابع، الحي الثالث وحرف G",re:/بيت\s*الوطن/i}];
+function watchDate(value){
+ const m=String(value||"").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+ if(!m)return "";
+ const date=new Date(value+"T00:00:00Z");
+ return Number.isFinite(+date)&&date.toISOString().slice(0,10)===value?m[3]+"-"+m[2]+"-"+m[1]:"";
+}
+function latestWatchDate(items){return watchDate(items.map(x=>x.date).filter(watchDate).sort().at(-1));}
+function watchDateInline(date){return date?"`"+date+"`":"مش معروف";}
 async function watchFirst(q){
  for(const w of WATCH_TOPICS){
   if(!w.re.test(q||""))continue;
   try{
    const r=await fetch("data/watch-"+w.id+".json?ts="+Date.now(),{cache:"no-store"});if(!r.ok)continue;
    const j=await r.json();const items=(j.items||[]).slice(0,5);if(!items.length)continue;
-   const upd=String(j.updatedAt||"").slice(0,16).replace("T"," ");
-   let digest="📌 متابعة "+w.label+" — آخر خبر جديد: "+upd;
+   const latest=latestWatchDate(j.items||[]);
+   let digest="متابعة "+w.label+"\nآخر تاريخ نشر: "+watchDateInline(latest);
    const res=[];
    items.forEach(function(x){
-    digest+="\n\n• "+x.t+"\n     المصدر: "+(x.src||"")+(x.date?" · "+x.date:"")+((x.also&&x.also.length)?" · ونفس الخبر عند: "+x.also.map(function(a){return a.src}).join("، "):"");
-    res.push({t:x.t,u:x.u,s:x.src,date:x.date||""});
+    digest+="\n\n• "+x.t+"\n     المصدر: "+(x.src||"")+" | تاريخ النشر: "+watchDateInline(watchDate(x.date))+((x.also&&x.also.length)?" · ونفس الخبر عند: "+x.also.map(function(a){return a.src}).join("، "):"");
+    res.push({t:x.t,u:x.u,s:x.src,date:""});
    });
    digest+="\n\nدي الأخبار اللي متابعها، كل واحدة بمصدرها وتاريخها.";
    return {digest:digest,res:res,stories:items,scan:null,note:"من ملف المتابعة جوه التطبيق ("+(j.totalCount||items.length)+" خبر).",today:todayAr(),generic:false,fromWatch:true};
@@ -1383,22 +1391,23 @@ fixVerDates(["verLine","verSet"]);
 async function loadWatch(){try{
  const r=await fetch("data/watch-beit-elwatan.json?ts="+Date.now(),{cache:"no-store"});if(!r.ok)return;
  const j=await r.json();const items=(j.items||[]).slice(0,10);if(!items.length)return;
- const upd=String(j.updatedAt||"").slice(0,16).replace("T"," ");
+ const latest=latestWatchDate(j.items||[]);
  const bar=document.createElement("div");bar.className="watchbar";
  // «جديد» = الأخبار اللي اتضافت بعد آخر مرة رامي فتح المتابعة، مش رقم ثابت من الملف
  const SK="rambo.watch.seen."+(j.topic||"beit-elwatan");let seen=0;try{seen=Number(localStorage.getItem(SK)||0)||0}catch(e){}
  const unseen=items.filter(x=>{const t=Date.parse(x.firstSeen||"")||0;return !seen||t>seen}).length;
  const cnt=seen?unseen:(j.newCount||0);
- const sp=document.createElement("span");sp.textContent="📌 متابعة بيت الوطن — "+(cnt?"جديد: "+cnt:"مفيش جديد")+" · آخر خبر جديد: "+upd;
+ const sp=document.createElement("span");sp.textContent="متابعة بيت الوطن | "+(cnt?"جديد: "+cnt:"مفيش جديد")+" | آخر تاريخ نشر: ";
+ const day=document.createElement("bdi");day.dir="ltr";day.textContent=latest||"مش معروف";sp.appendChild(day);
  const b=document.createElement("button");b.textContent="اعرض";
- b.onclick=()=>{try{localStorage.setItem(SK,String(Date.now()))}catch(e){}let txt="📌 متابعة بيت الوطن — آخر خبر جديد: "+upd+"\n\n";
-  items.forEach((x,i)=>{txt+=(i+1)+". "+x.t+"\n   المصدر: "+(x.src||"")+(x.date?" · "+x.date:"")+"\n"});
+ b.onclick=()=>{try{localStorage.setItem(SK,String(Date.now()))}catch(e){}let txt="متابعة بيت الوطن\nآخر تاريخ نشر: "+watchDateInline(latest)+"\n\n";
+  items.forEach((x,i)=>{txt+=(i+1)+". "+x.t+"\n   المصدر: "+(x.src||"")+" | تاريخ النشر: "+watchDateInline(watchDate(x.date))+"\n"});
   const c=cur();c.m.push({r:"assistant",c:txt});render();bar.remove();
   // لينكات المصادر بتتضاف كأزرار حقيقية، مش URL مشفّر وسط الكلام
   const lastB=$("log").lastElementChild;
   if(lastB){items.forEach((x)=>{let host=x.src||"";try{host=new URL(x.u).hostname.replace(/^www\./,"")}catch(e){}
    if(!host)return;const a=document.createElement("a");a.href=x.u;a.target="_blank";a.rel="noopener";
-   a.textContent="🔗 افتح الخبر — "+host;a.style.cssText="display:inline-block;margin:4px 6px 0 0;color:#f4a11a;font-size:13px;text-decoration:none";
+   a.textContent="افتح الخبر: "+host;a.style.cssText="display:inline-block;margin:4px 6px 0 0;color:#f4a11a;font-size:13px;text-decoration:none";
    lastB.appendChild(document.createElement("br"));lastB.appendChild(a)})}};
  bar.appendChild(sp);bar.appendChild(b);
  const log=$("log");if(log&&log.parentNode)log.parentNode.insertBefore(bar,log);
