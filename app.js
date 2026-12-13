@@ -1279,7 +1279,17 @@ async function recoverRec(){if(REC||busy)return;const all=await idbAll();if(!all
 async function transcribeBig(file){ // OVH limit is per request; split big files by bytes is unsafe for m4a, so warn above 24MB
  if(file.size>24*1024*1024)throw new Error("الملف أكبر من 24 ميجا. قسّمه لأجزاء أقل (مثلاً ساعة لكل جزء) أو سجّله من داخل رامبو.");
  return transcribe(file,file.name)}
-$("fAud").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f||busy)return;busy=true;const c=cur();c.m.length||(c.t="تفريغ: "+f.name.slice(0,30));
+function attachmentNotice(message,isPdf=false){
+ $("attachmentNotice").hidden=!message;
+ $("attachmentMessage").textContent=message||"";
+ $("attachmentReader").hidden=!isPdf;
+}
+function rejectPdfAttachment(f){
+ if(!/^application\/pdf(?:\s*;|$)/i.test(f.type||"")&&!/\.pdf$/i.test(f.name||""))return false;
+ attachmentNotice("شات السحابة ما بيقبلش ملفات PDF. الملف ما اتبعتش ولا اتحفظ.",true);
+ return true;
+}
+$("fAud").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f||rejectPdfAttachment(f)||busy)return;attachmentNotice("");busy=true;const c=cur();c.m.length||(c.t="تفريغ: "+f.name.slice(0,30));
  c.m.push({r:"user",c:"تسجيل: "+f.name+" ("+(f.size<1048576?Math.max(1,Math.round(f.size/1024))+" كيلو":Math.round(f.size/1048576)+" ميجا")+")"});render();const d=bubble("a","بجهّز الملف وأقسّمه...");
  const __dur=await audioDur(f);
  await wlOn();
@@ -1377,9 +1387,13 @@ async function toggleRec(){
   if(MR&&MR.state==="recording"&&s%240===239){MR.stop()} },1000);
 }
 // ---------- ui
-$("bImg").onclick=()=>$("fImg").click();
-$("fImg").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
- const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=URL.createObjectURL(f)});
+$("bImg").onclick=()=>{attachmentNotice("");$("fImg").click()};
+$("fImg").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f||rejectPdfAttachment(f))return;
+ attachmentNotice("");
+ let img;const url=URL.createObjectURL(f);
+ try{img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url})}
+ catch(e){attachmentNotice("معرفتش أفتح الملف كصورة. اختار صورة زي JPG أو PNG وجرب تاني.");return}
+ finally{URL.revokeObjectURL(url)}
  const sc=(m)=>{const k=Math.min(1,m/Math.max(img.width,img.height));const c=document.createElement("canvas");c.width=img.width*k;c.height=img.height*k;c.getContext("2d").drawImage(img,0,0,c.width,c.height);return c.toDataURL("image/jpeg",.82)};
  const full=sc(mode==="vid"?1024:1400),thumb=sc(300);
  const t=$("in").value;$("in").value="";autosize();
