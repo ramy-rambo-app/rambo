@@ -4,5 +4,5 @@
   "compatibility_date": "2025-01-01",
   "ai": { "binding": "AI" },
   "observability": { "enabled": false },
-  "kv_namespaces": [ { "binding": "PUSH", "id": "PUSH_KV_ID" } ]
+  "kv_namespaces": [ { "binding": "PUSH", "id": "77fe96e28d4b419d9b1fff830a220925" } ]
 }
