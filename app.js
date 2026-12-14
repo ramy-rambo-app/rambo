@@ -270,19 +270,44 @@ function parseSerp(md){
  while((m=hd.exec(md))&&res.length<6)push(m[1],m[2],m[3]);
  return res;
 }
-async function webSearch(q,df){const qs=encodeURIComponent(q);
- const srcs=[{n:"ddg-lite",u:"https://lite.duckduckgo.com/lite/?q="+qs+(df?"&df="+df:"")},
-             {n:"ddg",u:"https://html.duckduckgo.com/html/?q="+qs+(df?"&df="+df:"")},
-             {n:"bing",u:"https://www.bing.com/search?q="+qs}];
- let lastErr=null;
- for(const s of srcs){
-  let md="";
-  try{md=await jina(s.u,15000)}catch(e){lastErr=e;continue}
-  const res=parseSerp(md);
-  if(res.length){tOk(s.n);return res}
+function parseSerpGeneric(md){
+ const res=[],seen={};
+ const re=/(?:^|\n)\s*(?:\d+\.\s*)?\[([^\]]{8,200})\]\((https?:\/\/[^)\s]+)\)/g;let m;
+ while((m=re.exec(md))&&res.length<6){
+  let u=m[2];
+  const ru=u.match(/[?&]RU=([^/&]+)/);if(ru)try{u=decodeURIComponent(ru[1])}catch(e){}
+  const x=u.match(/uddg=([^&]+)/);if(x)try{u=decodeURIComponent(x[1])}catch(e){}
+  if(!/^https?:/.test(u))continue;
+  let host="";try{host=new URL(u).host}catch(e){continue}
+  if(/(^|\.)(duckduckgo|bing|yahoo|google|jina|search)\.[a-z.]+$/i.test(host))continue;
+  if(seen[u])continue;seen[u]=1;
+  res.push({t:String(m[1]).replace(/\*\*/g,"").trim(),u,s:""});
  }
- if(lastErr)throw lastErr;
- return []}
+ return res;
+}
+async function webSearch(q,df){const qs=encodeURIComponent(q);
+ const srcs=[{n:"ddg-lite",u:"https://lite.duckduckgo.com/lite/?q="+qs+(df?"&df="+df:""),g:false},
+             {n:"ddg",u:"https://html.duckduckgo.com/html/?q="+qs+(df?"&df="+df:""),g:false},
+             {n:"bing",u:"https://www.bing.com/search?q="+qs,g:false},
+             {n:"yahoo",u:"https://search.yahoo.com/search?p="+qs,g:true}];
+ const why=[];
+ const pass=async()=>{
+  for(const s of srcs){
+   let md="";
+   try{md=await jina(s.u,15000)}catch(e){why.push(s.n+":err");continue}
+   let res=parseSerp(md);
+   if(!res.length&&s.g)res=parseSerpGeneric(md);
+   if(res.length){tOk(s.n);return res}
+   why.push(s.n+":empty"+md.length);
+  }
+  return [];
+ };
+ let out=await pass();
+ if(!out.length){await sleep(1300);out=await pass()}
+ if(out.length)return out;
+ try{console.warn("[search] no results:",why.join(" | "))}catch(e){}
+ return [];
+}
 // تنظيف الصفحة قبل ما النص يوصل للموديل: القوايم واللوجو والفوتر بياكلوا الميزانية،
 // والجدول الحقيقي كان بيقع في آخر الصفحة فبيتقطع في القص. (١٢ ديسمبر)
 function pageClean(md){
