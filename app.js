@@ -706,7 +706,12 @@ async function send(text,imgData,opts){
   }
   if(newsInfo)msgs=[{role:"system",content:sysPrompt(MODES.web.p)},{role:"user",content:lastUser.content}];
   const readWarn=partialRead?"تنبيه: مقدرتش أقرا كل الصفحات. الرد مبني على اللي قدرت أقراه بس.":"";
-  const showAnswer=t=>setA(d,readWarn?readWarn+"\n\n"+t:t);
+  const trimModelSources=t=>{
+   if(!sources&&!linkSrc.length)return t;
+   const cut=t.search(/(?:^|\n)[ \t]*(?:#{1,6}[ \t]*)?(?:\*\*)?(?:المصادر|مصادر|المراجع|مراجع|sources|references)(?:\*\*)?[ \t]*(?:[:\uFF1A]|(?=\n|$))/i);
+   return cut<0?t:t.slice(0,cut).trim();
+  };
+  const showAnswer=t=>{const shown=trimModelSources(t);setA(d,readWarn?readWarn+"\n\n"+shown:shown);};
   const out=await askRetry(msgs,showAnswer,{vision:!!imgData,signal:ctl.signal});
   let outF=out;const LAT=/(^|[^A-Za-z])([A-Za-z]{3,})(?![A-Za-z])/g;const okL=/^(iphone|ios|whatsapp|facebook|instagram|tiktok|youtube|google|wifi|app|gmail|excel|word|pdf|ok|http|https|www|com|api|usb|gps|ai|chatgpt|claude|pocketpal|aiko|rambo|safari|apple|android|windows)$/i;
   const stripped=out.replace(/```[\s\S]*?```/g,'').replace(/`[^`]*`/g,'').replace(/https?:\/\S+/g,'');const bad=[...stripped.matchAll(LAT)].map(x=>x[2]).filter(w=>!okL.test(w));
@@ -773,7 +778,7 @@ async function send(text,imgData,opts){
     if(!failed&&planDays(joined)>=need)outF=joined;
     else{if(planDays(joined)>planDays(outF))outF=joined;
      outF=outF+"\n\n(الخطة دي طلعت ناقصة: مطلوب "+need+" يوم وطلع "+planDays(outF)+" — اطلبها على أسبوعين لو تحب أدق.)"}}}
-  if(sources){const cut=outF.search(/(^|\n)\s*(المصادر|مصادر)\s*[:\uFF1A]/);if(cut>0)outF=outF.slice(0,cut).trim()}
+  outF=trimModelSources(outF);
   try{if(imgData&&imgData.facts&&imgData.facts.uniform){const __n=imgData.facts.name;if(COLOR_WORDS.test(outF)&&outF.indexOf(__n)<0){
    const mm=outF.match(COLOR_WORDS);const fem=!!(mm&&/(اء|ية|ة)$/.test(mm[0]));const target=fem?(FEMC[__n]||__n):__n;
    const fixed=outF.replace(COLOR_WORDS,target);
