@@ -1241,7 +1241,8 @@ async function wlOn(){try{if(navigator.wakeLock&&!WL){WL=await navigator.wakeLoc
 function wlOff(){try{WL&&WL.release()}catch(e){}WL=null}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&typeof REC!=="undefined"&&REC){wlOn();REC.resume&&REC.resume()}});
 function idb(){return new Promise((ok,no)=>{const r=indexedDB.open("rambo-rec",1);r.onupgradeneeded=()=>r.result.createObjectStore("seg",{keyPath:"id"});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
-async function idbPut(o){try{const d=await idb();await new Promise((ok,no)=>{const t=d.transaction("seg","readwrite");t.objectStore("seg").put(o);t.oncomplete=ok;t.onerror=no})}catch(e){}}
+function audioSegment({id,sid,n,blob,ts}){return {id,sid,n,blob,ts}}
+async function idbPut(o){try{const d=await idb();await new Promise((ok,no)=>{const t=d.transaction("seg","readwrite");t.objectStore("seg").put(audioSegment(o));t.oncomplete=ok;t.onerror=no})}catch(e){}}
 async function idbAll(){try{const d=await idb();return await new Promise((ok,no)=>{const q=d.transaction("seg").objectStore("seg").getAll();q.onsuccess=()=>ok(q.result);q.onerror=no})}catch(e){return[]}}
 async function idbDelS(sid){try{const all=await idbAll();const d=await idb();const t=d.transaction("seg","readwrite");all.filter(x=>x.sid===sid).forEach(x=>t.objectStore("seg").delete(x.id))}catch(e){}}
 async function recoverRec(){if(REC||busy)return;const all=await idbAll();if(!all.length)return;
@@ -1249,8 +1250,8 @@ async function recoverRec(){if(REC||busy)return;const all=await idbAll();if(!all
  const c=cur();const d=bubble("a","لقيت تسجيل اجتماع متحفظ على الموبايل ("+segs.length+" جزء) ولسه ماخدش تقرير. تحب أكمّل التفريغ والتقرير؟");
  const b1=document.createElement("button");b1.className="ib";b1.textContent="كمّل التفريغ";const b2=document.createElement("button");b2.className="ib";b2.textContent="امسحه";
  b2.onclick=async()=>{await idbDelS(sid);d.textContent="اتمسح."};
- b1.onclick=async()=>{if(busy)return;busy=true;await wlOn();try{const tx=[];for(let i=0;i<segs.length;i++){setA(d,"بفرّغ الجزء "+(i+1)+" من "+segs.length+"...");let t=segs[i].txt;if(!t||!t.trim()){t=null;for(let k=0;k<3&&t==null;k++){try{t=await transcribe(segs[i].blob,"seg"+i+(segs[i].blob.type.includes("webm")?".webm":".m4a"))}catch(e){await sleep(6000)}}}
-   tx.push(t==null?"[جزء "+(i+1)+" مفقود]":t);if(t&&t.trim())idbPut(Object.assign({},segs[i],{txt:t}))}
+ b1.onclick=async()=>{if(busy)return;busy=true;await wlOn();try{const tx=[];for(let i=0;i<segs.length;i++){setA(d,"بفرّغ الجزء "+(i+1)+" من "+segs.length+"...");let t=null;for(let k=0;k<3&&t==null;k++){try{t=await transcribe(segs[i].blob,"seg"+i+(segs[i].blob.type.includes("webm")?".webm":".m4a"))}catch(e){await sleep(6000)}}
+   tx.push(t==null?"[جزء "+(i+1)+" مفقود]":t);}
    wlOff();const t=tx.join("\n");d.textContent="";busy=false;c.m.length||(c.t="اجتماع (مسترجع)");c.m.push({r:"user",c:"تسجيل اجتماع مسترجع"});if(!t.includes("[جزء")&&t.trim())idbDelS(sid);if(segs.length>=2&&t.replace(/\[جزء \d+ مفقود\]/g,"").trim().length<30){d.textContent="التفريغ رجع فاضي. غالبا حصة Cloudflare المجانية خلصت النهاردة. التسجيل لسه متحفظ على الموبايل، جرّب تاني بعد كام ساعة.";return}await afterTranscript(t,d,c)}catch(e){wlOff();busy=false;d.textContent="معرفتش أكمّل: "+(e.message||e)}};
  d.appendChild(document.createElement("br"));d.append(b1,b2)}
 async function transcribeBig(file){ // OVH limit is per request; split big files by bytes is unsafe for m4a, so warn above 24MB
@@ -1350,7 +1351,7 @@ async function toggleRec(){
  const startSeg=()=>{const m=new MediaRecorder(stream,mt?{mimeType:mt,audioBitsPerSecond:32000}:{audioBitsPerSecond:32000});const ch=[];const n0=seg+1;
   m.ondataavailable=e=>{if(e.data.size){ch.push(e.data);idbPut({id:sid+"_"+n0,sid,n:n0,blob:new Blob(ch,{type:m.mimeType||mt||"audio/mp4"}),ts:Date.now()})}};
   m.onstop=()=>{const b=new Blob(ch,{type:m.mimeType||mt||"audio/mp4"});const ext=(b.type.includes("webm")?"webm":"m4a");const n=++seg;recBlobs.push(b);idbPut({id:sid+"_"+n,sid,n,blob:b,ts:Date.now()});
-   pend.push((async()=>{for(let i=0;i<3;i++){try{recTxt[n]=await transcribe(b,"seg"+n+"."+ext);idbPut({id:sid+"_"+n,sid,n,blob:b,txt:recTxt[n],ts:Date.now()});return}catch(e){await sleep(8000)}}recTxt[n]="[جزء مفقود]"})());
+   pend.push((async()=>{for(let i=0;i<3;i++){try{recTxt[n]=await transcribe(b,"seg"+n+"."+ext);return}catch(e){await sleep(8000)}}recTxt[n]="[جزء مفقود]"})());
    if(!stopping)startSeg();};
   m.start(30000);MR=m;};
  REC={stop2:async()=>{stopping=true;wlOff();clearInterval(recTimer);try{MR.stop()}catch(e){}stream.getTracks().forEach(t=>t.stop());MR=null;REC=null;showRecBar(false);
