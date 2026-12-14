@@ -13,6 +13,8 @@ assert.equal(q('النقل',3).kind,'none');
 assert.equal(q('الاثنين ١٤ ديسمبر ٢٠٢٦').items[0].page,3);
 assert.equal(q('الزراعة 14/12 2026').kind,'none');
 assert.equal(find(index([{n:3,text:'الموازنة 12/14 سنة 2026'}]),'الموازنة 14/12 2026').kind,'none');
+assert.equal(find(index([{n:3,text:'الاثنين ١٣ ديسمبر ٢٠٢٦\nالخطة والموازنة\nلائحة ١٤'}]),'الاثنين ١٤ ديسمبر ٢٠٢٦').kind,'none');
+assert.equal(find(index([{n:3,text:'الاثنين ١٤ من ديسمبر سنة ٢٠٢٦'}]),'الاثنين ١٤ ديسمبر ٢٠٢٦').kind,'found');
 assert.equal(q('اللائحة 17').kind,'none');
 assert.equal(q('الصحية').items[0].method,'ocr');
 assert.equal(q('حقوق الإنسان').kind,'none');

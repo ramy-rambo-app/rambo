@@ -36,6 +36,7 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profile:
   c.drawString(20,720,'Sunday 13 December 2026'); c.drawString(20,690,'Transport committee hears the transport minister on road safety.'); c.showPage()
   c.drawString(20,720,'Monday 14 December 2026'); c.drawString(20,690,'Budget committee: minister of finance explains the closing accounts.'); c.save()
   replacement=Path(profile)/'second-test.txt';replacement.write_text('Synthetic replacement. No prior content.')
+  date_mix=Path(profile)/"synthetic-date-trap.txt";date_mix.write_text("الاثنين ١٣ ديسمبر ٢٠٢٦\nالخطة والموازنة\nلائحة ١٤",encoding="utf-8")
   cmd('Page.enable');cmd('DOM.enable');cmd('Runtime.enable');cmd('Network.enable')
   for view,width,height in [('mobile',390,844),('desktop',1360,850)]:
    cmd('Emulation.setDeviceMetricsOverride',width=width,height=height,deviceScaleFactor=1,mobile=view=='mobile');cmd('Page.navigate',url=url)
@@ -49,5 +50,8 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profile:
    js('document.querySelector("#docAsk").scrollIntoView({block:"center"});true');capture(proof.replace(".png","-"+view+".png"));
    select('#f',str(replacement));until('!document.querySelector("#out").hidden && document.querySelector("#text").textContent.includes("Synthetic replacement")');
    assert js('document.querySelector("#docAsk").hidden && !document.querySelector("#docHits").childElementCount && !document.querySelector("#docQuestion").value');
+   select("#f",str(date_mix));until('!document.querySelector("#out").hidden && document.querySelector("#text").textContent.includes("لائحة")');
+   js('document.querySelector("#bAskDoc").click();askTest("الاثنين ١٤ ديسمبر ٢٠٢٦")');
+   assert js('document.querySelector("#docSearchStatus").innerText.includes("مش لاقي دليل") && !document.querySelector("#docHits").childElementCount');
    print(view,'PASS real synthetic PDF, local match and source page, no-match, no search requests or storage, fresh file clears old results');
  finally:p.terminate();p.wait(timeout=5)

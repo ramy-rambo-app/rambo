@@ -17,10 +17,18 @@ function parts(text){
 function index(pages){return (pages||[]).filter(p=>p&&Number.isInteger(p.n)&&p.n>0).map(p=>{
  const lines=parts(p.text);return {n:p.n,method:p.method,lines,sets:lines.map(l=>new Set(words(l)))};
  });}
+// Written dates require the day, month, and year together, not three numbers
+// picked up from other parts of a table.
+const MONTH="يناير|فبراير|مارس|ابريل|مايو|يونيو|يوليو|اغسطس|سبتمبر|اكتوبر|نوفمبر|ديسمبر";
+function writtenDates(s){
+ const re=new RegExp("(?:^|[^0-9])([0-9]{1,2})[ \\t]+(?:من[ \\t]+)?("+MONTH+")[ \\t]+(?:(?:سنه|عام)[ \\t]+)?([0-9]{4})(?![0-9]|[ \\t]*؟)","g");
+ return [...s.matchAll(re)].map(m=>Number(m[1])+"/"+m[2]+"/"+m[3]);
+}
 function find(pages,question,onlyPage){
  const q=norm(question).trim();
  const tokens=[...new Set(words(q))];
  const dates=(q.match(/\b\d{1,4}\s*[/.-]\s*\d{1,2}(?:\s*[/.-]\s*\d{2,4})?\b/g)||[]).map(d=>d.replace(/\s/g,"").replace(/[.-]/g,"/"));
+ const written=writtenDates(q);
  const nums=(q.match(/\b\d+\b/g)||[]).map(n=>n.replace(/^0+(?=\d)/,""));
  if(!tokens.length&&!nums.length)return {kind:"empty",items:[]};
  const ranked=[];
@@ -36,7 +44,7 @@ function find(pages,question,onlyPage){
    const observed=new Set((numericEvidence.match(/\b\d+\b/g)||[]).map(n=>n.replace(/^0+(?=\d)/,"")));
    // Never treat an OCR guess or a reversed/altered number as a date match.
    const textDates=new Set((numericEvidence.match(/\b\d{1,4}\s*[/.-]\s*\d{1,2}(?:\s*[/.-]\s*\d{2,4})?\b/g)||[]).map(d=>d.replace(/\s/g,"").replace(/[.-]/g,"/")));
-   if(nums.some(n=>!observed.has(n))||dates.some(d=>!textDates.has(d)))continue;
+   if(nums.some(n=>!observed.has(n))||dates.some(d=>!textDates.has(d))||written.some(d=>!writtenDates(numericEvidence).includes(d)))continue;
    const expanded=new Set(words(x));
    const hits=tokens.filter(w=>expanded.has(w)).length;
    if(hits<Math.ceil(tokens.length*0.7))continue;
