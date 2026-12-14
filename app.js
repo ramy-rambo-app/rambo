@@ -249,11 +249,39 @@ async function jina(url,ms){const c=new AbortController();const t=setTimeout(()=
   if(r.status===429){await new Promise(x=>setTimeout(x,1400));r=await get()}
   if(r.status===429){await new Promise(x=>setTimeout(x,2600));r=await get()}
   if(!r.ok)throw new Error("HTTP "+r.status);return await r.text()}finally{clearTimeout(t)}}
-async function webSearch(q,df){const md=await jina("https://html.duckduckgo.com/html/?q="+encodeURIComponent(q)+(df?"&df="+df:""),15000);
- const res=[];const re=/^## \[([^\]]+)\]\(([^)\s]+)[^)]*\)\s*\n([\s\S]*?)(?=\n## \[|$)/gm;let m;
- while((m=re.exec(md))&&res.length<6){let u=m[2];const x=u.match(/uddg=([^&]+)/);if(x)try{u=decodeURIComponent(x[1])}catch(e){}if(!/^https?:/.test(u)||/duckduckgo\.com\/y\.js/.test(u))continue;
-  const sn=m[3].replace(/!\[[^\]]*\]\([^)]*\)/g,"").replace(/\[([^\]]*)\]\([^)]*\)/g,"$1 ").replace(/\*\*/g,"").replace(/\s+/g," ").trim().slice(0,300);res.push({t:m[1].replace(/\s+/g," "),u,s:sn})}
- if(res.length)tOk("ddg");return res}
+function parseSerp(md){
+ const res=[];const seen={};
+ const clean=s=>String(s||"").replace(/!\[[^\]]*\]\([^)]*\)/g,"").replace(/\[([^\]]*)\]\([^)]*\)/g,"$1 ").replace(/\*\*/g,"").replace(/\s+/g," ").trim().slice(0,300);
+ const push=(t,u,s)=>{
+  u=String(u||"").trim();
+  const x=u.match(/uddg=([^&]+)/);if(x)try{u=decodeURIComponent(x[1])}catch(e){}
+  if(!/^https?:/.test(u))return;
+  let host="";try{host=new URL(u).host}catch(e){return}
+  if(!host)return;
+  if(/(^|\.)(duckduckgo\.com|bing\.com|yahoo\.com|r\.jina\.ai)$/i.test(host))return;
+  if(seen[u]||res.length>=6)return;seen[u]=1;
+  res.push({t:clean(t),u,s:clean(s)});
+ };
+ const lite=/(?:^|\n)\s*\d+\.\s*\[([^\]]+)\]\(([^)\s]+)\)\s*\n([\s\S]*?)(?=\n\s*\d+\.\s*\[|$)/g;
+ let m;while((m=lite.exec(md))&&res.length<6)push(m[1],m[2],m[3]);
+ if(res.length)return res;
+ const hd=/(?:^|\n)(?:\s*\d+\.\s*)?##\s*\[([^\]]+)\]\(([^)\s]+)[^)]*\)\s*\n([\s\S]*?)(?=\n(?:\s*\d+\.\s*)?##\s*\[|$)/g;
+ while((m=hd.exec(md))&&res.length<6)push(m[1],m[2],m[3]);
+ return res;
+}
+async function webSearch(q,df){const qs=encodeURIComponent(q);
+ const srcs=[{n:"ddg-lite",u:"https://lite.duckduckgo.com/lite/?q="+qs+(df?"&df="+df:"")},
+             {n:"ddg",u:"https://html.duckduckgo.com/html/?q="+qs+(df?"&df="+df:"")},
+             {n:"bing",u:"https://www.bing.com/search?q="+qs}];
+ let lastErr=null;
+ for(const s of srcs){
+  let md="";
+  try{md=await jina(s.u,15000)}catch(e){lastErr=e;continue}
+  const res=parseSerp(md);
+  if(res.length){tOk(s.n);return res}
+ }
+ if(lastErr)throw lastErr;
+ return []}
 // تنظيف الصفحة قبل ما النص يوصل للموديل: القوايم واللوجو والفوتر بياكلوا الميزانية،
 // والجدول الحقيقي كان بيقع في آخر الصفحة فبيتقطع في القص. (١٢ ديسمبر)
 function pageClean(md){
