@@ -52,12 +52,14 @@ jobs:
               for r in data.get("workflow_runs", []):
                   if str(r.get("id")) == str(run_id):
                       continue
-                  if r.get("status") != "completed" or r.get("conclusion") != "success":
-                      continue
                   created = datetime.datetime.fromisoformat(r["created_at"].replace("Z", "+00:00"))
-                  if created >= slot:
+                  if created < slot:
+                      continue
+                  done = (r.get("status") == "completed" and r.get("conclusion") == "success")
+                  earlier_running = (r.get("status") != "completed" and str(r.get("id")) < str(run_id) and len(str(r.get("id"))) == len(str(run_id)))
+                  if done or earlier_running:
                       skip = "true"
-                      print(f"already done by run {r['id']} at {created.isoformat()}", file=__import__("sys").stderr)
+                      print(f"slot already claimed by run {r['id']} ({r.get('status')}) at {created.isoformat()}", file=__import__("sys").stderr)
                       break
           except Exception as e:
               print(f"slot check failed ({e}); running anyway", file=__import__("sys").stderr)
