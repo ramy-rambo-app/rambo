@@ -1,11 +1,10 @@
 name: rambo-watch
 
 on:
-  # كل ٦ ساعات. التشغيل بيتخطى الكوميت لو مفيش خبر جديد.
+  # كل نص ساعة. القرار جوه الشغل نفسه: الخانة (كل ٦ ساعات) اتعملت ولا لأ.
+  # كده أي تأخير من GitHub بيلحق الخانة في أول تشغيل بعدها، ومفيش تكرار ومفيش شغل على الفاضي.
   schedule:
-    - cron: '0 */6 * * *'
-    # شبكة أمان: نفس الفحص متأخر نص ساعة، لو GitHub رمى الخانة الأساسية من الطابور
-    - cron: '30 3,9,15,21 * * *'
+    - cron: '*/30 * * * *'
   workflow_dispatch:
   push:
     paths:
@@ -14,6 +13,7 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
   group: rambo-watch
@@ -24,13 +24,69 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Slot check (has this 6-hour slot already run?)
+        id: slot
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+          REPO: ${{ github.repository }}
+        run: |
+          set +e
+          OUT=$(python3 - <<'PY'
+          import json, os, urllib.request, datetime
+          now = datetime.datetime.now(datetime.timezone.utc)
+          slot = now.replace(hour=(now.hour // 6) * 6, minute=0, second=0, microsecond=0)
+          run_id = os.environ.get("RUN_ID", "")
+          repo = os.environ.get("REPO", "")
+          tok = os.environ.get("GH_TOKEN", "")
+          skip = "false"
+          try:
+              url = f"https://api.github.com/repos/{repo}/actions/workflows/rambo-watch.yml/runs?per_page=40"
+              req = urllib.request.Request(url, headers={
+                  "Authorization": f"Bearer {tok}",
+                  "Accept": "application/vnd.github+json",
+                  "User-Agent": "rambo-watch"
+              })
+              data = json.load(urllib.request.urlopen(req, timeout=20))
+              for r in data.get("workflow_runs", []):
+                  if str(r.get("id")) == str(run_id):
+                      continue
+                  if r.get("status") != "completed" or r.get("conclusion") != "success":
+                      continue
+                  created = datetime.datetime.fromisoformat(r["created_at"].replace("Z", "+00:00"))
+                  if created >= slot:
+                      skip = "true"
+                      print(f"already done by run {r['id']} at {created.isoformat()}", file=__import__("sys").stderr)
+                      break
+          except Exception as e:
+              print(f"slot check failed ({e}); running anyway", file=__import__("sys").stderr)
+              skip = "false"
+          print(f"skip={skip}")
+          print(f"slot={slot.strftime('%Y-%m-%dT%H:%M:%SZ')}")
+          PY
+          )
+          echo "slot check result: $OUT"
+          echo "$OUT" >> "$GITHUB_OUTPUT"
+          if [ -z "$(echo "$OUT" | grep '^skip=')" ]; then echo "skip=false" >> "$GITHUB_OUTPUT"; fi
+          exit 0
+
+      - name: Nothing to do for this slot
+        if: steps.slot.outputs.skip == 'true'
+        run: echo "الخانة ${{ steps.slot.outputs.slot }} اتعملت خلاص — مفيش شغل في التشغيل ده."
+
       - uses: actions/setup-node@v4
+        if: steps.slot.outputs.skip != 'true'
         with:
           node-version: '20'
+
       - name: Run watch
+        if: steps.slot.outputs.skip != 'true'
         run: |
           node scripts/watch.mjs || echo "::warning::watch script reported an error (ignored)"
+
       - name: Commit results
+        if: steps.slot.outputs.skip != 'true'
         run: |
           set +e
           git config user.name "rambo-watch"
