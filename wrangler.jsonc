@@ -3,5 +3,6 @@
   "main": "worker.js",
   "compatibility_date": "2025-01-01",
   "ai": { "binding": "AI" },
-  "observability": { "enabled": false }
+  "observability": { "enabled": false },
+  "kv_namespaces": [ { "binding": "PUSH", "id": "PUSH_KV_ID" } ]
 }

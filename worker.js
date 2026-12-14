@@ -1,4 +1,4 @@
-const VER = "4.12";
+const VER = "4.13";
 const ALLOW = ["https://ramy-rambo-app.github.io", "http://localhost", "null"];
 const TEXT_MODELS = {
   fast: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
@@ -20,6 +20,88 @@ function json(req, obj, status) {
   return new Response(JSON.stringify(obj), { status: status || 200, headers: cors(req, { "content-type": "application/json" }) });
 }
 function b64ToBytes(b64) { const bin = atob(b64); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; }
+/* ---------- إشعارات Web Push ----------
+   مجاني بالكامل: مفاتيح VAPID بتتولد على السيرفر أول مرة وتتخزن في KV،
+   والتشفير (RFC 8291 / aes128gcm) بيتعمل هنا بـWebCrypto من غير أي مكتبة. */
+const B64U = {
+  enc(buf) {
+    const b = new Uint8Array(buf);
+    let s = "";
+    for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
+    return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  },
+  dec(str) {
+    const p = String(str).replace(/-/g, "+").replace(/_/g, "/");
+    const bin = atob(p + "=".repeat((4 - (p.length % 4)) % 4));
+    const u = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    return u;
+  }
+};
+async function sha256hex(s) {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+  return Array.from(new Uint8Array(d)).map(b => b.toString(16).padStart(2, "0")).join("");
+}
+async function hkdfBits(ikm, salt, info, len) {
+  const k = await crypto.subtle.importKey("raw", ikm, "HKDF", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt, info }, k, len * 8);
+  return new Uint8Array(bits);
+}
+async function vapidKeys(env) {
+  const cur = await env.PUSH.get("vapid", "json");
+  if (cur && cur.d && cur.x && cur.y && cur.pub) return cur;
+  const kp = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+  const jwk = await crypto.subtle.exportKey("jwk", kp.privateKey);
+  const raw = await crypto.subtle.exportKey("raw", kp.publicKey);
+  const rec = { d: jwk.d, x: jwk.x, y: jwk.y, pub: B64U.enc(raw), sub: "mailto:ramy.1986.2030@gmail.com" };
+  await env.PUSH.put("vapid", JSON.stringify(rec));
+  return rec;
+}
+async function vapidAuth(keys, endpoint) {
+  const header = B64U.enc(new TextEncoder().encode(JSON.stringify({ typ: "JWT", alg: "ES256" })));
+  const aud = new URL(endpoint).origin;
+  const payload = B64U.enc(new TextEncoder().encode(JSON.stringify({ aud, exp: Math.floor(Date.now() / 1000) + 43200, sub: keys.sub })));
+  const priv = await crypto.subtle.importKey("jwk", { kty: "EC", crv: "P-256", d: keys.d, x: keys.x, y: keys.y, ext: true }, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, priv, new TextEncoder().encode(header + "." + payload));
+  return "vapid t=" + header + "." + payload + "." + B64U.enc(sig) + ", k=" + keys.pub;
+}
+async function encryptPush(sub, payloadObj) {
+  const uaPub = B64U.dec(sub.keys.p256dh);
+  const auth = B64U.dec(sub.keys.auth);
+  const eph = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
+  const asPub = new Uint8Array(await crypto.subtle.exportKey("raw", eph.publicKey));
+  const uaKey = await crypto.subtle.importKey("raw", uaPub, { name: "ECDH", namedCurve: "P-256" }, false, []);
+  const shared = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: uaKey }, eph.privateKey, 256));
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const info1 = new Uint8Array([...new TextEncoder().encode("WebPush: info\u0000"), ...uaPub, ...asPub]);
+  const prk = await hkdfBits(shared, auth, info1, 32);
+  const cek = await hkdfBits(prk, salt, new TextEncoder().encode("Content-Encoding: aes128gcm\u0000"), 16);
+  const nonce = await hkdfBits(prk, salt, new TextEncoder().encode("Content-Encoding: nonce\u0000"), 12);
+  const pt = new Uint8Array([...new TextEncoder().encode(JSON.stringify(payloadObj)), 2]);
+  const ck = await crypto.subtle.importKey("raw", cek, "AES-GCM", false, ["encrypt"]);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce, tagLength: 128 }, ck, pt));
+  const rs = new Uint8Array(4);
+  new DataView(rs.buffer).setUint32(0, 4096);
+  const out = new Uint8Array(16 + 4 + 1 + asPub.length + ct.length);
+  out.set(salt, 0); out.set(rs, 16); out[20] = asPub.length; out.set(asPub, 21); out.set(ct, 21 + asPub.length);
+  return out;
+}
+async function pushSend(env, sub, payload) {
+  const keys = await vapidKeys(env);
+  const body = await encryptPush(sub, payload);
+  const res = await fetch(sub.endpoint, {
+    method: "POST",
+    headers: {
+      "content-type": "application/octet-stream",
+      "content-encoding": "aes128gcm",
+      "ttl": "600",
+      "authorization": await vapidAuth(keys, sub.endpoint)
+    },
+    body
+  });
+  return res.status;
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
@@ -30,6 +112,49 @@ export default {
     if (req.method !== "POST") return json(req, { error: "post only" }, 405);
     let body; try { body = await req.json(); } catch (e) { return json(req, { error: "bad json" }, 400); }
     try {
+      /* ---------- إشعارات ---------- */
+      if (url.pathname.indexOf("/push/") === 0) {
+        if (!env.PUSH) return json(req, { error: "push not configured" }, 503);
+        if (url.pathname === "/push/key") {
+          const k = await vapidKeys(env);
+          return json(req, { publicKey: k.pub });
+        }
+        if (url.pathname === "/push/sub") {
+          const s = body.subscription || body;
+          if (!s || !s.endpoint || !s.keys || !s.keys.p256dh || !s.keys.auth) return json(req, { error: "bad subscription" }, 400);
+          if (!/^https:\/\//.test(String(s.endpoint))) return json(req, { error: "bad endpoint" }, 400);
+          const id = "sub:" + (await sha256hex(String(s.endpoint)));
+          await env.PUSH.put(id, JSON.stringify({ endpoint: s.endpoint, keys: { p256dh: s.keys.p256dh, auth: s.keys.auth }, at: Date.now() }));
+          const list = await env.PUSH.list({ prefix: "sub:" });
+          return json(req, { ok: true, count: list.keys.length });
+        }
+        if (url.pathname === "/push/send") {
+          const payload = {
+            title: String(body.title || "رامبو").slice(0, 80),
+            body: String(body.body || "عندك تنبيه جديد").slice(0, 300),
+            url: String(body.url || "./cloud.html").slice(0, 300),
+            tag: String(body.tag || "rambo").slice(0, 40)
+          };
+          const list = await env.PUSH.list({ prefix: "sub:" });
+          let sent = 0, gone = 0;
+          const errors = [];
+          for (const k of list.keys.slice(0, 10)) {
+            const rec = await env.PUSH.get(k.name, "json");
+            if (!rec) continue;
+            try {
+              const st = await pushSend(env, rec, payload);
+              if (st === 404 || st === 410) { await env.PUSH.delete(k.name); gone++; }
+              else if (st >= 200 && st < 300) sent++;
+              else errors.push(st);
+            } catch (e) {
+              errors.push(String((e && e.message) || e).slice(0, 60));
+            }
+          }
+          return json(req, { ok: true, sent, gone, errors: errors.slice(0, 3), subs: list.keys.length });
+        }
+        return json(req, { error: "unknown push route" }, 404);
+      }
+
       if (url.pathname === "/image") {
         let prompt = String(body.prompt || "").slice(0, 1500);
         if (/[\u0600-\u06FF]/.test(prompt)) {
