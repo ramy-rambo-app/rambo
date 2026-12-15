@@ -68,7 +68,7 @@ try{Object.keys(localStorage).filter(k=>k.indexOf("rambo.tr.")===0).forEach(k=>l
 let mode="chat",busy=false,ctl=null,pendingVid=null;
 // Keep the pre-transcript history only. Later replies may quote the transcript.
 const sessionTranscriptHistory=new WeakMap();
-const stripUnkept=cs=>cs.map(c=>({...c,m:(c.m||[]).map(m=>{const md=m.media;if(md&&md.type==="image"&&md.live&&!md.kept&&typeof md.url==="string"&&md.url.indexOf("data:")===0){const cp={...md};delete cp.url;cp.notKept=true;return {...m,media:cp}}return m})}));
+const stripUnkept=cs=>cs.map(c=>({...c,m:(c.m||[]).map(m=>{const md=m.media;if(md&&md.type==="image"&&md.live&&typeof md.url==="string"&&md.url.indexOf("data:")===0){const cp={...md};delete cp.url;cp.notKept=!md.kept;return {...m,media:cp}}return m})}));
 const storedChats=n=>stripUnkept(CH.slice(0,n).map(c=>sessionTranscriptHistory.has(c)?{...c,m:sessionTranscriptHistory.get(c)}:c));
 const save=()=>{try{localStorage.setItem("rambo.s",JSON.stringify(S))}catch(e){}
  if(S.localOnly)return;
