@@ -354,7 +354,24 @@ async function ask(messages,onDelta,opts){opts=opts||{};const __t0=Date.now();le
  }
  throw err||new Error("failed");
 }
-async function askRetry(messages,onDelta,opts){for(let i=0;i<3;i++){try{return await ask(messages,onDelta,opts)}catch(e){if(i==2||/stopped/.test(e.message))throw e;hint("السيرفر المجاني مشغول، بحاول تاني...");await sleep(9000)}}}
+async function askRetry(messages,onDelta,opts){
+ let rate=0;
+ for(let i=0;i<3;i++){
+  try{return await ask(messages,onDelta,opts)}
+  catch(e){
+   const m=String((e&&e.message)||e);
+   if(/stopped/.test(m))throw e;
+   const isRate=/429|rate limit|too many requests/i.test(m);
+   if(isRate)rate++;
+   if(i==2){
+    if(rate>=2)throw new Error("السيرفر المجاني وصل لحد الاستخدام دلوقتي — استنى دقيقة وجرّب تاني.");
+    throw e;
+   }
+   hint(isRate?"السيرفر المجاني مشغول (حد الاستخدام) — بحاول تاني بعد لحظة...":"السيرفر المجاني مشغول — بحاول تاني...");
+   await new Promise(function(r){setTimeout(r,isRate?(i===0?2500:5000):700)});
+  }
+ }
+}
 // ---------- web search + page reading (free, keyless)
 async function jina(url,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms||12000);
  const get=()=>fetch("https://r.jina.ai/"+url,{signal:c.signal,headers:{"Accept":"text/plain"}});
