@@ -152,6 +152,10 @@ function remAr(){ // اللي مستحق واللي فات: الفايت يفض�
  a.forEach(r=>{const t=r.at?new Date(r.at).getTime():0;if(!t)return;const d=new Date(t);if(t<=now)overdue.push(r);else if(d.toDateString()===new Date().toDateString())today.push(r);else later.push(r)});
  return {overdue:overdue,today:today,later:later,all:a}}
 function remTime(r){try{const d=new Date(r.at);return d.toLocaleString("ar-EG",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}catch(e){return r.at||""}}
+function remRel(r){try{const t=r.at?new Date(r.at).getTime():0;if(!t)return"";const d=t-Date.now();const m=Math.round(Math.abs(d)/60000);
+ if(m<60)return (d<0?"فات ":"بعد ")+m+" دقيقة";
+ const h=Math.round(m/60); if(h<24)return (d<0?"فات ":"بعد ")+h+" ساعة";
+ const dd=Math.round(h/24); return (d<0?"فات ":"بعد ")+dd+" يوم"}catch(e){return""}}
 function remBadge(){const n=remAr().overdue.length;const b=document.getElementById("remBtn");if(!b)return;b.textContent="🔔 التنبيهات"+(n?(" ("+n+")"):"");b.style.background=n?"#b3261e":""
 }
 function remRender(){
@@ -160,7 +164,7 @@ function remRender(){
  function sec(title,list,cls){const h=document.createElement("div");h.className="src";h.style.fontWeight="700";h.style.marginTop="8px";h.textContent=title;box.appendChild(h);
   if(!list.length){const e=document.createElement("div");e.className="src";e.textContent="— مفيش";box.appendChild(e);return}
   list.forEach(r=>{const row=document.createElement("div");row.style.cssText="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #0002;direction:rtl";
-   const t=document.createElement("div");t.style.flex="1";t.textContent=r.t+(r.at?(" — "+remTime(r)):"");
+   const t=document.createElement("div");t.style.flex="1";t.textContent=r.t+(r.at?(" — "+remTime(r)+" ("+remRel(r)+")"):"");
    if(cls==="overdue")t.style.color="#b3261e";
    const ok=document.createElement("button");ok.textContent="اتعمل";ok.onclick=()=>{remSet(r.id,{done:true});remRender();remBadge()};
    const x=document.createElement("button");x.textContent="شيل";x.onclick=()=>{remDel(r.id);remRender();remBadge()};
