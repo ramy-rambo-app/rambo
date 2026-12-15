@@ -199,7 +199,7 @@ const LEGALRE=/(مادة|مواد|قانون|قوانين|محكمة|لائحة|
 const NUMRE=/[0-9٠-٩]/;
 function legalWarn(text,msgs){let q="";try{q=(msgs||[]).filter(m=>m&&m.role==="user").map(m=>typeof m.content==="string"?m.content:(Array.isArray(m.content)?m.content.filter(c=>c&&c.type==="text").map(c=>c.text).join(" "):"")).join(" ")}catch(e){}
  if(LEGALRE.test(q+" "+text))return text+"\n\nتنبيه: دي قراءة تقديرية للورقة. أي مادة أو رقم أو كلمة نفي زي «لا» و«غير» راجعها على الأصل قبل ما تعتمد عليها.";
- if(NUMRE.test(text))return text+"\n\nتنبيه: الأرقام في الورقة اللي بخط اليد مش مضمونة — راجعها على الأصل قبل ما تعتمد عليها.";
+ if(NUMRE.test(text))return text+"\n\nتنبيه: الأرقام اللي بتتقرا من صورة مش مضمونة ١٠٠٪ — راجعها على الأصل قبل ما تعتمد عليها.";
  return text}
 function modelList(text,vision){if(vision)return [VISION];let m=MODELS[S.model||"auto"]||MODELS.auto;const t=String(text||"");
  const TRIVIAL=/^(اه|أه|ايوه|أيوه|تمام|ماشي|شكرا|شكرًا|تسلم|تسلم ايدك|صباح الخير|صباح الفل|مساء الخير|ازيك|إزيك|هاي|hi|hello|ok|اوك|أوك|سلام|السلام عليكم|باي|يلا|حبيبي|جميل|حلو)([\s!؟.،,]*)$/i;
@@ -782,6 +782,16 @@ async function send(text,imgData,opts){
    return cut<0?t:t.slice(0,cut).trim();
   };
   const showAnswer=t=>{const shown=trimModelSources(t);setA(d,readWarn?readWarn+"\n\n"+shown:shown);};
+  try{
+   // صورة اتبعتت قبل كده في نفس المحادثة، والسؤال الحالي نصّي: الصورة مش مرفقة دلوقتي،
+   // فمينفعش يخمّن رقم أو اسم جواها من وصفه القديم. (١٥ ديسمبر)
+   if(!imgData&&c.m.some(function(m){return m&&m.img})){
+    const lu=msgs[msgs.length-1];
+    if(lu&&lu.role==="user"&&typeof lu.content==="string"&&lu.content.indexOf("مش مرفقة دلوقتي")<0){
+     lu.content+="\n\n(ملاحظة: في المحادثة دي صورة اتبعتت قبل كده، وهي مش مرفقة في الرسالة الحالية. لو السؤال عن تفصيلة جوه الصورة زي رقم أو اسم أو تاريخ أو سعر، ومش متأكد منها من كلامك السابق، قول إنك محتاج تبعت الصورة تاني بدل ما تخمّن.)"
+    }
+   }
+  }catch(e){}
   const out=await askRetry(msgs,showAnswer,{vision:!!imgData,signal:ctl.signal});
   let outF=out;const LAT=/(^|[^A-Za-z])([A-Za-z]{3,})(?![A-Za-z])/g;const okL=/^(iphone|ios|whatsapp|facebook|instagram|tiktok|youtube|google|wifi|app|gmail|excel|word|pdf|ok|http|https|www|com|api|usb|gps|ai|chatgpt|claude|pocketpal|aiko|rambo|safari|apple|android|windows)$/i;
   const stripped=out.replace(/```[\s\S]*?```/g,'').replace(/`[^`]*`/g,'').replace(/https?:\/\S+/g,'');const bad=[...stripped.matchAll(LAT)].map(x=>x[2]).filter(w=>!okL.test(w));
