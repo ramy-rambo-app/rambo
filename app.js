@@ -316,6 +316,16 @@ async function webSearch(q,df){const qs=encodeURIComponent(q);
    why.push("srv-"+eng+":empty"+(j&&j.error?("/"+j.error):"")+"st"+r.status);
   }catch(e){why.push("srv-"+eng+":err "+String(e&&e.message||e).slice(0,40))}
  }
+ // دورة تانية بعد ثانية: لو السيرفر رجّع صفحة فاضية (تقييد مؤقت من محرك البحث) المحاولة التانية عادة بتنجح
+ try{await new Promise(function(r){setTimeout(r,1000)})}catch(e){}
+ for(const eng of ["bing","ddg"]){
+  try{
+   const r=await post(CF+"/search",{q:q,engine:eng,r:Date.now()%100000});
+   const j=await r.json();
+   if(j&&j.results&&j.results.length){tOk("srv2-"+eng);return j.results.map(function(x){return {t:x.t,u:x.u,s:x.s||""}})}
+   why.push("srv2-"+eng+":empty"+(j&&j.error?("/"+j.error):"")+"st"+r.status);
+  }catch(e){why.push("srv2-"+eng+":err "+String(e&&e.message||e).slice(0,40))}
+ }
  try{console.warn("[search] no results:",why.join(" | "))}catch(e){}
  return [];
 }
