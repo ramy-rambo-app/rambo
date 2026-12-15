@@ -124,7 +124,9 @@ function vidActs(d,url,prompt){
  const rg=document.createElement("button");rg.textContent="اعمل تاني";rg.onclick=()=>{if(busy)return;send("اعمل فيديو "+(prompt||""))};a.appendChild(rg);
  d.appendChild(a)}
 function mediaEl(m){if(m.type==="gone"){const s=document.createElement("div");s.textContent="(الصورة اتمسحت من الذاكرة عشان المساحة)";return s}
- if(m.type==="image"){const i=document.createElement("img");i.src=m.url;return i}
+ if(m.type==="image"){const i=document.createElement("img");const src=(m.id&&imgUrls[m.id])||m.url;i.src=src;
+  if(m.id&&!imgUrls[m.id]){iGet(m.id).then(u=>{if(u){imgUrls[m.id]=u;i.src=u}})}
+  return i}
  if(m.type==="video"){
   const src=(m.id&&vidUrls[m.id])||m.url;
   const note=t=>{const s=document.createElement("div");s.className="src";s.textContent=t;return s};
@@ -997,16 +999,25 @@ async function genImage(prompt,c){const d=bubble("a","برسم الصورة... (
   const ed=document.createElement("button");ed.textContent="عدّل الوصف";ed.onclick=()=>{$("in").value="ارسم "+en;$("in").focus()};a.appendChild(ed);
   const rg=document.createElement("button");rg.textContent="ارسم تاني";rg.onclick=()=>{if(busy)return;lastPicPrompt=prompt;send("ارسمها تاني")};a.appendChild(rg);d.appendChild(a);
   if(/(مكتوب|مكتوبة|مكتوب عليه|لافتة|يفطة|بوستر|كلمة|نص|عربي|اسم مكتوب)/.test(prompt)&&/[\u0600-\u06FF]/.test(prompt)){const w=document.createElement("div");w.className="src";w.textContent="(ملحوظة: موديلات الصور المجانية مش بتكتب عربي صح جوه الصورة — الحروف اللي جوه الصورة ممكن تطلع غلط. لو النص مهم، اكتبه انت فوق الصورة أو اطلب صورة من غيره.)";d.appendChild(w)}
-  c.m.push({r:"assistant",c:"[صورة] "+prompt,media:{type:"image",url:store},prompt:en});save();
+  let imgId=null,chatUrl=store;
+  if(IMG_IDB){try{imgId="i"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);await iPut(imgId,store);imgUrls[imgId]=store;chatUrl=await shrink(src,320)}catch(e){imgId=null;chatUrl=store}}
+  c.m.push({r:"assistant",c:"[صورة] "+prompt,media:{type:"image",url:chatUrl,id:imgId||undefined},prompt:en});save();
  }catch(e){if(ctl&&ctl.signal.aborted){d.textContent="اتوقف."}else{d.textContent=e.message==="down"?downMsg("image"):"معرفتش أرسم الصورة دلوقتي (المصادر المجانية مشغولة أو الحد بتاعها خلص). ";const b=document.createElement("button");b.className="chip";b.textContent="جرّب تاني";b.onclick=()=>{if(busy)return;lastPicPrompt=prompt;send("ارسمها تاني")};d.appendChild(b)}}
  finally{busy=false;setBusy(false);hint("")}
 }
 // ---------- media store: video bytes kept on the phone
+// الصور المولّدة: النقلة لـIndexedDB بتتنفّذ على الصور الجديدة بس، والقديمة بتفضل زي ما هي.
+// الشغل مشغّل بمفتاح لحد المراجعة: ?imgidb=1 أو rambo.imgidb=1
+const IMG_IDB=(function(){try{return /(?:^|[?&])imgidb=1/.test(location.search)||localStorage.getItem("rambo.imgidb")==="1"}catch(e){return false}})();
 const vidUrls={};
-function mdb(){return new Promise((ok,no)=>{const r=indexedDB.open("rambo-media",1);r.onupgradeneeded=()=>r.result.createObjectStore("vid",{keyPath:"id"});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+function mdb(){return new Promise((ok,no)=>{const r=indexedDB.open("rambo-media",2);r.onupgradeneeded=()=>{const db=r.result;if(!db.objectStoreNames.contains("vid"))db.createObjectStore("vid",{keyPath:"id"});if(!db.objectStoreNames.contains("img"))db.createObjectStore("img",{keyPath:"id"})};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+const imgUrls={};
+async function iPut(id,dataUrl){try{const d=await mdb();await new Promise((ok,no)=>{const t=d.transaction("img","readwrite");t.objectStore("img").put({id,dataUrl,ts:Date.now()});t.oncomplete=ok;t.onerror=no})}catch(e){}}
+async function iGet(id){try{const d=await mdb();return await new Promise((ok,no)=>{const q=d.transaction("img").objectStore("img").get(id);q.onsuccess=()=>ok(q.result&&q.result.dataUrl);q.onerror=no})}catch(e){return null}}
+async function loadImgs(){try{const d=await mdb();const all=await new Promise((ok,no)=>{const q=d.transaction("img").objectStore("img").getAll();q.onsuccess=()=>ok(q.result);q.onerror=no});for(const r of all){if(r.dataUrl&&!imgUrls[r.id])imgUrls[r.id]=r.dataUrl}}catch(e){}}
 async function mPut(id,blob){try{const d=await mdb();await new Promise((ok,no)=>{const t=d.transaction("vid","readwrite");t.objectStore("vid").put({id,blob,ts:Date.now()});t.oncomplete=ok;t.onerror=no})}catch(e){}}
 async function mAll(){try{const d=await mdb();return await new Promise((ok,no)=>{const q=d.transaction("vid").objectStore("vid").getAll();q.onsuccess=()=>ok(q.result);q.onerror=no})}catch(e){return[]}}
-async function mTrim(keep){try{const all=(await mAll()).sort((a,b)=>b.ts-a.ts);if(all.length<=keep)return;const d=await mdb();await new Promise(ok=>{const t=d.transaction("vid","readwrite");for(const o of all.slice(keep))t.objectStore("vid").delete(o.id);t.oncomplete=ok;t.onerror=ok})}catch(e){}}
+async function mTrim(keep){try{const all=(await mAll()).sort((a,b)=>b.ts-a.ts);if(all.length<=keep)return 0;const d=await mdb();const del=all.slice(keep);await new Promise(ok=>{const t=d.transaction("vid","readwrite");for(const o of del)t.objectStore("vid").delete(o.id);t.oncomplete=ok;t.onerror=ok});return del.length}catch(e){return 0}}
 async function loadVids(){try{const all=await mAll();for(const r of all){if(r.blob&&!vidUrls[r.id])vidUrls[r.id]=URL.createObjectURL(r.blob)}}catch(e){}}
 function dataUrlBlob(u){ // data: URL -> Blob من غير fetch (الـCSP بيمنع fetch على data:)
  const m=String(u||"").match(/^data:([^;,]*)(;base64)?,([\s\S]*)$/);
@@ -1202,7 +1213,7 @@ async function genVideo(prompt,imgFull,c){const d=bubble("a","بجهّز الف�
   let id=null,url=directUrl;
   if(blob){
    id="v"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-   await mPut(id,blob);mTrim(8);
+   await mPut(id,blob);window.__vidDropped=await mTrim(8);
    url=URL.createObjectURL(blob);vidUrls[id]=url;
    vidBlobs[url]=new File([blob],"rambo.mp4",{type:blob.type});
   }
@@ -1210,6 +1221,7 @@ async function genVideo(prompt,imgFull,c){const d=bubble("a","بجهّز الف�
   const cap=document.createElement("div");cap.className="src";
   cap.textContent=blob?"فيديو حقيقي — بيتشغّل لوحده، ومحفوظ عندك جوه التطبيق":"فيديو حقيقي — بيتشغّل لوحده (النسخة دي مش محفوظة عندك، حمّلها لو عايز تحتفظ بيها)";
   d.appendChild(cap);
+  if(window.__vidDropped>0){const dn=document.createElement("div");dn.className="src";dn.textContent="(المساحة بتسيب ٨ فيديوهات بس — أقدم فيديو اتشال عشان الجديد يتحفظ. نزّل اللي محتاجه.)";d.appendChild(dn);window.__vidDropped=0}
   if(land&&usedRoute&&usedRoute.land===false){
    const nn=document.createElement("div");nn.className="src";
    nn.textContent="(طلبت أفقي، والمسار اللي اشتغل دلوقتي مابيدعمش الأفقي — الفيديو طلع مربع. جرّب تاني لو لازم أفقي.)";
@@ -1502,7 +1514,7 @@ async function loadWatch(){try{
  bar.appendChild(sp);bar.appendChild(b);
  const log=$("log");if(log&&log.parentNode)log.parentNode.insertBefore(bar,log);
 }catch(e){}}
-modesUI();render();loadVids().then(()=>render());loadWatch();
+modesUI();render();loadVids().then(()=>loadImgs()).then(()=>render());loadWatch();
 setTimeout(()=>{try{recoverRec()}catch(e){}},2500);
 {const al=$("aLang");al.value=S.alang||"auto";al.onchange=()=>{S.alang=al.value;save()}}
 
