@@ -88,24 +88,25 @@ textarea.big{height:90px}
 .watchbar button{background:#f4a11a;border:0;color:#1b1b1b;font-weight:700;border-radius:9px;padding:5px 12px;font-size:13px}
 </style>
 <link rel="stylesheet" href="./fonts/ui.css?v=1">
-<link rel="stylesheet" href="./mode-nav.css?v=4.99">
+<link rel="stylesheet" href="./mode-nav.css?v=5.00">
 <script>
 /* حارس النسخة: لو فيه نسخة أحدث على السيرفر، الصفحة تحدّث نفسها مرة واحدة.
    المشكلة الأصلية: GitHub Pages بيكاش الـHTML، فالصفحة القديمة كانت بتفضل تحمّل app.js القديم. */
 (function(){try{
- var cur=(window.RAMBO_VER||"")+"";
- var t=(location.search.match(/[?&]v=([0-9.]+)/)||[])[1]||"";
- if(t)cur=t;
- fetch("ver.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(txt){
-  var v=(txt||"").trim(); if(!/^[0-9.]+$/.test(v))return;
-  if(!cur||v===cur)return;
-  var key="rambo.ver.try."+v; var tried=0; try{tried=sessionStorage.getItem(key)?1:0}catch(e){}
-  if(tried){ // جرّبنا مرة وبرضه النسخة قديمة: نقولها للمستخدم بدل ما نلف في حلقة
-   try{var b=document.createElement("div");b.style.cssText="position:fixed;bottom:8px;left:8px;right:8px;z-index:9999;background:#123;color:#fff;padding:10px 12px;border-radius:10px;font:14px system-ui;direction:rtl";b.textContent="فيه نسخة أحدث ("+v+") — اقفل الصفحة وافتحها تاني عشان تاخدها.";document.body.appendChild(b)}catch(e){}
-   return;}
-  try{sessionStorage.setItem(key,"1")}catch(e){}
-  location.replace(location.pathname+"?v="+v+"&t="+Date.now());
- }).catch(function(){});
+ function run(){
+  var m=(document.body&&document.body.innerText||"").match(/نسخة\s+([0-9.]+)/);
+  var cur=m?m[1]:"";
+  fetch("ver.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(txt){
+   var v=(txt||"").trim(); if(!/^[0-9.]+$/.test(v))return; if(!cur||v===cur)return;
+   var key="rambo.ver.try."+v; var tried=0; try{tried=sessionStorage.getItem(key)?1:0}catch(e){}
+   if(tried){
+    try{var b=document.createElement("div");b.style.cssText="position:fixed;bottom:8px;left:8px;right:8px;z-index:9999;background:#123;color:#fff;padding:10px 12px;border-radius:10px;font:14px system-ui;direction:rtl";b.textContent="فيه نسخة أحدث ("+v+") — اقفل الصفحة وافتحها تاني عشان تاخدها.";document.body.appendChild(b)}catch(e){}
+    return;}
+   try{sessionStorage.setItem(key,"1")}catch(e){}
+   location.replace(location.pathname+"?v="+v+"&t="+Date.now());
+  }).catch(function(){});
+ }
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",function(){setTimeout(run,800)});else setTimeout(run,800);
 }catch(e){}})();
 </script>
 </head>
@@ -135,7 +136,7 @@ textarea.big{height:90px}
       <textarea id="in" rows="1" placeholder="اكتب لرامبو..."></textarea>
       <button class="rb send" id="bSend">➤</button>
     </div>
-    <div class="ver" id="verLine">رامبو نسخة 4.99 — 14 ديسمبر 2026</div>
+    <div class="ver" id="verLine">رامبو نسخة 5.00 — 14 ديسمبر 2026</div>
   </div>
 </div>
 <input type="file" id="fImg" accept="image/*,.pdf,application/pdf" hidden>
@@ -163,16 +164,16 @@ textarea.big{height:90px}
   <button class="big ghost" id="bPushTest" hidden>ابعت إشعار تجريبي</button>
   <button class="big" id="bTools">الأدوات المجانية — الحالة والحدود</button>
   <button class="big" id="bClr">مسح كل المحادثات</button>
-  <div class="src" id="verSet" style="margin-top:10px;text-align:center">رامبو نسخة 4.99 — 14 ديسمبر 2026</div>
+  <div class="src" id="verSet" style="margin-top:10px;text-align:center">رامبو نسخة 5.00 — 14 ديسمبر 2026</div>
   <button class="big" id="cS">تم</button>
 </div></div>
 <div class="sheet" id="shTools"><div><h3>الأدوات المجانية</h3><div id="tList"></div><button class="big" id="tProbe">افحص الأدوات دلوقتي</button><button class="big" id="tClose">إغلاق</button></div></div>
 
-<script src="mode-nav.js?v=4.99"></script>
-<script src="auth.js?v=4.99"></script>
-<script src="fetchbox.js?v=4.99"></script>
-<script src="extract.js?v=4.99"></script>
-<script src="push.js?v=4.99"></script>
-<script src="app.js?v=4.99"></script>
+<script src="mode-nav.js?v=5.00"></script>
+<script src="auth.js?v=5.00"></script>
+<script src="fetchbox.js?v=5.00"></script>
+<script src="extract.js?v=5.00"></script>
+<script src="push.js?v=5.00"></script>
+<script src="app.js?v=5.00"></script>
 </body>
 </html>
