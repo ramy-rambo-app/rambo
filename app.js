@@ -365,7 +365,19 @@ async function askRetry(messages,onDelta,opts){
    if(isRate)rate++;
    if(i==2){
     const bare=/^(failed|empty)$/i.test(m.trim());
-    if(rate>=2||bare)throw new Error("السيرفر المجاني مشغول دلوقتي (حد الاستخدام أو تبريد مؤقت) — استنى دقيقة وجرّب تاني.");
+    if(rate>=2||bare){
+     // طابور انتظار: لو أقرب مسار هيبرد خلال ٤٥ ثانية، نستنى ونحاول مرة أخيرة بدل ما نرمي المستخدم
+     try{
+      const soon=TOOLS.filter(x=>x.kind==="chat").map(x=>tEnt(x.id)).filter(z=>z&&z.cool>Date.now()).map(z=>z.cool-Date.now());
+      const wait=soon.length?Math.min.apply(null,soon):0;
+      if(wait>0&&wait<=45000){
+       hint("السيرفر المجاني مزحوم — بستنى "+Math.ceil(wait/1000)+" ثانية وأحاول تاني...");
+       await new Promise(function(r){setTimeout(r,wait+400)});
+       try{return await ask(messages,onDelta,opts)}catch(e2){}
+      }
+     }catch(e){}
+     throw new Error("السيرفر المجاني مشغول دلوقتي (حد الاستخدام أو تبريد مؤقت) — استنى دقيقة وجرّب تاني.");
+    }
     throw e;
    }
    hint(isRate?"السيرفر المجاني مشغول (حد الاستخدام) — بحاول تاني بعد لحظة...":"السيرفر المجاني مشغول — بحاول تاني...");
@@ -1244,7 +1256,11 @@ const tSave=()=>{try{localStorage.setItem("rambo.tools",JSON.stringify(TSTATE))}
 const tEnt=id=>TSTATE[id]||(TSTATE[id]={});
 function tOk(id){const s=tEnt(id);s.ok=Date.now();s.fail=0;s.cool=0;s.err="";tSave()}
 function tFail(id,e){const s=tEnt(id);const msg=String((e&&e.message)||e||"").slice(0,90);s.fail=(s.fail||0)+1;s.err=msg;
- const t=TOOLS.find(x=>x.id===id)||{};const mins=(t.kind==="chat"||t.kind==="search"||t.kind==="read")?1:(/429|402|403|quota|busy|no result/i.test(msg)?12:3);
+ const t=TOOLS.find(x=>x.id===id)||{};
+ // 429 على الشات = زحمة مؤقتة، فتبريد قصير عشان التدوير يفضل شغال. الحصة الحقيقية (402/403/quota) هي اللي تستاهل ١٢ دقيقة.
+ const mins=(t.kind==="chat")
+   ?(/402|403|quota/i.test(msg)?12:(/429|busy|rate/i.test(msg)?0.2:0.5))
+   :(/429|402|403|quota|busy|no result/i.test(msg)?12:3);
  s.cool=Date.now()+mins*60000;tSave()}
 const tCool=id=>{const s=tEnt(id);return !!(s.cool&&s.cool>Date.now())};
 const tAvail=id=>!tCool(id);
