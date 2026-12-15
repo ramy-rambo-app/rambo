@@ -820,8 +820,9 @@ async function send(text,imgData,opts){
   const out=await askRetry(msgs,showAnswer,{vision:!!imgData,signal:ctl.signal});
   let outF=out;const LAT=/(^|[^A-Za-z])([A-Za-z]{3,})(?![A-Za-z])/g;const okL=/^(iphone|ios|whatsapp|facebook|instagram|tiktok|youtube|google|wifi|app|gmail|excel|word|pdf|ok|http|https|www|com|api|usb|gps|ai|chatgpt|claude|pocketpal|aiko|rambo|safari|apple|android|windows)$/i;
   const stripped=out.replace(/```[\s\S]*?```/g,'').replace(/`[^`]*`/g,'').replace(/https?:\/\S+/g,'');const bad=[...stripped.matchAll(LAT)].map(x=>x[2]).filter(w=>!okL.test(w));
-  const ALIENRE=/[\u0400-\u04FF\u0370-\u03FF\u3000-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF\u0900-\u097F]/;const alien=ALIENRE.test(stripped);
-  if(bad.length&&/[\u0600-\u06FF]/.test(text||'')&&!/[A-Za-z]{3,}/.test(text||'')&&['chat','deep','web','plan','msg','study','sum'].includes(mode)&&!ctl.signal.aborted){hint('بصحّح اللغة...');try{outF=await askRetry([{role:'system',content:sysPrompt(BASE)},{role:'user',content:'أعد كتابة النص التالي بعامية مصرية سليمة بحروف عربية فقط، احذف أي كلمة أجنبية أو غريبة وسط الكلام، وصحح الإملاء، من غير ما تغير المعنى أو المعلومات. اكتب النص المصحح فقط:\n\n'+out}],showAnswer,{signal:ctl.signal,temp:0.2})}catch(e){outF=out}}
+  const ALIENRE=/[\u0400-\u04FF\u0370-\u03FF\u3000-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF\u0900-\u097F\u00C0-\u024F\u1E00-\u1EFF]/;const alien=ALIENRE.test(stripped);
+  const aN=(String(out).match(/[\u0600-\u06FF]/g)||[]).length,lN=(String(out).match(/[A-Za-z]/g)||[]).length;
+  if((bad.length||alien)&&aN>0&&aN>=lN*0.4&&['chat','deep','web','plan','msg','study','sum'].includes(mode)&&!ctl.signal.aborted){hint('بصحّح اللغة...');try{outF=await askRetry([{role:'system',content:sysPrompt(BASE)},{role:'user',content:'أعد كتابة النص التالي بعامية مصرية سليمة بحروف عربية فقط، احذف أي كلمة أجنبية أو غريبة وسط الكلام، وصحح الإملاء، من غير ما تغير المعنى أو المعلومات. اكتب النص المصحح فقط:\n\n'+out}],showAnswer,{signal:ctl.signal,temp:0.2})}catch(e){outF=out}}
   let outN=String(outF||"").trim();
   if(window.__imgRef){try{outN=legalWarn(outN,msgs)}catch(e){}window.__imgRef=0}
   try{ // لو رقم من النص الطويل ماظهرش في الملخص، نقوله بصراحة بدل ما يضيع في صمت
