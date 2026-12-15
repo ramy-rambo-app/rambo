@@ -370,7 +370,7 @@ async function askRetry(messages,onDelta,opts){
      try{
       const soon=TOOLS.filter(x=>x.kind==="chat").map(x=>tEnt(x.id)).filter(z=>z&&z.cool>Date.now()).map(z=>z.cool-Date.now());
       const wait=soon.length?Math.min.apply(null,soon):0;
-      if(wait>0&&wait<=45000){
+      if(wait>0&&wait<=20000){
        hint("السيرفر المجاني مزحوم — بستنى "+Math.ceil(wait/1000)+" ثانية وأحاول تاني...");
        await new Promise(function(r){setTimeout(r,wait+400)});
        try{return await ask(messages,onDelta,opts)}catch(e2){}
