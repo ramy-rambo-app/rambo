@@ -68,7 +68,8 @@ try{Object.keys(localStorage).filter(k=>k.indexOf("rambo.tr.")===0).forEach(k=>l
 let mode="chat",busy=false,ctl=null,pendingVid=null;
 // Keep the pre-transcript history only. Later replies may quote the transcript.
 const sessionTranscriptHistory=new WeakMap();
-const storedChats=n=>CH.slice(0,n).map(c=>sessionTranscriptHistory.has(c)?{...c,m:sessionTranscriptHistory.get(c)}:c);
+const stripUnkept=cs=>cs.map(c=>({...c,m:(c.m||[]).map(m=>{const md=m.media;if(md&&md.type==="image"&&md.live&&!md.kept&&typeof md.url==="string"&&md.url.indexOf("data:")===0){const cp={...md};delete cp.url;cp.notKept=true;return {...m,media:cp}}return m})}));
+const storedChats=n=>stripUnkept(CH.slice(0,n).map(c=>sessionTranscriptHistory.has(c)?{...c,m:sessionTranscriptHistory.get(c)}:c));
 const save=()=>{try{localStorage.setItem("rambo.s",JSON.stringify(S))}catch(e){}
  if(S.localOnly)return;
  const _tot=CH.length;
@@ -124,7 +125,7 @@ function vidActs(d,url,prompt){
  const rg=document.createElement("button");rg.textContent="اعمل تاني";rg.onclick=()=>{if(busy)return;send("اعمل فيديو "+(prompt||""))};a.appendChild(rg);
  d.appendChild(a)}
 function mediaEl(m){if(m.type==="gone"){const s=document.createElement("div");s.textContent="(الصورة اتمسحت من الذاكرة عشان المساحة)";return s}
- if(m.type==="image"){const i=document.createElement("img");const src=(m.id&&imgUrls[m.id])||m.url;i.src=src;
+ if(m.type==="image"){const i=document.createElement("img");const src=(m.id&&imgUrls[m.id])||m.url;if(!src){const s2=document.createElement("div");s2.className="src";s2.textContent="(الصورة دي ماحفظتهاش — كانت في الجلسة اللي اتعملت فيها بس)";return s2}i.src=src;
   if(m.id&&!imgUrls[m.id]){iGet(m.id).then(u=>{if(u){imgUrls[m.id]=u;i.src=u}})}
   return i}
  if(m.type==="video"){
@@ -1023,11 +1024,13 @@ async function genImage(prompt,c){const d=bubble("a","برسم الصورة... (
   d.textContent="";d.appendChild(mediaEl({type:"image",url:store}));lastPicPrompt=prompt; // عشان طلب تعديل بعد كده يبقى له أساس
   const a=document.createElement("div");a.className="acts";const sv=document.createElement("button");sv.textContent="حفظ/مشاركة";sv.onclick=async()=>{try{const b=await (await fetch(store)).blob();const f=new File([b],"rambo.jpg",{type:b.type});if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f]});else window.open(store)}catch(e){}};a.appendChild(sv);
   const ed=document.createElement("button");ed.textContent="عدّل الوصف";ed.onclick=()=>{$("in").value="ارسم "+en;$("in").focus()};a.appendChild(ed);
+  const kp=document.createElement("button");kp.textContent="احتفظ بالصورة";kp.onclick=async()=>{try{const u=imgUrls[imgId]||store;await iPut(imgId,u);imgUrls[imgId]=u;const mm=(cur().m||[]).find(x=>x.media&&x.media.id===imgId);if(mm){mm.media.kept=true;delete mm.media.notKept}save();kp.textContent="اتحفظت ✓"}catch(e){kp.textContent="مقدرتش أحفظ"}};a.appendChild(kp);
   const rg=document.createElement("button");rg.textContent="ارسم تاني";rg.onclick=()=>{if(busy)return;lastPicPrompt=prompt;send("ارسمها تاني")};a.appendChild(rg);d.appendChild(a);
   if(/(مكتوب|مكتوبة|مكتوب عليه|لافتة|يفطة|بوستر|كلمة|نص|عربي|اسم مكتوب)/.test(prompt)&&/[\u0600-\u06FF]/.test(prompt)){const w=document.createElement("div");w.className="src";w.textContent="(ملحوظة: موديلات الصور المجانية مش بتكتب عربي صح جوه الصورة — الحروف اللي جوه الصورة ممكن تطلع غلط. لو النص مهم، اكتبه انت فوق الصورة أو اطلب صورة من غيره.)";d.appendChild(w)}
-  let imgId=null,chatUrl=store;
-  if(IMG_IDB){try{imgId="i"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);await iPut(imgId,store);imgUrls[imgId]=store;chatUrl=await shrink(src,320)}catch(e){imgId=null;chatUrl=store}}
-  c.m.push({r:"assistant",c:"[صورة] "+prompt,media:{type:"image",url:chatUrl,id:imgId||undefined},prompt:en});save();
+  // الصورة بتفضل في الذاكرة بس. الحفظ في المتصفح بقى باختيار المستخدم لكل صورة.
+  let imgId="i"+Date.now().toString(36)+Math.random().toString(36).slice(2,7),chatUrl=store;
+  try{imgUrls[imgId]=store}catch(e){}
+  c.m.push({r:"assistant",c:"[صورة] "+prompt,media:{type:"image",url:chatUrl,id:imgId,live:true},prompt:en});save();
  }catch(e){if(ctl&&ctl.signal.aborted){d.textContent="اتوقف."}else{d.textContent=e.message==="down"?downMsg("image"):"معرفتش أرسم الصورة دلوقتي (المصادر المجانية مشغولة أو الحد بتاعها خلص). ";const b=document.createElement("button");b.className="chip";b.textContent="جرّب تاني";b.onclick=()=>{if(busy)return;lastPicPrompt=prompt;send("ارسمها تاني")};d.appendChild(b)}}
  finally{busy=false;setBusy(false);hint("")}
 }
