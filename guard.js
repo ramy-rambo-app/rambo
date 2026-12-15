@@ -32,7 +32,8 @@
             return;
           }
           try { sessionStorage.setItem(key, "1"); } catch (e) {}
-          location.replace(location.pathname + "?v=" + v + "&t=" + Date.now());
+          // مسار جديد لكل نسخة: GitHub Pages بيكاش الـHTML بالمسار، فالـquery لوحدها مش كفاية
+          location.replace("cloud-" + v + ".html");
         })
         .catch(function () {});
     }
