@@ -1401,7 +1401,7 @@ async function meetingReport(text,c){
   const TASKP="قاعدة إلزامية: اكتب بالعربي بالكامل، وممنوع أي حروف لاتينية أو كلمة إنجليزية جوه الجمل العربي.\nاكتب قائمة المهام المطلوبة بعد الاجتماع، من النص بس. كل مهمة في سطر جديد بالشكل: - المسؤول: المهمة (الموعد لو مذكور). لو المسؤول أو الموعد مش مذكور اكتب: مش مذكور. متخترعش مسؤول ولا فريق ولا موعد.\n\n"+notes;
   let act=await askOK(SY,TASKP,40);
   // لو قسم المهام رجع فاضي بسبب انشغال السيرفر، بنعيد المحاولة مرتين قبل ما نسلّم تقرير ناقص.
-  for(let k=0;k<2&&!act;k++){await sleep(4000);setA(d,"المهام مش جاهزة، بحاول تاني... ("+(k+1)+" من 2)");act=await askOK(SY,TASKP,40)}
+  for(let k=0;k<1&&!act;k++){await sleep(3000);setA(d,"المهام مش جاهزة، بحاول تاني...");act=await askOK(SY,TASKP,40)}
   const missNames=[];
   const fmtB=function(v){return String(v||"").replace(/\s+-\s+/g,"\n- ").replace(/\n{2,}/g,"\n").trim()};
   const sum2=arClean(fmtB(sum)),dec2=arClean(fmtB(dec)),act2=arClean(fmtB(act));
