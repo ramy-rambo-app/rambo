@@ -1259,7 +1259,7 @@ function tFail(id,e){const s=tEnt(id);const msg=String((e&&e.message)||e||"").sl
  const t=TOOLS.find(x=>x.id===id)||{};
  // 429 على الشات = زحمة مؤقتة، فتبريد قصير عشان التدوير يفضل شغال. الحصة الحقيقية (402/403/quota) هي اللي تستاهل ١٢ دقيقة.
  const mins=(t.kind==="chat")
-   ?(/402|403|quota/i.test(msg)?12:(/429|busy|rate/i.test(msg)?0.2:0.5))
+   ?(/used up|daily|allocation|exceeded|402|403|quota/i.test(msg)?240:(/429|busy|rate/i.test(msg)?0.2:0.5))
    :(/429|402|403|quota|busy|no result/i.test(msg)?12:3);
  s.cool=Date.now()+mins*60000;tSave()}
 const tCool=id=>{const s=tEnt(id);return !!(s.cool&&s.cool>Date.now())};
