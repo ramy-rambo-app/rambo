@@ -349,7 +349,11 @@ async function researchContext(q,d){d&&setA(d,"بدور في النت... ");let 
  if(!res.length)return null;
  d&&setA(d,"لقيت "+res.length+" نتايج، بتأكد من أهم ٣ صفحات... ");
  const cand=res.slice(0,3);
- const readOne=async r=>{try{const t=await jina(r.u,12000);return readPage(t)}catch(e){return {text:"",js:false}}};
+ const readOne=async r=>{
+  try{const t=await jina(r.u,12000);const pg=readPage(t);if(pg.text)return pg}catch(e){}
+  // مسار تاني مستقل: قراءة الصفحة من سيرفر رامبو بدل Jina
+  try{const rr=await post(CF+"/fetch",{url:r.u});const j=await rr.json();if(j&&j.text&&String(j.text).length>200)return {text:pageSlice(String(j.text),2600,1400),js:false}}catch(e){}
+  return {text:"",js:false}};
  let pages=await Promise.all(cand.map(readOne));
  let ok=cand.flatMap((r,i)=>pages[i].text?[{r,p:pages[i].text}]:[]);
  // Jina بيرفض الطلبات المتكررة بسرعة، فبنعيد مرة واحدة على الصفحات اللي فشلت قبل ما نستسلم
