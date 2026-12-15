@@ -822,7 +822,7 @@ async function send(text,imgData,opts){
   const stripped=out.replace(/```[\s\S]*?```/g,'').replace(/`[^`]*`/g,'').replace(/https?:\/\S+/g,'');const bad=[...stripped.matchAll(LAT)].map(x=>x[2]).filter(w=>!okL.test(w));
   const ALIENRE=/[\u0400-\u04FF\u0370-\u03FF\u3000-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF\u0900-\u097F\u00C0-\u024F\u1E00-\u1EFF]/;const alien=ALIENRE.test(stripped);
   const aN=(String(out).match(/[\u0600-\u06FF]/g)||[]).length,lN=(String(out).match(/[A-Za-z]/g)||[]).length;
-  if((bad.length||alien)&&aN>0&&aN>=lN*0.4&&['chat','deep','web','plan','msg','study','sum'].includes(mode)&&!ctl.signal.aborted){hint('بصحّح اللغة...');try{outF=await askRetry([{role:'system',content:sysPrompt(BASE)},{role:'user',content:'أعد كتابة النص التالي بعامية مصرية سليمة بحروف عربية فقط، احذف أي كلمة أجنبية أو غريبة وسط الكلام، وصحح الإملاء، من غير ما تغير المعنى أو المعلومات. اكتب النص المصحح فقط:\n\n'+out}],showAnswer,{signal:ctl.signal,temp:0.2})}catch(e){outF=out}}
+  if(((bad.length||alien)||mode==="study")&&aN>0&&aN>=lN*0.4&&['chat','deep','web','plan','msg','study','sum'].includes(mode)&&!ctl.signal.aborted){hint('بصحّح اللغة...');try{outF=await askRetry([{role:'system',content:sysPrompt(BASE)},{role:'user',content:'أعد كتابة النص التالي بعامية مصرية سليمة بحروف عربية فقط، احذف أي كلمة أجنبية أو غريبة وسط الكلام، وصحح الإملاء، من غير ما تغير المعنى أو المعلومات. اكتب النص المصحح فقط:\n\n'+out}],showAnswer,{signal:ctl.signal,temp:0.2})}catch(e){outF=out}}
   let outN=String(outF||"").trim();
   // شبكة أمان إملائية: خطأ عربي متكرر بنشوفه فعلاً في ردود المذاكرة
   try{outN=outN.replace(/نفسة/g,"نفسه")}catch(e){}
