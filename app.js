@@ -364,7 +364,8 @@ async function askRetry(messages,onDelta,opts){
    const isRate=/429|rate limit|too many requests/i.test(m);
    if(isRate)rate++;
    if(i==2){
-    if(rate>=2)throw new Error("السيرفر المجاني وصل لحد الاستخدام دلوقتي — استنى دقيقة وجرّب تاني.");
+    const bare=/^(failed|empty)$/i.test(m.trim());
+    if(rate>=2||bare)throw new Error("السيرفر المجاني مشغول دلوقتي (حد الاستخدام أو تبريد مؤقت) — استنى دقيقة وجرّب تاني.");
     throw e;
    }
    hint(isRate?"السيرفر المجاني مشغول (حد الاستخدام) — بحاول تاني بعد لحظة...":"السيرفر المجاني مشغول — بحاول تاني...");
