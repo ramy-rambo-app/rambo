@@ -88,7 +88,7 @@ textarea.big{height:90px}
 .watchbar button{background:#f4a11a;border:0;color:#1b1b1b;font-weight:700;border-radius:9px;padding:5px 12px;font-size:13px}
 </style>
 <link rel="stylesheet" href="./fonts/ui.css?v=1">
-<link rel="stylesheet" href="./mode-nav.css?v=5.04">
+<link rel="stylesheet" href="./mode-nav.css?v=5.05">
 <script>
 /* حارس النسخة: لو فيه نسخة أحدث على السيرفر، الصفحة تحدّث نفسها مرة واحدة.
    بيقرا رقم النسخة من ميتا في الصفحة نفسها (مش من النص) عشان مايتأثرش بتوقيت الرسم. */
@@ -96,10 +96,13 @@ textarea.big{height:90px}
  function ver(){var m=document.querySelector('meta[name="rambo-ver"]');return m?m.content:"";}
  function run(tries){
   var cur=ver();
+  var fv=(document.body&&document.body.innerText||"").match(/نسخة\s+([0-9.]+)/); if(fv&&fv[1]&&cur&&fv[1]!==cur){cur=fv[1]}
   if(!cur){var mm=(document.body&&document.body.innerText||"").match(/نسخة\s+([0-9.]+)/);cur=mm?mm[1]:""}
   if(!cur&&tries>0){setTimeout(function(){run(tries-1)},600);return}
   fetch("ver.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(txt){
-   var v=(txt||"").trim(); if(!/^[0-9.]+$/.test(v))return; if(!cur||v===cur)return;
+   var v=(txt||"").trim(); if(!/^[0-9.]+$/.test(v))return;
+   // لو الصفحة نفسها شايلة نسخة أقدم من اللي على السيرفر، نحدّثها
+   if(!cur||v===cur)return;
    var key="rambo.ver.try."+v; var tried=0; try{tried=sessionStorage.getItem(key)?1:0}catch(e){}
    if(tried){
     try{var b=document.createElement("div");b.style.cssText="position:fixed;bottom:8px;left:8px;right:8px;z-index:9999;background:#123;color:#fff;padding:10px 12px;border-radius:10px;font:14px system-ui;direction:rtl";b.textContent="فيه نسخة أحدث ("+v+") — اقفل الصفحة وافتحها تاني عشان تاخدها.";document.body.appendChild(b)}catch(e){}
@@ -112,7 +115,7 @@ textarea.big{height:90px}
 }catch(e){}})();
 </script>
 
-<meta name="rambo-ver" content="5.04">
+<meta name="rambo-ver" content="5.05">
 </head>
 <body>
 <div id="app">
@@ -140,7 +143,7 @@ textarea.big{height:90px}
       <textarea id="in" rows="1" placeholder="اكتب لرامبو..."></textarea>
       <button class="rb send" id="bSend">➤</button>
     </div>
-    <div class="ver" id="verLine">رامبو نسخة 5.04 — 14 ديسمبر 2026</div>
+    <div class="ver" id="verLine">رامبو نسخة 5.05 — 14 ديسمبر 2026</div>
   </div>
 </div>
 <input type="file" id="fImg" accept="image/*,.pdf,application/pdf" hidden>
@@ -168,16 +171,16 @@ textarea.big{height:90px}
   <button class="big ghost" id="bPushTest" hidden>ابعت إشعار تجريبي</button>
   <button class="big" id="bTools">الأدوات المجانية — الحالة والحدود</button>
   <button class="big" id="bClr">مسح كل المحادثات</button>
-  <div class="src" id="verSet" style="margin-top:10px;text-align:center">رامبو نسخة 5.04 — 14 ديسمبر 2026</div>
+  <div class="src" id="verSet" style="margin-top:10px;text-align:center">رامبو نسخة 5.05 — 14 ديسمبر 2026</div>
   <button class="big" id="cS">تم</button>
 </div></div>
 <div class="sheet" id="shTools"><div><h3>الأدوات المجانية</h3><div id="tList"></div><button class="big" id="tProbe">افحص الأدوات دلوقتي</button><button class="big" id="tClose">إغلاق</button></div></div>
 
-<script src="mode-nav.js?v=5.04"></script>
-<script src="auth.js?v=5.04"></script>
-<script src="fetchbox.js?v=5.04"></script>
-<script src="extract.js?v=5.04"></script>
-<script src="push.js?v=5.04"></script>
-<script src="app.js?v=5.04"></script>
+<script src="mode-nav.js?v=5.05"></script>
+<script src="auth.js?v=5.05"></script>
+<script src="fetchbox.js?v=5.05"></script>
+<script src="extract.js?v=5.05"></script>
+<script src="push.js?v=5.05"></script>
+<script src="app.js?v=5.05"></script>
 </body>
 </html>
