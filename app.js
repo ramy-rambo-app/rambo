@@ -307,6 +307,14 @@ async function webSearch(q,df){const qs=encodeURIComponent(q);
  let out=await pass();
  if(!out.length){await sleep(1300);out=await pass()}
  if(out.length)return out;
+ // آخر حل: البحث من سيرفر رامبو نفسه (مستقل عن Jina)
+ for(const eng of ["ddg","bing"]){
+  try{
+   const r=await post(CF+"/search",{q:q,engine:eng});
+   const j=await r.json();
+   if(j&&j.results&&j.results.length){tOk("srv-"+eng);return j.results.map(function(x){return {t:x.t,u:x.u,s:x.s||""}})}
+  }catch(e){}
+ }
  try{console.warn("[search] no results:",why.join(" | "))}catch(e){}
  return [];
 }
