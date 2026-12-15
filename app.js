@@ -179,7 +179,7 @@ function remOpen(){
  m=document.createElement("div");m.id="remModal";
  m.style.cssText="position:fixed;inset:0;background:#0008;z-index:9998;display:flex;align-items:flex-end;justify-content:center;direction:rtl";
  const card=document.createElement("div");card.style.cssText="background:#fff;color:#111;width:100%;max-width:560px;max-height:85vh;overflow:auto;border-radius:16px 16px 0 0;padding:14px;font:15px system-ui";
- const head=document.createElement("div");head.style.cssText="display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:17px";head.textContent="التنبيهات";
+ const st0=remAr();const head=document.createElement("div");head.style.cssText="display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:17px";head.textContent="التنبيهات — النهاردة: "+st0.today.length+" · فات: "+st0.overdue.length;
  const cl=document.createElement("button");cl.textContent="إغلاق";cl.onclick=()=>{m.style.display="none"};head.appendChild(cl);
  const form=document.createElement("div");form.style.cssText="display:flex;flex-direction:column;gap:6px;margin:10px 0";
  const inp=document.createElement("input");inp.placeholder="اكتب التذكير (مثال: أدفع فاتورة الكهرباء)";inp.style.cssText="padding:8px;border:1px solid #bbb;border-radius:8px;font:15px system-ui";
