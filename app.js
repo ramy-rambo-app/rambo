@@ -322,9 +322,10 @@ function modelList(text,vision){if(vision)return [VISION];let m=MODELS[S.model||
 // chat with streaming + failover across free keyless backends
 // حارس الخمول: لو المزوّد فتح الاتصال وما بعتش ولا كلمة في ٢٥ ثانية، بنقطعه ونروح لمزوّد تاني
 const idleGuard=(rd,ms)=>{let t=setTimeout(()=>{try{rd.cancel()}catch(e){}},ms);const arm=()=>{clearTimeout(t);t=setTimeout(()=>{try{rd.cancel()}catch(e){}},ms)};return {kick:arm,stop:()=>clearTimeout(t)}};
+const FREE="https://api.free.ai/v1/chat/completions"; // مسار مجاني بدون مفتاح (Qwen3) — اتأكد منه بنداء حقيقي
 async function ask(messages,onDelta,opts){opts=opts||{};const __t0=Date.now();let __mi=-1;
  const last=messages[messages.length-1];const lt=typeof last.content==="string"?last.content:"";
- const list=modelList(lt,opts.vision).map(m=>[OVH,m]);const priv=opts.noPOL||(cur()&&cur().priv);if(!opts.vision&&!priv)list.push([POL,"openai"]);
+ const list=modelList(lt,opts.vision).map(m=>[OVH,m]);const priv=opts.noPOL||(cur()&&cur().priv);if(!opts.vision&&!priv){list.push([POL,"openai"]);list.push([FREE,"qwen3-8b"])}
  let err;
  if(opts.vision){try{hint("بشوف الصورة...");const IMG_RULE="\n\nلما تبعتلك صورة: اقرا النص اللي فيها زي ما هو. أي كلمة أو رقم مش واضح قول «مش واضح» وما تخمّنش. وما تذكرش اسم تطبيق أو برنامج إلا لو الاسم مكتوب جوه الصورة نفسها.";const vmsgs=messages.map(function(m,i){return (i===0&&m.role==="system"&&typeof m.content==="string")?{role:"system",content:m.content+IMG_RULE}:m});let r;try{r=await post(CF+"/vision",{messages:vmsgs},opts.signal)}catch(e1){r=await post(CF+"/vision",{messages},opts.signal)}const j=await r.json();const t=clean(j.text||"");if(t){const t2=legalWarn(t,messages);onDelta&&onDelta(t2);hint("");window.__ms=Date.now()-__t0;window.__weak=0;return t2}}catch(e){if(opts.signal&&opts.signal.aborted)throw new Error("stopped")}}
  if(!opts.vision&&!opts.noCF&&(!window.__cfDown||Date.now()-window.__cfDown>120000)){try{
@@ -337,12 +338,12 @@ async function ask(messages,onDelta,opts){opts=opts||{};const __t0=Date.now();le
  }catch(e){if(opts.signal&&opts.signal.aborted)throw new Error("stopped");tFail("cf-chat",e);if(/HTTP (429|4\d\d)/.test(e.message)||1){window.__cfDown=Date.now()}}}
  for(let __i=0;__i<list.length;__i++){const [base,model]=list[__i];__mi=__i;
   if(opts.signal&&opts.signal.aborted)throw new Error("stopped");
-  const tid=base===OVH?"ovh":"pol-text";if(!tAvail(tid))continue;
+  const tid=base===OVH?"ovh":(base===FREE?"freeai":"pol-text");if(!tAvail(tid))continue;
   try{
    hint("بفكر... ("+model.replace(/-Instruct.*/,"")+")");
    const body={model,messages,stream:true,temperature:opts.temp??0.5};
    if(base===OVH&&/gpt-oss/.test(model)&&!noRE[model])body.reasoning_effort=(mode==="deep"?"medium":"low");
-   let r;try{r=await post(base===OVH?OVH+"/chat/completions":POL,body,opts.signal)}catch(e){if(body.reasoning_effort&&/HTTP 400/.test(e.message)){noRE[model]=1;delete body.reasoning_effort;r=await post(OVH+"/chat/completions",body,opts.signal)}else throw e}
+   let r;try{r=await post(base===OVH?OVH+"/chat/completions":(base===FREE?FREE:POL),body,opts.signal)}catch(e){if(body.reasoning_effort&&/HTTP 400/.test(e.message)){noRE[model]=1;delete body.reasoning_effort;r=await post(OVH+"/chat/completions",body,opts.signal)}else throw e}
    const rd=r.body.getReader(),dec=new TextDecoder();let buf="",acc="";const g=idleGuard(rd,25000);
    for(;;){const {done,value}=await rd.read();if(done)break;g.kick();buf+=dec.decode(value,{stream:true});
     let i;while((i=buf.indexOf("\n"))>=0){const ln=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!ln.startsWith("data:"))continue;const d=ln.slice(5).trim();if(d==="[DONE]")continue;
@@ -1237,6 +1238,7 @@ const WAN="https://zerogpu-aoti-wan2-2-fp8da-aoti-faster.hf.space/gradio_api";
 const TOOLS=[
  {id:"cf-chat",name:"Cloudflare Workers AI (شات)",kind:"chat",what:"ردود الشات الأساسية بالبث — أسرع حاجة عندك",limit:"حصة مجانية يومية على حساب Cloudflare، وبترجع لوحدها تاني",verified:true,pri:1},
  {id:"ovh",name:"OVH AI Endpoints",kind:"chat",what:"نماذج كبيرة (Qwen / DeepSeek / Gemma) للتفكير والتحليل",limit:"مجاني بدون مفتاح، بس بيرجع ٤٢٩ وقت الزحمة",verified:true,pri:2},
+ {id:"freeai",name:"Free.ai (Qwen3)",kind:"chat",what:"مسار مجاني إضافي بدون مفتاح — احتياطي مستقل عن التلاتة التانيين",limit:"مجاني بدون مفتاح، من غير كارت، وحصته مستقلة",verified:true,pri:4},
  {id:"pol-text",name:"Pollinations (شات)",kind:"chat",what:"احتياطي لو اللي فوق وقعوا",limit:"مجاني بدون مفتاح، أبطأ وبيرجع ٤٢٩ لو الزحمة عالية",verified:true,pri:3},
  {id:"cf-image",name:"Cloudflare FLUX schnell (صور)",kind:"image",what:"رسم الصور — أسرع وأحسن مصدر عندك",limit:"نفس حصة Cloudflare اليومية المجانية",verified:true,pri:1},
  {id:"flux",name:"FLUX.1 schnell (Hugging Face)",kind:"image",what:"رسم صور بجودة عالية لما الأول يكون مشغول",limit:"مجاني بدون مفتاح، طابور على جهاز مشترك وممكن ياخد دقيقة",verified:true,pri:2},
