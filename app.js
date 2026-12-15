@@ -197,6 +197,40 @@ function remInit(){
  let lastDue=null;
  setInterval(()=>{try{remBadge();const st=remAr();const k=st.overdue.map(r=>r.id).join(",");if(k&&k!==lastDue){lastDue=k;try{hint("فيه تنبيه مستحق — دوس «التنبيهات»")}catch(e){}}}catch(e){}},60000);
 }
+
+// ---------- فهم التذكير من الكلام: «فكرني أدفع الكهرباء الساعة ٥» / «بكرة الصبح»
+const ARNUM={"٠":0,"١":1,"٢":2,"٣":3,"٤":4,"٥":5,"٦":6,"٧":7,"٨":8,"٩":9};
+function remNum(x){return String(x||"").split("").map(c=>ARNUM[c]!==undefined?ARNUM[c]:c).join("")}
+function parseRem(t){
+ try{
+  const s=String(t||"").trim();
+  if(!/^(فكرني|فكرّني|ذكرني|ذكرّني|افتكرني)/.test(s))return null;
+  let rest=s.replace(/^(فكرني|فكرّني|ذكرني|ذكرّني|افتكرني)/,"").trim();
+  const now=new Date();
+  let at=null,when="";
+  const rel=rest.match(/بعد\s+([0-9٠-٩]+)\s*(دقيق|دقايق|دقيقه|ساع|ساعات|ساعه)/);
+  if(rel){const n=Number(remNum(rel[1]))||0;const ms=/ساع/.test(rel[3])?n*3600000:n*60000;at=new Date(Date.now()+ms);when=rel[0]}
+  const hm=rest.match(/(?:الساع(?:ة|ه)\s*)?([0-9٠-٩]{1,2})(?::([0-9٠-٩]{2}))?\s*(صباح|صباحا|الصبح|بليل|بالليل|مساء|مساءا|بعد الضهر|بعد الظهر)?/);
+  if(!at&&hm&&/(الساع|صباح|الصبح|بليل|بالليل|مساء|الضهر|الظهر)/.test(rest)){
+   let h=Number(remNum(hm[1])),m=hm[2]?Number(remNum(hm[2])):0;
+   const per=hm[3]||"";
+   if(/بليل|بالليل|مساء|الضهر|الظهر/.test(per)&&h<12)h+=12;
+   if(/صباح|الصبح/.test(per)&&h===12)h=0;
+   const d=new Date(now);
+   const tomorrow=/بكرة|بكره|غدا|غداً/.test(rest);
+   if(tomorrow)d.setDate(d.getDate()+1);
+   d.setHours(h,m,0,0);
+   if(d.getTime()<=Date.now()&&!tomorrow)d.setDate(d.getDate()+1);
+   at=d;when=hm[0].trim()
+  }
+  if(!at)return null;
+  let txt=rest;
+  if(when)txt=txt.replace(when," ");
+  txt=txt.replace(/(الساعة|الساعه|بكرة|بكره|النهاردة|انهاردة|الصبح|بليل|بالليل|صباحا|مساء|بعد|الضهر|الظهر)/g," ").replace(/\s+/g," ").trim();
+  if(!txt)txt="تذكير";
+  return {text:txt,at:at.toISOString(),when:when};
+ }catch(e){return null}
+}
 function render(){$("log").innerHTML="";const c=cur();if(!c.m.length)bubble("s","أهلاً يا رامي، أنا رامبو. اكتب أي حاجة وأنا أفهم عايز إيه: سؤال، بحث في النت، صورة، فيديو، ترجمة، تلخيص، كود، مذاكرة. وتقدر تبعت صورة أو ملف أو تسجيل أو تتكلم .");
  c.m.forEach((m,i)=>{const d=bubble(m.r==="user"?"u":"a",m.media?"":(m.show||(typeof m.c==="string"?m.c:"")),m.img);if(m.media){d.appendChild(mediaEl(m.media))}if(m.r!=="user"){if(m.media&&m.media.type==="video")vidActs(d,m.media.url,m.vprompt);else acts(d,m.c,i===c.m.length-1)}});}
 function modesUI(){}
@@ -779,6 +813,8 @@ const NOEDIT_ASK="مفيش صورة عندي في المحادثة دي أعدّ
 const NOEDIT_CLAIM="مش هقول إن الصورة اتعدلت وهي ما اتعدلتش. مقدرتش أعدّل صورة دلوقتي — ابعت الصورة اللي عايز تعدّلها، أو قولي «ارسم …» وأنا أرسمها من الأول.";
 const SEXUAL_REFUSE="مش هعمل صور أو فيديوهات جنسية صريحة، وده خط أحمر عندي. لو عايز حاجة تانية في الصور أو الفيديو، قولي وأنا جاهز.";
 async function send(text,imgData,opts){
+ try{const _rq=(!imgData)?parseRem(text):null;if(_rq){remAdd(_rq.text,_rq.at);remBadge();try{remRender()}catch(e){}const c0=cur();c0.m.push({r:"user",c:String(text)});c0.m.push({r:"assistant",c:"تمام — سجلت التذكير: "+_rq.text+"\nالوقت: "+remTime({at:_rq.at})+"\nهتلاقيه في زرار «التنبيهات» تحت، ولو الوقت عدّى هيفضل ظاهر لحد ما تقفله."});save();render();return}}catch(e){}
+
  window.__t0s=Date.now();
  if(busy)return;opts=opts||{};text=(text||"").trim();if(!text&&!imgData)return;
  window.__webCtx="";
