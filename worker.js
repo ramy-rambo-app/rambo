@@ -1,4 +1,4 @@
-const VER = "4.13";
+const VER = "4.14";
 const ALLOW = ["https://ramy-rambo-app.github.io", "http://localhost", "null"];
 const TEXT_MODELS = {
   fast: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
@@ -112,6 +112,50 @@ export default {
     if (req.method !== "POST") return json(req, { error: "post only" }, 405);
     let body; try { body = await req.json(); } catch (e) { return json(req, { error: "bad json" }, 400); }
     try {
+      /* ---------- بحث من السيرفر (بديل مستقل عن Jina لما بيرفض) ---------- */
+      if (url.pathname === "/search") {
+        const q = String(body.q || "").trim().slice(0, 200);
+        if (!q) return json(req, { error: "محتاج كلمة البحث" }, 400);
+        const eng = String(body.engine || "ddg").slice(0, 8);
+        const target = eng === "bing"
+          ? "https://www.bing.com/search?q=" + encodeURIComponent(q) + "&setlang=ar"
+          : "https://lite.duckduckgo.com/lite/?q=" + encodeURIComponent(q);
+        const strip = (s) => String(s || "").replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+        let r;
+        try {
+          r = await fetch(target, { redirect: "follow", headers: { "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15", "accept": "text/html,application/xhtml+xml", "accept-language": "ar,en;q=0.8" } });
+        } catch (e) { return json(req, { error: "مفتحتش", results: [] }, 502); }
+        if (!r.ok) return json(req, { error: "http " + r.status, results: [] }, 502);
+        const html = (await r.text()).slice(0, 400000);
+        const results = [];
+        const seen = {};
+        const push = (t, u, s) => {
+          u = String(u || "").trim();
+          const x = u.match(/[?&]uddg=([^&]+)/);
+          if (x) { try { u = decodeURIComponent(x[1]); } catch (e) {} }
+          if (u.startsWith("//")) u = "https:" + u;
+          if (!/^https?:\/\//i.test(u)) return;
+          let host = "";
+          try { host = new URL(u).hostname.toLowerCase(); } catch (e) { return; }
+          if (/(^|\.)(duckduckgo|bing|yahoo|google|r\.jina\.ai)$/.test(host)) return;
+          const title = strip(t);
+          if (!title || title.length < 3) return;
+          if (seen[u] || results.length >= 6) return;
+          seen[u] = 1;
+          results.push({ t: title.slice(0, 200), u: u, s: strip(s).slice(0, 300) });
+        };
+        const reD = /<a[^>]+href="(\/\/duckduckgo\.com\/l\/\?uddg=[^"]+)"[^>]*>([\s\S]*?)<\/a>([\s\S]{0,400}?)(?=<a[^>]+href="\/\/duckduckgo\.com\/l\/|<\/table>|$)/gi;
+        let m;
+        while ((m = reD.exec(html)) && results.length < 6) {
+          const snip = (m[3].match(/class=['"]?result-snippet['"]?[^>]*>([\s\S]*?)<\/td>/i) || [])[1] || "";
+          push(m[2], m[1], snip);
+        }
+        if (!results.length) {
+          const reB = /<li class="b_algo"[\s\S]*?<h2>\s*<a[^>]+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>[\s\S]*?(?:<p[^>]*>([\s\S]*?)<\/p>)?/gi;
+          while ((m = reB.exec(html)) && results.length < 6) push(m[2], m[1], m[3] || "");
+        }
+        return json(req, { engine: eng, results: results, bytes: html.length });
+      }
       /* ---------- إشعارات ---------- */
       if (url.pathname.indexOf("/push/") === 0) {
         if (!env.PUSH) return json(req, { error: "push not configured" }, 503);
