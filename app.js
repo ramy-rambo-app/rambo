@@ -137,6 +137,66 @@ function mediaEl(m){if(m.type==="gone"){const s=document.createElement("div");s.
   const go=()=>{try{const p=v.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}};
   v.onloadeddata=go;v.oncanplay=go;setTimeout(go,700);
   return v}}
+
+// ---------- التنبيهات: تذكيرات محفوظة على الجهاز (localStorage) وبتفضل بعد القفل
+const REMKEY="rambo.rem";
+function remAll(){try{return JSON.parse(localStorage.getItem(REMKEY)||"[]")}catch(e){return[]}}
+function remSave(a){try{localStorage.setItem(REMKEY,JSON.stringify(a))}catch(e){}}
+function remAdd(text,at){const a=remAll();a.push({id:"r"+Date.now().toString(36),t:String(text||"").trim(),at:at||"",done:false,seen:false});remSave(a);return a}
+function remSet(id,patch){const a=remAll().map(r=>r.id===id?Object.assign({},r,patch):r);remSave(a);return a}
+function remDel(id){const a=remAll().filter(r=>r.id!==id);remSave(a);return a}
+function remState(r){const now=Date.now();const t=r.at?new Date(r.at).getTime():0;if(!t)return"none";if(t<=now)return"due";const d=new Date(t);const today=new Date();const same=d.toDateString()===today.toDateString();return same?"today":"later"}
+function remAr(){ // اللي مستحق واللي فات: الفايت يفضل ظاهر لحد ما يتقفل
+ const a=remAll().filter(r=>!r.done);const now=Date.now();
+ const overdue=[],today=[],later=[];
+ a.forEach(r=>{const t=r.at?new Date(r.at).getTime():0;if(!t)return;const d=new Date(t);if(t<=now)overdue.push(r);else if(d.toDateString()===new Date().toDateString())today.push(r);else later.push(r)});
+ return {overdue:overdue,today:today,later:later,all:a}}
+function remTime(r){try{const d=new Date(r.at);return d.toLocaleString("ar-EG",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}catch(e){return r.at||""}}
+function remBadge(){const n=remAr().overdue.length;const b=document.getElementById("remBtn");if(!b)return;b.textContent="🔔 التنبيهات"+(n?(" ("+n+")"):"");b.style.background=n?"#b3261e":""
+}
+function remRender(){
+ const box=document.getElementById("remBody");if(!box)return;box.innerHTML="";
+ const st=remAr();
+ function sec(title,list,cls){const h=document.createElement("div");h.className="src";h.style.fontWeight="700";h.style.marginTop="8px";h.textContent=title;box.appendChild(h);
+  if(!list.length){const e=document.createElement("div");e.className="src";e.textContent="— مفيش";box.appendChild(e);return}
+  list.forEach(r=>{const row=document.createElement("div");row.style.cssText="display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #0002;direction:rtl";
+   const t=document.createElement("div");t.style.flex="1";t.textContent=r.t+(r.at?(" — "+remTime(r)):"");
+   if(cls==="overdue")t.style.color="#b3261e";
+   const ok=document.createElement("button");ok.textContent="اتعمل";ok.onclick=()=>{remSet(r.id,{done:true});remRender();remBadge()};
+   const x=document.createElement("button");x.textContent="شيل";x.onclick=()=>{remDel(r.id);remRender();remBadge()};
+   row.appendChild(t);row.appendChild(ok);row.appendChild(x);box.appendChild(row)})}
+ sec("فات (لسه محتاج يتقفل)",st.overdue,"overdue");
+ sec("النهاردة",st.today,"");
+ sec("بعد كده",st.later,"");
+}
+function remOpen(){
+ let m=document.getElementById("remModal");
+ if(m){m.style.display="flex";remRender();return}
+ m=document.createElement("div");m.id="remModal";
+ m.style.cssText="position:fixed;inset:0;background:#0008;z-index:9998;display:flex;align-items:flex-end;justify-content:center;direction:rtl";
+ const card=document.createElement("div");card.style.cssText="background:#fff;color:#111;width:100%;max-width:560px;max-height:85vh;overflow:auto;border-radius:16px 16px 0 0;padding:14px;font:15px system-ui";
+ const head=document.createElement("div");head.style.cssText="display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:17px";head.textContent="التنبيهات";
+ const cl=document.createElement("button");cl.textContent="إغلاق";cl.onclick=()=>{m.style.display="none"};head.appendChild(cl);
+ const form=document.createElement("div");form.style.cssText="display:flex;flex-direction:column;gap:6px;margin:10px 0";
+ const inp=document.createElement("input");inp.placeholder="اكتب التذكير (مثال: أدفع فاتورة الكهرباء)";inp.style.cssText="padding:8px;border:1px solid #bbb;border-radius:8px;font:15px system-ui";
+ const when=document.createElement("input");when.type="datetime-local";when.style.cssText="padding:8px;border:1px solid #bbb;border-radius:8px;font:15px system-ui";
+ const add=document.createElement("button");add.textContent="ضيف التذكير";
+ add.onclick=()=>{const t=(inp.value||"").trim();if(!t){inp.focus();return}remAdd(t,when.value?new Date(when.value).toISOString():"");inp.value="";when.value="";remRender();remBadge()};
+ form.appendChild(inp);form.appendChild(when);form.appendChild(add);
+ const body=document.createElement("div");body.id="remBody";
+ card.appendChild(head);card.appendChild(form);card.appendChild(body);m.appendChild(card);
+ m.onclick=e=>{if(e.target===m)m.style.display="none"};
+ document.body.appendChild(m);remRender();
+}
+function remInit(){
+ if(document.getElementById("remBtn"))return;
+ const b=document.createElement("button");b.id="remBtn";b.textContent="🔔 التنبيهات";
+ b.style.cssText="position:fixed;bottom:12px;left:12px;z-index:9997;background:#123;color:#fff;border:0;border-radius:20px;padding:10px 14px;font:14px system-ui;box-shadow:0 2px 8px #0004";
+ b.onclick=remOpen;document.body.appendChild(b);remBadge();
+ // كل دقيقة: تحديث الشارة، ولو فيه مستحق جديد نبه
+ let lastDue=null;
+ setInterval(()=>{try{remBadge();const st=remAr();const k=st.overdue.map(r=>r.id).join(",");if(k&&k!==lastDue){lastDue=k;try{hint("فيه تنبيه مستحق — دوس «التنبيهات»")}catch(e){}}}catch(e){}},60000);
+}
 function render(){$("log").innerHTML="";const c=cur();if(!c.m.length)bubble("s","أهلاً يا رامي، أنا رامبو. اكتب أي حاجة وأنا أفهم عايز إيه: سؤال، بحث في النت، صورة، فيديو، ترجمة، تلخيص، كود، مذاكرة. وتقدر تبعت صورة أو ملف أو تسجيل أو تتكلم .");
  c.m.forEach((m,i)=>{const d=bubble(m.r==="user"?"u":"a",m.media?"":(m.show||(typeof m.c==="string"?m.c:"")),m.img);if(m.media){d.appendChild(mediaEl(m.media))}if(m.r!=="user"){if(m.media&&m.media.type==="video")vidActs(d,m.media.url,m.vprompt);else acts(d,m.c,i===c.m.length-1)}});}
 function modesUI(){}
@@ -1558,7 +1618,7 @@ async function loadWatch(){try{
  bar.appendChild(sp);bar.appendChild(b);
  const log=$("log");if(log&&log.parentNode)log.parentNode.insertBefore(bar,log);
 }catch(e){}}
-modesUI();render();loadVids().then(()=>loadImgs()).then(()=>render());loadWatch();
+modesUI();try{remInit()}catch(e){}render();loadVids().then(()=>loadImgs()).then(()=>render());loadWatch();
 setTimeout(()=>{try{recoverRec()}catch(e){}},2500);
 {const al=$("aLang");al.value=S.alang||"auto";al.onchange=()=>{S.alang=al.value;save()}}
 
