@@ -214,7 +214,7 @@ function resolveRem(p,period){
   if(d.getTime()<=Date.now()&&!p.tomorrow)d.setDate(d.getDate()+1);
   remAdd(p.text,d.toISOString());delete S.remPend;save();remBadge();try{remRender()}catch(e){}
   const c=cur();c.m.push({r:"user",c:(period==="am"?"الصبح":"المسا")});
-  c.m.push({r:"assistant",c:"تمام — سجلت التذكير: "+p.text+"\nالوقت: "+remTime({at:d.toISOString()})+"\nهتلاقيه في زرار «التنبيهات»."});save();render();
+  const _tm=(d.toDateString()===new Date().toDateString())?"":" (بكرة)";c.m.push({r:"assistant",c:"تمام — سجلت التذكير: "+p.text+"\nالوقت: "+remTime({at:d.toISOString()})+_tm+"\nهتلاقيه في زرار «التنبيهات»."});save();render();
  }catch(e){}
 }
 function cleanRemText(rest,when){let txt=String(rest||"");if(when)txt=txt.replace(when," ");txt=txt.replace(/(الساعة|الساعه|بكرة|بكره|النهاردة|انهاردة|الصبح|بليل|بالليل|صباحا|مساء|بعد|الضهر|الظهر)/g," ").replace(/\s+/g," ").trim();return txt||"تذكير"}
