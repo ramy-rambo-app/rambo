@@ -1,4 +1,4 @@
-const VER = "4.14";
+const VER = "4.15";
 const ALLOW = ["https://ramy-rambo-app.github.io", "http://localhost", "null"];
 const TEXT_MODELS = {
   fast: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
@@ -129,8 +129,16 @@ export default {
         const html = (await r.text()).slice(0, 400000);
         const results = [];
         const seen = {};
+        const decodeBing = (u) => {
+          try {
+            const m = u.match(/[?&]u=a1([^&]+)/);
+            if (m) { let b = m[1].replace(/-/g, "+").replace(/_/g, "/"); while (b.length % 4) b += "="; return atob(b); }
+          } catch (e) {}
+          return u;
+        };
         const push = (t, u, s) => {
-          u = String(u || "").trim();
+          u = String(u || "").trim().replace(/&amp;/g, "&");
+          u = decodeBing(u);
           const x = u.match(/[?&]uddg=([^&]+)/);
           if (x) { try { u = decodeURIComponent(x[1]); } catch (e) {} }
           if (u.startsWith("//")) u = "https:" + u;
