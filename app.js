@@ -1258,9 +1258,9 @@ function tOk(id){const s=tEnt(id);s.ok=Date.now();s.fail=0;s.cool=0;s.err="";tSa
 function tFail(id,e){const s=tEnt(id);const msg=String((e&&e.message)||e||"").slice(0,90);s.fail=(s.fail||0)+1;s.err=msg;
  const t=TOOLS.find(x=>x.id===id)||{};
  // 429 على الشات = زحمة مؤقتة، فتبريد قصير عشان التدوير يفضل شغال. الحصة الحقيقية (402/403/quota) هي اللي تستاهل ١٢ دقيقة.
- const mins=(t.kind==="chat")
-   ?(/used up|daily|allocation|exceeded|402|403|quota/i.test(msg)?240:(/429|busy|rate/i.test(msg)?0.2:0.5))
-   :(/429|402|403|quota|busy|no result/i.test(msg)?12:3);
+ const spent=/used up|daily|allocation|exceeded|quota/i.test(msg);
+ const mins=(t.kind==="chat")?(spent?240:(/402|403|429|busy|rate/i.test(msg)?0.2:0.5)):(/429|402|403|quota|busy|no result/i.test(msg)?12:3);
+ if(spent)try{hint((t.name||"المسار")+" حصته خلصت — بجرب مسار تاني")}catch(e){}
  s.cool=Date.now()+mins*60000;tSave()}
 const tCool=id=>{const s=tEnt(id);return !!(s.cool&&s.cool>Date.now())};
 const tAvail=id=>!tCool(id);
