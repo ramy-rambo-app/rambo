@@ -10,6 +10,19 @@
       var m = (document.body && document.body.innerText || "").match(/نسخة\s+([0-9.]+)/);
       return m ? m[1] : "";
     }
+    function syncFooter() {
+      try {
+        var m = document.querySelector('meta[name="rambo-ver"]');
+        if (!m) return;
+        var v = String(m.content || "").trim();
+        if (!v) return;
+        var walk = document.querySelectorAll("div,span,p,small,footer");
+        for (var i = 0; i < walk.length; i++) {
+          var t = walk[i].textContent || "";
+          if (t.indexOf("نسخة ") === 0 && t.length < 60) { walk[i].textContent = "نسخة " + v + " — " + (t.split("—")[1] || "").trim(); }
+        }
+      } catch (e) {}
+    }
     function run(tries) {
       var cur = metaVer() || textVer();
       if (!cur && tries > 0) { setTimeout(function () { run(tries - 1); }, 600); return; }
@@ -37,6 +50,6 @@
         })
         .catch(function () {});
     }
-    setTimeout(function () { run(6); }, 400);
+    setTimeout(function () { syncFooter(); run(6); }, 400);
   } catch (e) {}
 })();
