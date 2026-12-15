@@ -1398,13 +1398,28 @@ async function meetingReport(text,c){
   setA(d,"بطلّع القرارات... ");
   const dec=tidyDec(await askOK(SY,"قاعدة إلزامية: اكتب بالعربي بالكامل، وممنوع أي حروف لاتينية أو كلمة إنجليزية جوه الجمل العربي.\nاكتب القرارات اللي اتاخدت في الاجتماع من النص بس (موافقة أو تخصيص أو تعيين). المعلومات اللي اتقالت كخلفية أو وصف للحالة متتحطش كقرار. نقطة لكل قرار، كل نقطة في سطر جديد بتبدأ بشرطة. لو مفيش قرار صريح، اكتب بس: مفيش قرارات نهائية واضحة. ممنوع تكتب الاتجاه العام أو موضوع النقاش في خانة القرارات.\n\n"+notes,15,0));
   setA(d,"بطلّع المهام... ");
-  const act=await askOK(SY,"قاعدة إلزامية: اكتب بالعربي بالكامل، وممنوع أي حروف لاتينية أو كلمة إنجليزية جوه الجمل العربي.\nاكتب قائمة المهام المطلوبة بعد الاجتماع، من النص بس. كل مهمة في سطر جديد بالشكل: - المسؤول: المهمة (الموعد لو مذكور). لو المسؤول أو الموعد مش مذكور اكتب: مش مذكور. متخترعش مسؤول ولا فريق ولا موعد.\n\n"+notes,40);
+  const TASKP="قاعدة إلزامية: اكتب بالعربي بالكامل، وممنوع أي حروف لاتينية أو كلمة إنجليزية جوه الجمل العربي.\nاكتب قائمة المهام المطلوبة بعد الاجتماع، من النص بس. كل مهمة في سطر جديد بالشكل: - المسؤول: المهمة (الموعد لو مذكور). لو المسؤول أو الموعد مش مذكور اكتب: مش مذكور. متخترعش مسؤول ولا فريق ولا موعد.\n\n"+notes;
+  let act=await askOK(SY,TASKP,40);
+  // لو قسم المهام رجع فاضي بسبب انشغال السيرفر، بنعيد المحاولة مرتين قبل ما نسلّم تقرير ناقص.
+  for(let k=0;k<2&&!act;k++){await sleep(4000);setA(d,"المهام مش جاهزة، بحاول تاني... ("+(k+1)+" من 2)");act=await askOK(SY,TASKP,40)}
   const missNames=[];
   const fmtB=function(v){return String(v||"").replace(/\s+-\s+/g,"\n- ").replace(/\n{2,}/g,"\n").trim()};
   const sum2=arClean(fmtB(sum)),dec2=arClean(fmtB(dec)),act2=arClean(fmtB(act));
   const sec=function(title,val){if(val&&String(val).trim())return title+"\n"+String(val).trim();missNames.push(title.replace(/^[^\u0600-\u06FF]+/,"").trim());return title+"\n—"};
-  const rep=sec("ملخص تنفيذي",sum2)+"\n\n"+sec("القرارات",dec2)+"\n\n"+sec("المهام",act2)+(missNames.length?"\n\n(تنبيه: مش جاهز دلوقتي: "+missNames.join("، ")+" — جرّب «اعمل الملخص تاني» بعد شوية.)":"");
+  const rep0=sec("ملخص تنفيذي",sum2)+"\n\n"+sec("القرارات",dec2)+"\n\n"+sec("المهام",act2);
+  const rep=rep0+(missNames.length?"\n\n(تنبيه: مش جاهز دلوقتي: "+missNames.join("، ")+" — السيرفر المجاني كان مشغول. اضغط «حاول تاني».)":"");
   c.m.push({r:"assistant",c:rep});save();d.textContent=rep;d.classList.add("meeting-report");acts(d,rep);
+  if(missNames.length){
+   const btn=document.createElement("button");btn.className="chip";btn.textContent="حاول تاني";
+   btn.onclick=async()=>{if(busy)return;btn.disabled=true;btn.textContent="بحاول...";
+    try{
+     const r2=await askOK(SY,TASKP,40);
+     if(r2){const fixed=rep0.replace(/المهام\n—\s*$/,"المهام\n"+arClean(fmtB(r2)).trim());d.textContent=fixed;d.classList.add("meeting-report");c.m[c.m.length-1].c=fixed;save();btn.remove();hint("تمام — قسم المهام اتعمله")}
+     else{btn.disabled=false;btn.textContent="حاول تاني";hint("السيرفر لسه مشغول — جرّب بعد شوية")}
+    }catch(e){btn.disabled=false;btn.textContent="حاول تاني"}
+   };
+   d.appendChild(btn);
+  }
  }catch(e){d.textContent=/stopped/.test(e.message)?"اتوقف.":"معرفتش أكمّل التقرير دلوقتي. اكتب: اعمل ملخص تنفيذي للاجتماع ده، وهحاول تاني."}
 }
 // لزق عربي/رقم من غير مسافة (زي «هو20.00%») بيخلّي الرقم يبان مش مضبوط. (١٢ ديسمبر)
