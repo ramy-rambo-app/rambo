@@ -44,14 +44,15 @@ pre#text{white-space:pre-wrap;word-wrap:break-word;overflow-wrap:anywhere;backgr
 [hidden]{display:none!important}
 </style>
 <link rel="stylesheet" href="./fonts/ui.css?v=1">
-<link rel="stylesheet" href="./mode-nav.css?v=5.02">
+<link rel="stylesheet" href="./mode-nav.css?v=5.03">
 <script>
 /* حارس النسخة: لو فيه نسخة أحدث على السيرفر، الصفحة تحدّث نفسها مرة واحدة.
-   المشكلة الأصلية: GitHub Pages بيكاش الـHTML، فالصفحة القديمة كانت بتفضل تحمّل app.js القديم. */
+   بيقرا رقم النسخة من ميتا في الصفحة نفسها (مش من النص) عشان مايتأثرش بتوقيت الرسم. */
 (function(){try{
- function run(){
-  var m=(document.body&&document.body.innerText||"").match(/نسخة\s+([0-9.]+)/);
-  var cur=m?m[1]:"";
+ function ver(){var m=document.querySelector('meta[name="rambo-ver"]');return m?m.content:"";}
+ function run(tries){
+  var cur=ver();
+  if(!cur&&tries>0){setTimeout(function(){run(tries-1)},600);return}
   fetch("ver.txt?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(txt){
    var v=(txt||"").trim(); if(!/^[0-9.]+$/.test(v))return; if(!cur||v===cur)return;
    var key="rambo.ver.try."+v; var tried=0; try{tried=sessionStorage.getItem(key)?1:0}catch(e){}
@@ -62,9 +63,10 @@ pre#text{white-space:pre-wrap;word-wrap:break-word;overflow-wrap:anywhere;backgr
    location.replace(location.pathname+"?v="+v+"&t="+Date.now());
   }).catch(function(){});
  }
- if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",function(){setTimeout(run,800)});else setTimeout(run,800);
+ setTimeout(function(){run(6)},300);
 }catch(e){}})();
 </script>
+
 </head>
 <body>
 <div id="app">
@@ -105,11 +107,11 @@ pre#text{white-space:pre-wrap;word-wrap:break-word;overflow-wrap:anywhere;backgr
    </div>
   </section>
  </main>
- <div class="ver">رامبو نسخة 5.02 — 14 ديسمبر 2026</div>
+ <div class="ver">رامبو نسخة 5.03 — 14 ديسمبر 2026</div>
 </div>
-<script src="mode-nav.js?v=5.02"></script>
-<script src="extract.js?v=5.02"></script>
-<script src="doc-search.js?v=5.02"></script>
-<script src="docs.js?v=5.02"></script>
+<script src="mode-nav.js?v=5.03"></script>
+<script src="extract.js?v=5.03"></script>
+<script src="doc-search.js?v=5.03"></script>
+<script src="docs.js?v=5.03"></script>
 </body>
 </html>

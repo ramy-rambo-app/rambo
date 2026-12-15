@@ -835,7 +835,7 @@ async function send(text,imgData,opts){
   const _rq=(!imgData)?parseRem(text):null;
   if(_rq&&_rq.ambiguous){S.remPend={text:_rq.text,h:_rq.h,m:_rq.m,tomorrow:!!_rq.tomorrow};save();
    const c0=cur();c0.m.push({r:"user",c:String(text)});
-   c0.m.push({r:"assistant",c:"تذكير: "+_rq.text+"\nالساعة "+remNum(_rq.h)+( _rq.m?(":"+String(_rq.m).padStart(2,"0")):"")+" — الصبح ولا المسا؟"});
+   c0.m.push({r:"assistant",c:"تذكير: "+_rq.text+"\nالساعة "+remNum(_rq.h)+( _rq.m?(":"+String(_rq.m).padStart(2,"0")):"")+" — الصبح ولا المسا؟ اكتب «الصبح» أو «المسا» وأنا أسجله."});
    save();render();return}
   if(_rq){remAdd(_rq.text,_rq.at);remBadge();try{remRender()}catch(e){}const c0=cur();c0.m.push({r:"user",c:String(text)});c0.m.push({r:"assistant",c:"تمام — سجلت التذكير: "+_rq.text+"\nالوقت: "+remTime({at:_rq.at})+"\nهتلاقيه في زرار «التنبيهات» تحت، ولو الوقت عدّى هيفضل ظاهر لحد ما تقفله."});save();render();return}}catch(e){}
 
