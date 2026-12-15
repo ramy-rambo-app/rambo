@@ -201,6 +201,19 @@ function remInit(){
 // ---------- فهم التذكير من الكلام: «فكرني أدفع الكهرباء الساعة ٥» / «بكرة الصبح»
 const ARNUM={"٠":0,"١":1,"٢":2,"٣":3,"٤":4,"٥":5,"٦":6,"٧":7,"٨":8,"٩":9};
 function remNum(x){return String(x||"").split("").map(c=>ARNUM[c]!==undefined?ARNUM[c]:c).join("")}
+function resolveRem(p,period){
+ try{
+  let h=Number(p.h)||0;const m=Number(p.m)||0;
+  if(period==="pm"&&h<12)h+=12;
+  if(period==="am"&&h===12)h=0;
+  const d=new Date();if(p.tomorrow)d.setDate(d.getDate()+1);d.setHours(h,m,0,0);
+  if(d.getTime()<=Date.now()&&!p.tomorrow)d.setDate(d.getDate()+1);
+  remAdd(p.text,d.toISOString());delete S.remPend;save();remBadge();try{remRender()}catch(e){}
+  const c=cur();c.m.push({r:"user",c:(period==="am"?"الصبح":"المسا")});
+  c.m.push({r:"assistant",c:"تمام — سجلت التذكير: "+p.text+"\nالوقت: "+remTime({at:d.toISOString()})+"\nهتلاقيه في زرار «التنبيهات»."});save();render();
+ }catch(e){}
+}
+function cleanRemText(rest,when){let txt=String(rest||"");if(when)txt=txt.replace(when," ");txt=txt.replace(/(الساعة|الساعه|بكرة|بكره|النهاردة|انهاردة|الصبح|بليل|بالليل|صباحا|مساء|بعد|الضهر|الظهر)/g," ").replace(/\s+/g," ").trim();return txt||"تذكير"}
 function parseRem(t){
  try{
   const s=String(t||"").trim();
@@ -220,15 +233,13 @@ function parseRem(t){
    const tomorrow=/بكرة|بكره|غدا|غداً/.test(rest);
    if(tomorrow)d.setDate(d.getDate()+1);
    d.setHours(h,m,0,0);
+   const ambig=!/صباح|الصبح|بليل|بالليل|مساء|الضهر|الظهر/.test(per);
+   if(ambig){return {ambiguous:true,h:h,m:m,tomorrow:tomorrow,text:cleanRemText(rest,hm[0].trim())}}
    if(d.getTime()<=Date.now()&&!tomorrow)d.setDate(d.getDate()+1);
    at=d;when=hm[0].trim()
   }
   if(!at)return null;
-  let txt=rest;
-  if(when)txt=txt.replace(when," ");
-  txt=txt.replace(/(الساعة|الساعه|بكرة|بكره|النهاردة|انهاردة|الصبح|بليل|بالليل|صباحا|مساء|بعد|الضهر|الظهر)/g," ").replace(/\s+/g," ").trim();
-  if(!txt)txt="تذكير";
-  return {text:txt,at:at.toISOString(),when:when};
+  return {text:cleanRemText(rest,when),at:at.toISOString(),when:when};
  }catch(e){return null}
 }
 function render(){$("log").innerHTML="";const c=cur();if(!c.m.length)bubble("s","أهلاً يا رامي، أنا رامبو. اكتب أي حاجة وأنا أفهم عايز إيه: سؤال، بحث في النت، صورة، فيديو، ترجمة، تلخيص، كود، مذاكرة. وتقدر تبعت صورة أو ملف أو تسجيل أو تتكلم .");
@@ -813,7 +824,20 @@ const NOEDIT_ASK="مفيش صورة عندي في المحادثة دي أعدّ
 const NOEDIT_CLAIM="مش هقول إن الصورة اتعدلت وهي ما اتعدلتش. مقدرتش أعدّل صورة دلوقتي — ابعت الصورة اللي عايز تعدّلها، أو قولي «ارسم …» وأنا أرسمها من الأول.";
 const SEXUAL_REFUSE="مش هعمل صور أو فيديوهات جنسية صريحة، وده خط أحمر عندي. لو عايز حاجة تانية في الصور أو الفيديو، قولي وأنا جاهز.";
 async function send(text,imgData,opts){
- try{const _rq=(!imgData)?parseRem(text):null;if(_rq){remAdd(_rq.text,_rq.at);remBadge();try{remRender()}catch(e){}const c0=cur();c0.m.push({r:"user",c:String(text)});c0.m.push({r:"assistant",c:"تمام — سجلت التذكير: "+_rq.text+"\nالوقت: "+remTime({at:_rq.at})+"\nهتلاقيه في زرار «التنبيهات» تحت، ولو الوقت عدّى هيفضل ظاهر لحد ما تقفله."});save();render();return}}catch(e){}
+ try{
+  const _pend=S.remPend;
+  if(_pend&&!imgData){
+   const _t=String(text||"").trim();
+   if(/^(صباح|الصبح|صبح|الفجر)/.test(_t)||/صبح|الصبح/.test(_t)){resolveRem(_pend,"am");return}
+   if(/^(مسا|المسا|مساء|بليل|بالليل|العشا|بعد الضهر)/.test(_t)||/مسا|مساء|بليل|بالليل/.test(_t)){resolveRem(_pend,"pm");return}
+   if(/^(الغي|ألغي|بلاش|لا|مش دلوقتي|سيبها)/.test(_t)){delete S.remPend;save();const c1=cur();c1.m.push({r:"user",c:c_(_t)});c1.m.push({r:"assistant",c:"تمام، لغيت التذكير."});save();render();return}
+  }
+  const _rq=(!imgData)?parseRem(text):null;
+  if(_rq&&_rq.ambiguous){S.remPend={text:_rq.text,h:_rq.h,m:_rq.m,tomorrow:!!_rq.tomorrow};save();
+   const c0=cur();c0.m.push({r:"user",c:String(text)});
+   c0.m.push({r:"assistant",c:"تذكير: "+_rq.text+"\nالساعة "+remNum(_rq.h)+( _rq.m?(":"+String(_rq.m).padStart(2,"0")):"")+" — الصبح ولا المسا؟"});
+   save();render();return}
+  if(_rq){remAdd(_rq.text,_rq.at);remBadge();try{remRender()}catch(e){}const c0=cur();c0.m.push({r:"user",c:String(text)});c0.m.push({r:"assistant",c:"تمام — سجلت التذكير: "+_rq.text+"\nالوقت: "+remTime({at:_rq.at})+"\nهتلاقيه في زرار «التنبيهات» تحت، ولو الوقت عدّى هيفضل ظاهر لحد ما تقفله."});save();render();return}}catch(e){}
 
  window.__t0s=Date.now();
  if(busy)return;opts=opts||{};text=(text||"").trim();if(!text&&!imgData)return;
