@@ -1526,11 +1526,11 @@ $("bMic").onclick=()=>{const R=window.SpeechRecognition||window.webkitSpeechReco
 const HALLU=[/اشترك(وا|و|ي|ى)?\s*(في|فى)\s*القنا(ة|ه)/gi,/لا\s*تنس(وا|و|ي|ى)?\s*(الاشتراك|الاشترك|الاعجاب)/gi,/شكر(ا|اً|ًا)?\s*(للمشاهدة|على المشاهدة|علي المشاهدة|لمشاهدة)/gi,/ترجمة\s*(نانسي|نانسى)\s*قنقر/gi,/تابعونا\s*(على|فى|في)?[^.!؟]{0,30}/gi,/المزيد\s*من\s*الفيديوهات/gi,/أعجب(وا|و)?\s*بالفيديو/gi,/(زوروا|زورو)\s*(موقعنا|القناة|قناتنا)/gi,/(subscribe|thanks for watching|like and subscribe|subtitles by)[^.\n]{0,40}/gi];
 function cleanTx(t){let s=String(t||"");for(const re of HALLU)s=s.replace(re," ");s=s.replace(/\s{2,}/g," ").replace(/\s+([،.!؟])/g,"$1").trim();if(/^(you|bye|ok|okay|thanks|thank you|thank you so much|the end|music|translation)[.!]?$/i.test(s))s="";return s}
 async function transcribe(blob,name,onWait){
- if(blob.size<=6*1024*1024){for(let k=0;k<2;k++){try{
+ if(blob.size<=6*1024*1024&&!window.__cfQuotaStt){for(let k=0;k<2;k++){try{
   const b64=await new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result).split(",")[1]);fr.onerror=no;fr.readAsDataURL(blob)});
-  const r=await post(CF+"/stt",{audio:b64,language:(S.alang||"auto")});const j=await r.json();if(j.text&&cleanTx(j.text).trim())return cleanTx(j.text);break}catch(e){if(k==1)break;onWait&&onWait(k+1);await sleep(2500)}}}
+  const r=await post(CF+"/stt",{audio:b64,language:(S.alang||"auto")});const j=await r.json();if(j.text&&cleanTx(j.text).trim())return cleanTx(j.text);break}catch(e){if(/429|quota/i.test(String(e&&e.message||""))){window.__cfQuotaStt=Date.now();break}if(k==1)break;onWait&&onWait(k+1);await sleep(2500)}}}
  const fd=new FormData();fd.append("file",blob,name||"a.m4a");fd.append("model","whisper-large-v3");if(S.alang&&S.alang!=="auto")fd.append("language",S.alang);fd.append("response_format","json");
- for(let i=0;i<5;i++){try{const r=await fetch(OVH+"/audio/transcriptions",{method:"POST",body:fd});if(r.ok)return cleanTx((await r.json()).text||"");if(r.status===429||r.status>=500){if(i==4)throw new Error("خدمة التفريغ المجانية مشغولة دلوقتي — استنى دقيقة وجرّب تاني.");onWait&&onWait(i+1);await sleep(12000);continue}throw new Error("HTTP "+r.status)}catch(e){if(i==4)throw e;onWait&&onWait(i+1);await sleep(6000)}}return ""}
+ for(let i=0;i<3;i++){try{const r=await fetch(OVH+"/audio/transcriptions",{method:"POST",body:fd});if(r.ok)return cleanTx((await r.json()).text||"");if(r.status===429||r.status>=500){if(i===2)throw new Error("خدمة التفريغ المجانية مشغولة دلوقتي — استنى دقيقة وجرّب تاني.");onWait&&onWait(i+1);await sleep(7000);continue}throw new Error("HTTP "+r.status)}catch(e){if(i===2)throw e;onWait&&onWait(i+1);await sleep(5000)}}return ""}
 // ---------- long audio: split m4a (AAC) into ADTS chunks without decoding
 async function mp4Index(file){
  const u32=(v,o)=>v.getUint32(o),rd=async(a,b)=>new DataView(await file.slice(a,b).arrayBuffer());
