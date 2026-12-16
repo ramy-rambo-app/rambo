@@ -347,7 +347,7 @@ export default {
         while ((m = re.exec(html2)) && results.length < LIMIT) {
           const title = clean(m[2]), summary = clean(m[3]);
           if (!title) continue;
-          results.push({ title: title.slice(0, 200), summary: summary.slice(0, 600), url: "https://laweg.net/" + m[1].replace(/&amp;/g, "&") });
+          results.push({ title: title.slice(0, 200), summary: summary.slice(0, 600), url: "https://laweg.net/" + m[1].replace(/&amp;/g, "&").replace(/<[^>]*>/g, "") });
         }
         if (!results.length) {
           // الصفحة رجعت عادي بس مفيش نتايج: ده "مفيش نتايج" مش "البوابة واقعة"
