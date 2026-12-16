@@ -119,16 +119,15 @@ async function bump(env, route) {
     const now = new Date(Date.now() + 2 * 3600 * 1000); // القاهرة UTC+2
     const day = now.toISOString().slice(0, 10);
     const hour = String(now.getUTCHours());
-    const key = "stat:" + day;
+    // مفتاح لكل مسار لوحده: الكتابة على مفتاح واحد مشتركة كانت بتضيّع عدّ (آخر كتابة بتغطي اللي قبلها)
+    const key = "stat:" + day + ":" + route;
     let cur = null;
     try { cur = await env.PUSH.get(key, "json"); } catch (e) { cur = null; }
-    if (!cur || typeof cur !== "object") cur = { date: day, routes: {}, hours: {} };
-    cur.routes[route] = (Number(cur.routes[route]) || 0) + 1;
-    if (!cur.hours[hour]) cur.hours[hour] = {};
-    cur.hours[hour][route] = (Number(cur.hours[hour][route]) || 0) + 1;
-    cur.updated = Date.now();
+    if (!cur || typeof cur !== "object") cur = { n: 0, hours: {} };
+    cur.n = (Number(cur.n) || 0) + 1;
+    cur.hours[hour] = (Number(cur.hours[hour]) || 0) + 1;
     const raw = JSON.stringify(cur);
-    if (raw.length > 7000) return;
+    if (raw.length > 6000) return;
     await env.PUSH.put(key, raw, { expirationTtl: 1209600 });
   } catch (e) {}
 }
@@ -145,9 +144,22 @@ export default {
     if (url.pathname === "/stats" && req.method === "GET") {
       const d = String(url.searchParams.get("day") || new Date(Date.now() + 2 * 3600 * 1000).toISOString().slice(0, 10));
       if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return json(req, { error: "bad day" }, 400);
-      let cur = null;
-      try { cur = env.PUSH ? await env.PUSH.get("stat:" + d, "json") : null; } catch (e) { cur = null; }
-      return json(req, cur || { date: d, routes: {}, hours: {}, note: "مفيش عدّاد لليوم ده" });
+      const out = { date: d, routes: {}, hours: {} };
+      try {
+        if (env.PUSH) {
+          const list = await env.PUSH.list({ prefix: "stat:" + d + ":", limit: 50 });
+          for (const k of list.keys) {
+            const route = k.name.split(":").pop();
+            const v = await env.PUSH.get(k.name, "json");
+            if (!v) continue;
+            out.routes[route] = Number(v.n) || 0;
+            const hs = v.hours || {};
+            for (const h in hs) { out.hours[h] = out.hours[h] || {}; out.hours[h][route] = hs[h]; }
+          }
+        }
+      } catch (e) { out.error = String(e && e.message || e).slice(0, 120); }
+      if (!Object.keys(out.routes).length) out.note = "مفيش عدّاد لليوم ده";
+      return json(req, out);
     }
     if (req.method !== "POST") return json(req, { error: "post only" }, 405);
     let body; try { body = await req.json(); } catch (e) { return json(req, { error: "bad json" }, 400); }
