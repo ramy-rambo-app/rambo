@@ -518,14 +518,22 @@ function lawQ(s){
   .replace(/[\u06F0-\u06F9]/g,function(d){return String(d.charCodeAt(0)-0x06F0)})
   .replace(/[؟?!.،,;:"']/g," ").replace(/\s+/g," ").trim().slice(0,120);
 }
+const LAWSTOP=/^(ايه|إيه|عايز|عاوز|اعرف|أعرف|اهم|أهم|احكام|أحكام|حكم|ممكن|تقولي|قوللي|باختصار|عن|في|من|على|اللي|هو|هي|ما|بخصوص|ليه|ازاي|إزاي|امتى|متى|كام|يعني)$/;
+function lawShort(q){const w=lawQ(q).split(" ").filter(function(x){return x&&!LAWSTOP.test(x)});return w.slice(0,4).join(" ")}
 async function lawsItems(q){
- try{
-  const r=await post(CF+"/laws",{q:lawQ(q),limit:4});
+ const ask=async function(qq){
+  const r=await post(CF+"/laws",{q:qq,limit:4});
   const j=await r.json();
   if(j&&j.results&&j.results.length)return {items:j.results.map(function(x){return {t:x.title,u:x.url,s:x.summary,portal:true}}),total:j.total};
-  // البوابة ردت بس مفيش نتايج فعلاً (total صفر) — ده مش عطل
   if(j&&typeof j.total==="number"&&j.total===0)return {empty:true};
   return {down:true};
+ };
+ try{
+  const full=lawQ(q);
+  let r=await ask(full);
+  // البحث في البوابة حرفي: سؤال طويل بيرجع صفر. بنعيد بكلمات قليلة قبل ما نقول مفيش نتايج.
+  if(r&&r.empty){const sh=lawShort(q);if(sh&&sh!==full){try{const r2=await ask(sh);if(r2&&r2.items&&r2.items.length)return r2}catch(e){}}}
+  return r;
  }catch(e){return {down:true}}
 }
 async function researchContext(q,d){
