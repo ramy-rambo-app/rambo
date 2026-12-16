@@ -298,7 +298,12 @@ export default {
       }
       if (url.pathname === "/stt") {
         const audio = String(body.audio || "").replace(/^data:[^,]*,/, "");
-        const r = await env.AI.run("@cf/openai/whisper-large-v3-turbo", (body.language === "auto" ? { audio } : { audio, language: body.language || "ar" }));
+        let r;
+        try { r = await env.AI.run("@cf/openai/whisper-large-v3-turbo", (body.language === "auto" ? { audio } : { audio, language: body.language || "ar" })); }
+        catch (e) {
+          if (aiQuota(e)) return json(req, { error: "الحصة اليومية المجانية خلصت", code: "quota" }, 429);
+          return json(req, { error: "stt: " + String((e && e.message) || e).slice(0, 120) }, 502);
+        }
         let t = String(r.text || "");
         for (const re of [/ترجمة\s*نانسي\s*قنقر/g, /نانسي\s*قنقر/g, /اشتركوا?\s*في\s*القناة/g, /اشترك\s*فى\s*القناة/g, /شكرا?ً?\s*للمشاهدة/g, /thank you for watching/gi, /thanks for watching/gi, /\bsubscribe\b/gi]) t = t.replace(re, " ");
         t = t.replace(/\s+/g, " ").trim();
