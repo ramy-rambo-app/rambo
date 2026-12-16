@@ -512,9 +512,15 @@ function readPage(md,head=3000,tail=1500){
 function unreadPage(js){return (js?"الصفحة بتطلب تشغيل الجافاسكريبت، ومقدرتش أقرا محتواها.":"مقدرتش أقرا محتوى الصفحة بشكل يكفي للتأكد، فمش هخمّن.")+" جرّب تبعت لينك تاني أو الصق النص هنا."}
 // بوابة مصر للقانون والقضاء (laweg.net): بحث بيرجّع عنوان القانون وملخص الناشر.
 // الموقع ASP.NET قديم فالبحث POST بخطوتين — بيتعمل في الـWorker (/laws) مش هنا.
+function lawQ(s){
+ // البوابة بتفهرس الأرقام اللاتينية، والسؤال بييجي بأرقام عربية — بنحوّل ونشيل علامات الترقيم
+ return String(s||"").replace(/[\u0660-\u0669]/g,function(d){return String(d.charCodeAt(0)-0x0660)})
+  .replace(/[\u06F0-\u06F9]/g,function(d){return String(d.charCodeAt(0)-0x06F0)})
+  .replace(/[؟?!.،,;:"']/g," ").replace(/\s+/g," ").trim().slice(0,120);
+}
 async function lawsItems(q){
  try{
-  const r=await post(CF+"/laws",{q:String(q||"").slice(0,120),limit:4});
+  const r=await post(CF+"/laws",{q:lawQ(q),limit:4});
   const j=await r.json();
   if(j&&j.results&&j.results.length)return {items:j.results.map(function(x){return {t:x.title,u:x.url,s:x.summary,portal:true}}),total:j.total};
   // البوابة ردت بس مفيش نتايج فعلاً (total صفر) — ده مش عطل
