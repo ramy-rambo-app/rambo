@@ -327,7 +327,13 @@ async function ask(messages,onDelta,opts){opts=opts||{};const __t0=Date.now();le
  const last=messages[messages.length-1];const lt=typeof last.content==="string"?last.content:"";
  const list=modelList(lt,opts.vision).map(m=>[OVH,m]);const priv=opts.noPOL||(cur()&&cur().priv);if(!opts.vision&&!priv){list.push([POL,"openai"]);list.push([FREE,"qwen3-8b"])}
  let err;
- if(opts.vision){try{hint("بشوف الصورة...");const IMG_RULE="\n\nلما تبعتلك صورة: اقرا النص اللي فيها زي ما هو. أي كلمة أو رقم مش واضح قول «مش واضح» وما تخمّنش. وما تذكرش اسم تطبيق أو برنامج إلا لو الاسم مكتوب جوه الصورة نفسها.";const vmsgs=messages.map(function(m,i){return (i===0&&m.role==="system"&&typeof m.content==="string")?{role:"system",content:m.content+IMG_RULE}:m});let r;try{r=await post(CF+"/vision",{messages:vmsgs},opts.signal)}catch(e1){r=await post(CF+"/vision",{messages},opts.signal)}const j=await r.json();const t=clean(j.text||"");if(t){const t2=legalWarn(t,messages);onDelta&&onDelta(t2);hint("");window.__ms=Date.now()-__t0;window.__weak=0;return t2}}catch(e){if(opts.signal&&opts.signal.aborted)throw new Error("stopped")}}
+ if(opts.vision){try{hint("بشوف الصورة...");const IMG_RULE="\n\nلما تبعتلك صورة: اقرا النص اللي فيها زي ما هو. أي كلمة أو رقم مش واضح قول «مش واضح» وما تخمّنش. وما تذكرش اسم تطبيق أو برنامج إلا لو الاسم مكتوب جوه الصورة نفسها.";const vmsgs=messages.map(function(m,i){return (i===0&&m.role==="system"&&typeof m.content==="string")?{role:"system",content:m.content+IMG_RULE}:m});let r;try{r=await post(CF+"/vision",{messages:vmsgs},opts.signal)}catch(e1){r=await post(CF+"/vision",{messages},opts.signal)}let j=null;try{j=await r.json()}catch(ej){}
+ let t=clean((j&&j.text)||"");
+ if(!t){
+  // مسار رؤية بديل مجاني: نفس مزود الشات بموديل VL (متأكد بنداء حقيقي: قرا نص صورة اختبار حرفيًا)
+  try{const r2=await post(FREE,{model:"qwen25-vl",messages:vmsgs});const j2=await r2.json();const c2=j2&&j2.choices&&j2.choices[0]&&j2.choices[0].message&&j2.choices[0].message.content;t=clean(c2||"");if(t)try{tOk("freeai-vl")}catch(e3){}}catch(e2){try{tFail("cf-vision",e2)}catch(e3){}}
+ }
+ if(t){const t2=legalWarn(t,messages);onDelta&&onDelta(t2);hint("");window.__ms=Date.now()-__t0;window.__weak=0;return t2}}catch(e){if(opts.signal&&opts.signal.aborted)throw new Error("stopped")}}
  if(!opts.vision&&!opts.noCF&&(!window.__cfDown||Date.now()-window.__cfDown>120000)){try{
   hint("بفكر...");const key=opts.key||(mode==="deep"?"think":(lt.length<140?"fast":"strong"));
   const r=await post(CF+"/chat",{model:key,messages,temperature:opts.temp??0.5},opts.signal);
