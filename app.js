@@ -334,6 +334,8 @@ async function ask(messages,onDelta,opts){opts=opts||{};const __t0=Date.now();le
   try{const r2=await post(FREE,{model:"qwen25-vl",messages:vmsgs});const j2=await r2.json();const c2=j2&&j2.choices&&j2.choices[0]&&j2.choices[0].message&&j2.choices[0].message.content;t=clean(c2||"");if(t)try{tOk("freeai-vl")}catch(e3){}}catch(e2){try{tFail("cf-vision",e2)}catch(e3){}}
  }
  if(t){const t2=legalWarn(t,messages);onDelta&&onDelta(t2);hint("");window.__ms=Date.now()-__t0;window.__weak=0;return t2}}catch(e){if(opts.signal&&opts.signal.aborted)throw new Error("stopped")}}
+ // كلاودفلير موقوف بسبب الحصة: لازم المستخدم يشوف السبب في الرد نفسه، مش في سطر بيختفي
+ if(!opts.vision&&!opts.noCF&&window.__cfDown&&window.__cfDownMs===1800000&&Date.now()-window.__cfDown<=window.__cfDownMs)window.__quotaNote=1;
  if(!opts.vision&&!opts.noCF&&(!window.__cfDown||Date.now()-window.__cfDown>(window.__cfDownMs||120000))){try{
   hint("بفكر...");const key=opts.key||(mode==="deep"?"think":(lt.length<140?"fast":"strong"));
   const r=await post(CF+"/chat",{model:key,messages,temperature:opts.temp??0.5},opts.signal);
@@ -1096,6 +1098,7 @@ async function send(text,imgData,opts){
   const quotedTxt=/[«"“][^»"”]{2,}[»"”]/.test(outN);
   if(imgData&&outN&&txtWanted&&!flatPic&&!quotedTxt){outN=outN+"\n\n(مش قادر أقرا النص اللي في الصورة بدقة، فمش هحاول أنقله — راجع الصورة بنفسك لو النص أو الأرقام مهمة.)"}
   if(window.__weak){outN=outN+"\n\n(ملحوظة: الموديل الأقوى مش متاح دلوقتي — الحصة المجانية ضربت سقف — فالجواب ده من موديل أصغر وممكن يكون أقل تفصيل.)";window.__weak=0}
+  if(window.__quotaNote){outN=outN+"\n\n(الحصة المجانية اليومية خلصت — الرد ده من مسار تاني، وممكن يبقى أبسط أو أقل تفصيل. بترجع بكرة.)";window.__quotaNote=0}
   if(newsInfo){
    const nw=newsInfo.newest;
    if(nw&&nw.age!==null){const pre=nw.age>3?("أحدث حاجة لقيتها بتاريخ "+nw.date+" — مفيش حاجة أحدث من كده النهارده.\n\n"):("أحدث مصدر لقيته بتاريخ "+nw.date+".\n\n");if(outN.indexOf("أحدث")!==0)outN=pre+outN}
