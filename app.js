@@ -517,7 +517,16 @@ async function researchContext(q,d){d&&setA(d,"بدور في النت... ");let 
  const readOne=async r=>{
   try{const t=await jina(r.u,12000);const pg=readPage(t);if(pg.text)return pg}catch(e){}
   // مسار تاني مستقل: قراءة الصفحة من سيرفر رامبو بدل Jina
-  try{const rr=await post(CF+"/fetch",{url:r.u});const j=await rr.json();if(j&&j.text&&String(j.text).length>200)return {text:pageSlice(String(j.text),2600,1400),js:false}}catch(e){}
+  try{const rr=await post(CF+"/fetch",{url:r.u});const j=await rr.json();
+   if(j&&j.pdf&&j.b64){
+    try{const bin=atob(j.b64);const arr=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
+     const f=new File([arr],"doc.pdf",{type:"application/pdf"});
+     const ex=await extractFile(f,null,null,{});
+     const txt=(ex&&ex.pages||[]).map(function(pp){return pp.text}).join("\n").slice(0,8000);
+     if(txt&&txt.length>200)return {text:pageSlice(txt,2600,1400),js:false};
+    }catch(e){}
+   }
+   if(j&&j.text&&String(j.text).length>200)return {text:pageSlice(String(j.text),2600,1400),js:false}}catch(e){}
   return {text:"",js:false}};
  let pages=await Promise.all(cand.map(readOne));
  let ok=cand.flatMap((r,i)=>pages[i].text?[{r,p:pages[i].text}]:[]);
