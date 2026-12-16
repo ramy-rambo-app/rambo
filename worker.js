@@ -133,6 +133,8 @@ async function bump(env, route) {
   } catch (e) {}
 }
 
+function aiQuota(e) { const m = String((e && e.message) || e || ""); return /neuron|allocation|quota|4006|capacity/i.test(m); }
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
@@ -268,7 +270,12 @@ export default {
         const model = TEXT_MODELS[body.model] || TEXT_MODELS.fast;
         const messages = (body.messages || []).slice(-24);
         const opts = { messages, stream: true, max_tokens: Math.min(body.max_tokens || 2048, 4096), temperature: body.temperature ?? 0.5 };
-        const stream = await env.AI.run(model, opts);
+        let stream;
+        try { stream = await env.AI.run(model, opts); }
+        catch (e) {
+          if (aiQuota(e)) return json(req, { error: "الحصة اليومية المجانية خلصت", code: "quota" }, 429);
+          return json(req, { error: "cf: " + String((e && e.message) || e).slice(0, 120) }, 502);
+        }
         const dec = new TextDecoder(), enc = new TextEncoder();
         let buf = "";
         const ts = new TransformStream({

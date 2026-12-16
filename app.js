@@ -334,14 +334,18 @@ async function ask(messages,onDelta,opts){opts=opts||{};const __t0=Date.now();le
   try{const r2=await post(FREE,{model:"qwen25-vl",messages:vmsgs});const j2=await r2.json();const c2=j2&&j2.choices&&j2.choices[0]&&j2.choices[0].message&&j2.choices[0].message.content;t=clean(c2||"");if(t)try{tOk("freeai-vl")}catch(e3){}}catch(e2){try{tFail("cf-vision",e2)}catch(e3){}}
  }
  if(t){const t2=legalWarn(t,messages);onDelta&&onDelta(t2);hint("");window.__ms=Date.now()-__t0;window.__weak=0;return t2}}catch(e){if(opts.signal&&opts.signal.aborted)throw new Error("stopped")}}
- if(!opts.vision&&!opts.noCF&&(!window.__cfDown||Date.now()-window.__cfDown>120000)){try{
+ if(!opts.vision&&!opts.noCF&&(!window.__cfDown||Date.now()-window.__cfDown>(window.__cfDownMs||120000))){try{
   hint("بفكر...");const key=opts.key||(mode==="deep"?"think":(lt.length<140?"fast":"strong"));
   const r=await post(CF+"/chat",{model:key,messages,temperature:opts.temp??0.5},opts.signal);
   const rd=r.body.getReader(),dec=new TextDecoder();let buf="",acc="";const g=idleGuard(rd,25000);
   for(;;){const {done,value}=await rd.read();if(done)break;g.kick();buf+=dec.decode(value,{stream:true});let i;
    while((i=buf.indexOf("\n"))>=0){const ln=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!ln.startsWith("data:"))continue;const d=ln.slice(5).trim();if(d==="[DONE]")continue;try{const c=JSON.parse(d).t;if(c){acc+=c;onDelta&&onDelta(clean(acc))}}catch(e){}}}
   g.stop();const out=clean(acc);if(out){tOk("cf-chat");hint("");window.__ms=Date.now()-__t0;window.__weak=0;return out}
- }catch(e){if(opts.signal&&opts.signal.aborted)throw new Error("stopped");tFail("cf-chat",e);if(/HTTP (429|4\d\d)/.test(e.message)||1){window.__cfDown=Date.now()}}}
+ }catch(e){if(opts.signal&&opts.signal.aborted)throw new Error("stopped");tFail("cf-chat",e);
+  const em=String(e&&e.message||"");
+  // الحصة اليومية مش بتفك في دقايق: لو السقف ضرب، منحاولش كلاودفلير تاني لمدة نص ساعة
+  if(/429|quota|4006|الحصة اليومية|neuron/i.test(em)){window.__cfDown=Date.now();window.__cfDownMs=1800000;try{hint("الحصة المجانية اليومية خلصت — بجيب الرد من مسار تاني، وممكن يبقى أبسط.")}catch(e3){}}
+  else if(/HTTP (429|4\d\d)/.test(em)||1){window.__cfDown=Date.now();window.__cfDownMs=120000}}}
  for(let __i=0;__i<list.length;__i++){const [base,model]=list[__i];__mi=__i;
   if(opts.signal&&opts.signal.aborted)throw new Error("stopped");
   const tid=base===OVH?"ovh":(base===FREE?"freeai":"pol-text");if(!tAvail(tid))continue;
@@ -370,14 +374,14 @@ async function ask(messages,onDelta,opts){opts=opts||{};const __t0=Date.now();le
 }
 async function askRetry(messages,onDelta,opts){
  let rate=0;
- for(let i=0;i<3;i++){
+ for(let i=0;i<2;i++){
   try{return await ask(messages,onDelta,opts)}
   catch(e){
    const m=String((e&&e.message)||e);
    if(/stopped/.test(m))throw e;
    const isRate=/429|rate limit|too many requests/i.test(m);
    if(isRate)rate++;
-   if(i==2){
+   if(i==1){
     const bare=/^(failed|empty)$/i.test(m.trim());
     if(rate>=2||bare){
      // طابور انتظار: لو أقرب مسار هيبرد خلال ٤٥ ثانية، نستنى ونحاول مرة أخيرة بدل ما نرمي المستخدم
