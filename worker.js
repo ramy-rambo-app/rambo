@@ -314,6 +314,20 @@ export default {
         } catch (e) { return json(req, { error: "الصفحة مفتحتش من السيرفر. يمكن الموقع رافض أو مش موجود.", url: target }, 502); }
         if (!r.ok) return json(req, { error: "الصفحة رجّعت خطأ " + r.status, url: target }, 502);
         const ct = (r.headers.get("content-type") || "").toLowerCase();
+        // PDF: ملف واحد بس، وبسقف حجم، وبنرجّعه base64 عشان التطبيق يستخرج النص على الجهاز
+        if (/application\/pdf/.test(ct)) {
+          const PDFMAX = 8000000;
+          const lenHdr = Number(r.headers.get("content-length") || 0);
+          if (lenHdr && lenHdr > PDFMAX) return json(req, { error: "الملف كبير (" + Math.round(lenHdr / 1048576) + " ميجا) — الحد ٨ ميجا", url: target }, 413);
+          const buf = await r.arrayBuffer();
+          if (buf.byteLength > PDFMAX) return json(req, { error: "الملف كبير — الحد ٨ ميجا", url: target }, 413);
+          let b64 = "";
+          const bytes = new Uint8Array(buf);
+          const CH = 32768;
+          for (let i = 0; i < bytes.length; i += CH) b64 += String.fromCharCode.apply(null, bytes.subarray(i, i + CH));
+          b64 = btoa(b64);
+          return json(req, { url: target, final_url: r.url, pdf: true, bytes: bytes.length, b64: b64 });
+        }
         if (!/text\/html|text\/plain|application\/(json|xml|xhtml)/.test(ct))
           return json(req, { error: "الرابط ده مش صفحة نصية (" + ct.slice(0, 40) + ")", url: target }, 415);
         const MAX = 300000;
