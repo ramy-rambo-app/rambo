@@ -102,6 +102,37 @@ async function pushSend(env, sub, payload) {
   return res.status;
 }
 
+
+/* ---------- عدّاد استهلاك ----------
+   بيعرفنا كل مسار اتنده كام مرة وإمتى، عشان نعرف مين بياكل حصة كلاودفلير.
+   كتابة واحدة على KV لكل نداء، ومفتاح واحد في اليوم، وبينتهي بعد ١٤ يوم. */
+const COUNT_ROUTES = ["chat", "vision", "stt", "laws", "search", "image", "fetch", "push"];
+function statRoute(pathname) {
+  const p = String(pathname || "");
+  if (p.indexOf("/push/") === 0) return "push";
+  const k = p.replace(/^\//, "").split("/")[0];
+  return COUNT_ROUTES.indexOf(k) >= 0 ? k : "";
+}
+async function bump(env, route) {
+  try {
+    if (!env.PUSH || !route) return;
+    const now = new Date(Date.now() + 2 * 3600 * 1000); // القاهرة UTC+2
+    const day = now.toISOString().slice(0, 10);
+    const hour = String(now.getUTCHours());
+    const key = "stat:" + day;
+    let cur = null;
+    try { cur = await env.PUSH.get(key, "json"); } catch (e) { cur = null; }
+    if (!cur || typeof cur !== "object") cur = { date: day, routes: {}, hours: {} };
+    cur.routes[route] = (Number(cur.routes[route]) || 0) + 1;
+    if (!cur.hours[hour]) cur.hours[hour] = {};
+    cur.hours[hour][route] = (Number(cur.hours[hour][route]) || 0) + 1;
+    cur.updated = Date.now();
+    const raw = JSON.stringify(cur);
+    if (raw.length > 7000) return;
+    await env.PUSH.put(key, raw, { expirationTtl: 1209600 });
+  } catch (e) {}
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
@@ -109,8 +140,16 @@ export default {
     const o = req.headers.get("Origin") || "";
     if (o && !ALLOW.some(a => o === a || o.startsWith(a + ":"))) return json(req, { error: "forbidden" }, 403);
     if (url.pathname === "/" || url.pathname === "/ping") return json(req, { ok: true, name: "rambo-ai", v: VER });
+    if (url.pathname === "/stats" && req.method === "GET") {
+      const d = String(url.searchParams.get("day") || new Date(Date.now() + 2 * 3600 * 1000).toISOString().slice(0, 10));
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return json(req, { error: "bad day" }, 400);
+      let cur = null;
+      try { cur = env.PUSH ? await env.PUSH.get("stat:" + d, "json") : null; } catch (e) { cur = null; }
+      return json(req, cur || { date: d, routes: {}, hours: {}, note: "مفيش عدّاد لليوم ده" });
+    }
     if (req.method !== "POST") return json(req, { error: "post only" }, 405);
     let body; try { body = await req.json(); } catch (e) { return json(req, { error: "bad json" }, 400); }
+    try { const __r = statRoute(url.pathname); if (__r) await bump(env, __r); } catch (e) {}
     try {
       /* ---------- بحث من السيرفر (بديل مستقل عن Jina لما بيرفض) ---------- */
       if (url.pathname === "/search") {
