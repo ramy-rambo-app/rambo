@@ -572,6 +572,7 @@ async function researchContext(q,d){
   const usable=res.filter(r=>r.s&&r.s.length>60).slice(0,4);
   if(!usable.length){
    if(lawRes.length)return {ctx:mk("",[],null).trim(),res:lawRes.slice(0,5),laws:true};
+   if(law&&law.down)return {ctx:"سؤال قانوني، وبوابة القانون (laweg.net) مش راجعة نتيجة دلوقتي، وصفحات نتايج البحث مفتحتش. قول للمستخدم بالحرف: «بوابة القانون مش راجعة نتيجة دلوقتي — جرّب تاني بعد شوية»، ومتألفش أرقام مواد ولا تواريخ.",res:[],portalDown:true};
    return {res:[],thin:true,js:pages.every(p=>p.js)};
   }
   const ctx=mk("نتايج بحث من الإنترنت، والصفحات نفسها مفتحتش، فاعتمد على الملخصات دي بس (اذكر رقم المصدر [1] [2]، وقول للمستخدم إن دي ملخصات نتايج بحث):",usable,function(i,r){return "الملخص: "+r.s});
