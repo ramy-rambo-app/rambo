@@ -512,15 +512,11 @@ function readPage(md,head=3000,tail=1500){
 function unreadPage(js){return (js?"الصفحة بتطلب تشغيل الجافاسكريبت، ومقدرتش أقرا محتواها.":"مقدرتش أقرا محتوى الصفحة بشكل يكفي للتأكد، فمش هخمّن.")+" جرّب تبعت لينك تاني أو الصق النص هنا."}
 // بوابة مصر للقانون والقضاء (laweg.net): بحث بيرجّع عنوان القانون وملخص الناشر.
 // الموقع ASP.NET قديم فالبحث POST بخطوتين — بيتعمل في الـWorker (/laws) مش هنا.
-async function lawsContext(q){
+async function lawsItems(q){
  try{
-  const r=await post(CF+"/laws",{q:String(q||"").slice(0,120),limit:5});
+  const r=await post(CF+"/laws",{q:String(q||"").slice(0,120),limit:4});
   const j=await r.json();
-  if(j&&j.results&&j.results.length){
-   let ctx="ملخصات من بوابة مصر للقانون والقضاء (laweg.net) — دي ملخصات الناشر، مش نص القانون الكامل. انقل اسم القانون ورقمه وسنته زي ما هو مكتوب بالحرف، ومتضيفش أرقام مواد أو سنوات مش موجودة في النص ده:\n";
-   j.results.forEach(function(x,i){ctx+="\n["+(i+1)+"] "+x.title+"\n"+x.summary+"\n"+x.url+"\n"});
-   return {ctx:ctx,res:j.results.map(function(x){return {t:x.title,u:x.url,s:x.summary}}),laws:true,total:j.total};
-  }
+  if(j&&j.results&&j.results.length)return {items:j.results.map(function(x){return {t:x.title,u:x.url,s:x.summary,portal:true}}),total:j.total};
   // البوابة ردت بس مفيش نتايج فعلاً (total صفر) — ده مش عطل
   if(j&&typeof j.total==="number"&&j.total===0)return {empty:true};
   return {down:true};
@@ -529,10 +525,20 @@ async function lawsContext(q){
 async function researchContext(q,d){
  d&&setA(d,"بدور في النت... ");
  let law=null;
- if(LEGALRE.test(String(q||""))){d&&setA(d,"بشوف بوابة القانون... ");try{law=await lawsContext(q)}catch(e){law=null}}
+ if(LEGALRE.test(String(q||""))){d&&setA(d,"بشوف بوابة القانون... ");try{law=await lawsItems(q)}catch(e){law=null}}
+ const lawRes=(law&&law.items)?law.items:[];
+ // المصادر كلها بترقيم واحد متصل: البوابة الأول وبعدها الويب، عشان الموديل ما يتلخبطش
+ const HEAD="ملخصات من بوابة مصر للقانون والقضاء (laweg.net) — دي ملخصات الناشر، مش نص القانون الكامل. انقل اسم القانون ورقمه وسنته زي ما هو مكتوب بالحرف، ومتضيفش أرقام مواد أو سنوات مش موجودة في النص ده:";
+ const mk=function(intro,webItems,body){
+  let ctx="",n=0;
+  if(lawRes.length){ctx+=HEAD;lawRes.forEach(function(x){n++;ctx+="\n["+n+"] "+x.t+"\n"+x.s+"\n"+x.u+"\n"});ctx+="\n"}
+  ctx+=intro;
+  (webItems||[]).forEach(function(r,i){n++;ctx+="\n["+n+"] "+r.t+"\n"+r.u+"\n"+(body?body(i,r):"")+"\n"});
+  return ctx;
+ };
  let res=[];try{res=await webSearch(q)}catch(e){tFail("ddg",e)}
  if(!res.length){
-  if(law&&law.ctx)return law;
+  if(lawRes.length)return {ctx:mk("",[],null).trim(),res:lawRes.slice(0,5),laws:true};
   if(law&&law.down)return {ctx:"سؤال قانوني، وبوابة القانون (laweg.net) مش راجعة نتيجة دلوقتي. قول للمستخدم بالحرف: «بوابة القانون مش راجعة نتيجة دلوقتي — جرّب تاني بعد شوية»، ومتألفش أرقام مواد ولا تواريخ.",res:[],portalDown:true};
   return null;
  }
@@ -564,15 +570,17 @@ async function researchContext(q,d){
  if(!ok.length){
   // مفيش صفحة اتقريت: نجاوب من ملخصات نتايج البحث نفسها بدل ما نرفض الإجابة
   const usable=res.filter(r=>r.s&&r.s.length>60).slice(0,4);
-  if(!usable.length)return {res:[],thin:true,js:pages.every(p=>p.js)};
-  let ctx=(law&&law.ctx?law.ctx+"\n\n":"")+"نتايج بحث من الإنترنت، والصفحات نفسها مفتحتش، فاعتمد على الملخصات دي بس (اذكر رقم المصدر [1] [2]، وقول للمستخدم إن دي ملخصات نتايج بحث):\n";
-  usable.forEach((r,i)=>{ctx+="\n["+(i+1)+"] "+r.t+"\n"+r.u+"\nالملخص: "+r.s+"\n"});
-  return {ctx,res:usable,partial:true,snippetOnly:true};
+  if(!usable.length){
+   if(lawRes.length)return {ctx:mk("",[],null).trim(),res:lawRes.slice(0,5),laws:true};
+   return {res:[],thin:true,js:pages.every(p=>p.js)};
+  }
+  const ctx=mk("نتايج بحث من الإنترنت، والصفحات نفسها مفتحتش، فاعتمد على الملخصات دي بس (اذكر رقم المصدر [1] [2]، وقول للمستخدم إن دي ملخصات نتايج بحث):",usable,function(i,r){return "الملخص: "+r.s});
+  return {ctx,res:lawRes.concat(usable),partial:true,snippetOnly:true};
  }
  res=ok.map(x=>x.r);
- let ctx=(law&&law.ctx?law.ctx+"\n\n":"")+"نتائج بحث حديثة من الإنترنت (استخدمها كمصدر، واذكر رقم المصدر [1] [2] في الإجابة، ولو المصادر مش كافية قول كده):\n";
- ok.forEach((x,i)=>{const r=x.r;ctx+=`\n[${i+1}] ${r.t}\n${r.u}\nمحتوى الصفحة:\n${x.p}\n`});
- return {ctx,res,partial:ok.length<cand.length}}
+ const ctx=mk("نتائج بحث حديثة من الإنترنت (استخدمها كمصدر، واذكر رقم المصدر [1] [2] في الإجابة، ولو المصادر مش كافية قول كده):",res,function(i){return "محتوى الصفحة:\n"+ok[i].p});
+ return {ctx,res:lawRes.concat(res),partial:ok.length<cand.length};
+}
 // كلمة وقت لوحدها مش دليل إن السؤال عن خبر: «إيه كلمة السر اللي قلتلك عليها دلوقتي؟» كانت بتتحول لمسار أخبار
 // وبترد «ملقتش خبر». الأخبار بقت تتحدد بكلمة خبر أو بسؤال عن اللي حصل، مش بـ«دلوقتي/النهارده».
 const NEWSRE=/(آخر أخبار|اخر اخبار|اخبار|أخبار|عاجل|breaking|\bnews\b|حصل إيه|حصل ايه|(إيه|ايه|ماذا).{0,15}(حصل|حدث)|إيه الأخبار|ايه الاخبار)/i;
