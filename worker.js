@@ -1,4 +1,4 @@
-const VER = "4.15";
+const VER = "4.16";
 const ALLOW = ["https://ramy-rambo-app.github.io", "http://localhost", "null"];
 const TEXT_MODELS = {
   fast: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
@@ -300,6 +300,57 @@ export default {
           } catch (e) { /* second reading is best effort */ }
         }
         return json(req, { text, model: used });
+      }
+      if (url.pathname === "/laws") {
+        // بحث في بوابة laweg.net: الموقع ASP.NET قديم فالبحث POST بخطوتين (نقرا VIEWSTATE ثم نرسل).
+        // بنرجّع عنوان القانون + ملخص الناشر بس. مفيش تخزين ولا كاش.
+        const q = String(body.q || body.query || "").trim().slice(0, 120);
+        if (!q) return json(req, { error: "محتاج كلمة البحث" }, 400);
+        const LIMIT = Math.min(Math.max(Number(body.limit) || 6, 1), 10);
+        const UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Rambo";
+        const base = "https://laweg.net/Default.aspx?action=SearchLegs";
+        const noRes = function (why, status) { return json(req, { error: "البوابة مش راجعة نتيجة", why: why, url: base }, status || 502); };
+        let html1 = "";
+        try {
+          const r1 = await fetch(base, { headers: { "user-agent": UA, "accept-language": "ar", "accept": "text/html" } });
+          if (!r1.ok) return noRes("http " + r1.status);
+          html1 = await r1.text();
+        } catch (e) { return noRes("fetch failed"); }
+        const pick = function (n) { const m = html1.match(new RegExp('name="' + n + '"[^>]*value="([^"]*)"')); return m ? m[1] : ""; };
+        const vs = pick("__VIEWSTATE"), vsg = pick("__VIEWSTATEGENERATOR");
+        if (!vs) return noRes("no viewstate");
+        const form = new URLSearchParams();
+        form.set("__EVENTTARGET", ""); form.set("__EVENTARGUMENT", "");
+        form.set("__VIEWSTATE", vs); form.set("__VIEWSTATEGENERATOR", vsg);
+        form.set("ctl00$ContentPlaceHolder1$ctl00$txtSearchWords", q);
+        form.set("ctl00$ContentPlaceHolder1$ctl00$txtSearchLegNo", "");
+        form.set("ctl00$ContentPlaceHolder1$ctl00$ddlSearchLegYear", "0");
+        form.set("ctl00$ContentPlaceHolder1$ctl00$ddlSearchLegType", "0");
+        form.set("ctl00$ContentPlaceHolder1$ctl00$ddlSearchLegCate", "0");
+        form.set("ctl00$ContentPlaceHolder1$ctl00$btnSearch", "بحث");
+        let html2 = "";
+        try {
+          const r2 = await fetch(base, { method: "POST", headers: { "user-agent": UA, "accept-language": "ar", "content-type": "application/x-www-form-urlencoded; charset=UTF-8", "referer": base }, body: form.toString() });
+          if (!r2.ok) return noRes("post http " + r2.status);
+          html2 = await r2.text();
+        } catch (e) { return noRes("post failed"); }
+        const cntM = html2.match(/عدد نتائج البحث\s*:?\s*<b>\s*(\d+)/);
+        const total = cntM ? Number(cntM[1]) : null;
+        const clean = function (s) {
+          return String(s).replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&")
+            .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+            .replace(/\s+/g, " ").trim();
+        };
+        const results = [];
+        const re = /<a class='link' href='(Default\.aspx\?action=ViewActivePages[^']*)'>([\s\S]*?)<\/a>[\s\S]*?<span>([\s\S]*?)<\/span>/g;
+        let m;
+        while ((m = re.exec(html2)) && results.length < LIMIT) {
+          const title = clean(m[2]), summary = clean(m[3]);
+          if (!title) continue;
+          results.push({ title: title.slice(0, 200), summary: summary.slice(0, 600), url: "https://laweg.net/" + m[1].replace(/&amp;/g, "&") });
+        }
+        if (!results.length) return noRes("no rows");
+        return json(req, { q: q, total: total, count: results.length, source: "laweg.net", results: results });
       }
       if (url.pathname === "/fetch") {
         const target = String(body.url || "").trim();
