@@ -349,7 +349,11 @@ export default {
           if (!title) continue;
           results.push({ title: title.slice(0, 200), summary: summary.slice(0, 600), url: "https://laweg.net/" + m[1].replace(/&amp;/g, "&") });
         }
-        if (!results.length) return noRes("no rows");
+        if (!results.length) {
+          // الصفحة رجعت عادي بس مفيش نتايج: ده "مفيش نتايج" مش "البوابة واقعة"
+          if (cntM) return json(req, { q: q, total: 0, count: 0, source: "laweg.net", results: [] });
+          return noRes("no rows");
+        }
         return json(req, { q: q, total: total, count: results.length, source: "laweg.net", results: results });
       }
       if (url.pathname === "/fetch") {
