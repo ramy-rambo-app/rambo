@@ -1648,6 +1648,15 @@ async function afterTranscript(t,d,c){
  {const ac=d.querySelector(".acts");
   if(ar){const b=document.createElement("button");b.textContent="نسخ العربي بس";b.onclick=async()=>{try{await navigator.clipboard.writeText(ar);b.textContent="اتنسخ ✓"}catch(e){b.textContent="مش قادر"}};ac&&ac.appendChild(b)}
   const fb=document.createElement("button");fb.textContent="ملف";fb.onclick=()=>{const f=new File([shown],"transcript.txt",{type:"text/plain"});if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f]}).catch(()=>{});else{const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download="transcript.txt";a.click()}};ac&&ac.appendChild(fb)}
+ // فحص وضوح التفريغ قبل بناء أي تقرير: التفريغ الغلط مايتبنيش عليه تقرير من غير ما المستخدم يعرف
+ try{
+  const _v=await askRetry([{role:"system",content:"أنت مراجع نص عربي. لو النص فيه كلمة غريبة أو مش مفهومة أو جملة مكسورة، اكتب «غير واضح» وبس. لو النص مفهوم اكتب «واضح» وبس."},{role:"user",content:String(t||"").slice(0,1200)}],null,{temp:0});
+  if(/غير واضح|مش واضح/.test(String(_v||""))){
+   const w=document.createElement("p");w.className="src";w.style.color="#b3261e";w.textContent="⚠️ التفريغ مش واضح في أجزاء — راجع النص فوق قبل ما تعتمد التقرير.";
+   try{d.appendChild(w)}catch(e){}
+   try{c.m.push({r:"assistant",c:"⚠️ التفريغ مش واضح في أجزاء — راجع النص قبل ما تعتمد التقرير."})}catch(e){}
+  }
+ }catch(e){}
  await meetingReport(ar||t,c)}
 let recBlobs=[],REC=null,MR=null,recParts=[],recTxt=[],recTimer=null,recStart=0,stream=null;
 function mime(){for(const m of ["audio/mp4","audio/webm;codecs=opus","audio/webm"])if(window.MediaRecorder&&MediaRecorder.isTypeSupported(m))return m;return ""}
