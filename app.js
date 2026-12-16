@@ -341,9 +341,16 @@ async function ask(messages,onDelta,opts){opts=opts||{};const __t0=Date.now();le
   const tid=base===OVH?"ovh":(base===FREE?"freeai":"pol-text");if(!tAvail(tid))continue;
   try{
    hint("بفكر... ("+model.replace(/-Instruct.*/,"")+")");
-   const body={model,messages,stream:true,temperature:opts.temp??0.5};
+   const isPOL=(base===POL);
+   // Pollinations بترفض البث مع الـalias الحالي (400 Invalid model or alias)، فبنسأله رد كامل مرة واحدة
+   const body={model,messages,stream:!isPOL,temperature:opts.temp??0.5};
    if(base===OVH&&/gpt-oss/.test(model)&&!noRE[model])body.reasoning_effort=(mode==="deep"?"medium":"low");
    let r;try{r=await post(base===OVH?OVH+"/chat/completions":(base===FREE?FREE:POL),body,opts.signal)}catch(e){if(body.reasoning_effort&&/HTTP 400/.test(e.message)){noRE[model]=1;delete body.reasoning_effort;r=await post(OVH+"/chat/completions",body,opts.signal)}else throw e}
+   if(isPOL){
+    const j=await r.json();const c=j&&j.choices&&j.choices[0]&&(j.choices[0].message&&j.choices[0].message.content);
+    if(c&&String(c).trim()){tOk(tid);hint("");window.__ms=Date.now()-__t0;window.__weak=(model!==list[0][1])?1:0;return clean(String(c))}
+    throw new Error("empty")
+   }
    const rd=r.body.getReader(),dec=new TextDecoder();let buf="",acc="";const g=idleGuard(rd,25000);
    for(;;){const {done,value}=await rd.read();if(done)break;g.kick();buf+=dec.decode(value,{stream:true});
     let i;while((i=buf.indexOf("\n"))>=0){const ln=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!ln.startsWith("data:"))continue;const d=ln.slice(5).trim();if(d==="[DONE]")continue;
