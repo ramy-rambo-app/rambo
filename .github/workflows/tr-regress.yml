@@ -1,0 +1,38 @@
+name: tr-regress
+# اختبار انحدار لترجمة النصوص القانونية. بيشتغل لما app.js يتغير.
+# لو الحصة المجانية خلصت بيتخطى (مش فشل). لو أي جملة اتقلبت = فشل حقيقي.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'app.js'
+      - 'scripts/tr-regress.mjs'
+      - 'scripts/tr-prompt.mjs'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tr-regress
+  cancel-in-progress: true
+
+jobs:
+  regress:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Run translation regression
+        run: node scripts/tr-regress.mjs
+      - name: Keep the last result
+        if: always()
+        run: |
+          if [ -f scripts/tr-regress-last.json ]; then
+            git config user.name "Rambo QA"
+            git config user.email "rambo-qa@local"
+            git add scripts/tr-regress-last.json
+            git commit -m "tr-regress: last result" || true
+            git push || true
+          fi
