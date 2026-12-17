@@ -1808,5 +1808,23 @@ modesUI();try{remInit()}catch(e){}render();loadVids().then(()=>loadImgs()).then(
 setTimeout(()=>{try{recoverRec()}catch(e){}},2500);
 {const al=$("aLang");al.value=S.alang||"auto";al.onchange=()=>{S.alang=al.value;save()}}
 
+// تكبير الصورة بالدوس: دوسة = الصورة على الشاشة كاملة، دوسة تانية = تقفل
+document.addEventListener('click',function(e){
+ const t=e.target;
+ if(!t||t.tagName!=="IMG"||!t.closest||!t.closest("#log"))return;
+ e.preventDefault();e.stopPropagation();
+ const ov=document.createElement("div");
+ ov.id="imgZoom";
+ ov.style.cssText="position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.93);display:flex;align-items:center;justify-content:center;padding:8px;cursor:zoom-out";
+ const im=document.createElement("img");
+ im.src=t.src;im.alt="";
+ im.style.cssText="max-width:100%;max-height:100%;object-fit:contain;border-radius:8px";
+ ov.appendChild(im);
+ const close=function(){try{ov.remove()}catch(e){};try{document.removeEventListener("keydown",onKey)}catch(e){}};
+ const onKey=function(ev){if(ev.key==="Escape")close()};
+ ov.addEventListener("click",close);
+ document.addEventListener("keydown",onKey);
+ document.body.appendChild(ov);
+},true);
 function __vsync(){try{var a=document.getElementById('verSet'),b=document.getElementById('verLine');if(a&&b)a.textContent=b.textContent}catch(e){}}
 try{if(document.readyState!=='loading')__vsync();else document.addEventListener('DOMContentLoaded',__vsync)}catch(e){}
