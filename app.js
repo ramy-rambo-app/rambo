@@ -306,7 +306,12 @@ function fixVerDates(ids){
  try{const bd=buildDateAr();if(!bd)return;
   (ids||[]).forEach(function(id){const el=document.getElementById(id);if(!el)return;
    el.textContent=el.textContent.replace(/(نسخة\s*[0-9.]+)\s*—\s*.*$/,"$1 — "+bd)})}catch(e){}}
-function sysPrompt(extra){return (extra||BASE)+toolsBrief()+(mode==="tr"?"":"\nلو السؤال فيه جمع أو إجمالي أو حساب لأرقام (من مستند أو رسالة)، اكتب المعادلة كاملة في سطر واحد بالشكل: رقم + رقم + رقم = الناتج، ومتكتبش ناتج جمع من غير المعادلة.")+"\nالتاريخ والوقت دلوقتي في القاهرة: "+nowStr()+"."+(S.mem?"\nمعلومات عن المستخدم (من عنده): "+S.mem:"")}
+function sysPrompt(extra){
+ const _b=(extra||BASE)+toolsBrief()+(mode==="tr"?"":"\nلو السؤال فيه جمع أو إجمالي أو حساب لأرقام (من مستند أو رسالة)، اكتب المعادلة كاملة في سطر واحد بالشكل: رقم + رقم + رقم = الناتج، ومتكتبش ناتج جمع من غير المعادلة.")+"\nالتاريخ والوقت دلوقتي في القاهرة: "+nowStr()+"."+(S.mem?"\nمعلومات عن المستخدم (من عنده): "+S.mem:"");
+ // وضع الترجمة: القاعدة دي بتيجي في الآخر عشان تسبق قاعدة اللغة العامة
+ if(mode==="tr")return _b+"\n\n--- قاعدة أخيرة إلزامية، بتسبق كل اللي فوق ---\nالمطلوب ترجمة مش رد. اكتب الترجمة باللغة الهدف بس: لو النص عربي اكتب إنجليزي، ولو مش عربي اكتب عربي فصحى واضح. ممنوع تكتب أي كلمة بلغة النص الأصلي (غير الأسماء العلم والأرقام)، وممنوع تلخص أو تشرح أو تحسب أي حاجة. متبدأش بأي مقدمة.";
+ return _b;
+}
 const LEGALRE=/(مادة|مواد|قانون|قوانين|محكمة|لائحة|توكيل|محضر|شهر\s*عقاري|جنحة|جناية|نيابة|عقد|إيجار|ايجار|إيصال|شيك)/;
 const NUMRE=/[0-9٠-٩]/;
 function legalWarn(text,msgs){let q="";try{q=(msgs||[]).filter(m=>m&&m.role==="user").map(m=>typeof m.content==="string"?m.content:(Array.isArray(m.content)?m.content.filter(c=>c&&c.type==="text").map(c=>c.text).join(" "):"")).join(" ")}catch(e){}
