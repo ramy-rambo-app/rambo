@@ -113,18 +113,18 @@ function statRoute(pathname) {
   const k = p.replace(/^\//, "").split("/")[0];
   return COUNT_ROUTES.indexOf(k) >= 0 ? k : "";
 }
-async function bump(env, route) {
+async function bump(env, route, add) {
   try {
     if (!env.PUSH || !route) return;
     const now = new Date(Date.now() + 2 * 3600 * 1000); // القاهرة UTC+2
     const day = now.toISOString().slice(0, 10);
     const hour = String(now.getUTCHours());
-    // مفتاح لكل مسار لوحده: الكتابة على مفتاح واحد مشتركة كانت بتضيّع عدّ (آخر كتابة بتغطي اللي قبلها)
     const key = "stat:" + day + ":" + route;
     let cur = null;
     try { cur = await env.PUSH.get(key, "json"); } catch (e) { cur = null; }
-    if (!cur || typeof cur !== "object") cur = { n: 0, hours: {} };
+    if (!cur || typeof cur !== "object") cur = { n: 0, cin: 0, cout: 0, hours: {} };
     cur.n = (Number(cur.n) || 0) + 1;
+    if (add) { cur.cin = (Number(cur.cin) || 0) + (Number(add.in) || 0); cur.cout = (Number(cur.cout) || 0) + (Number(add.out) || 0); }
     cur.hours[hour] = (Number(cur.hours[hour]) || 0) + 1;
     const raw = JSON.stringify(cur);
     if (raw.length > 6000) return;
@@ -153,6 +153,7 @@ export default {
             const v = await env.PUSH.get(k.name, "json");
             if (!v) continue;
             out.routes[route] = Number(v.n) || 0;
+            if (v.cin || v.cout) { out.chars = out.chars || {}; out.chars[route] = { in: Number(v.cin) || 0, out: Number(v.cout) || 0 }; }
             const hs = v.hours || {};
             for (const h in hs) { out.hours[h] = out.hours[h] || {}; out.hours[h][route] = hs[h]; }
           }
@@ -163,7 +164,8 @@ export default {
     }
     if (req.method !== "POST") return json(req, { error: "post only" }, 405);
     let body; try { body = await req.json(); } catch (e) { return json(req, { error: "bad json" }, 400); }
-    try { const __r = statRoute(url.pathname); if (__r) await bump(env, __r); } catch (e) {}
+    let __CIN = 0, __COUT = 0;
+    try { const __r = statRoute(url.pathname); if (__r && __r !== "chat") await bump(env, __r, null); } catch (e) {}
     try {
       /* ---------- بحث من السيرفر (بديل مستقل عن Jina لما بيرفض) ---------- */
       if (url.pathname === "/search") {
@@ -281,6 +283,9 @@ export default {
       if (url.pathname === "/chat") {
         const model = TEXT_MODELS[body.model] || TEXT_MODELS.fast;
         const messages = (body.messages || []).slice(-24);
+        let __cin = 0;
+        try { for (const m of messages) { const c = m && m.content; __cin += typeof c === "string" ? c.length : JSON.stringify(c || "").length; } } catch (e) {}
+        let __cout = 0;
         const opts = { messages, stream: true, max_tokens: Math.min(body.max_tokens || 2048, 4096), temperature: body.temperature ?? 0.5 };
         let stream;
         try { stream = await env.AI.run(model, opts); }
@@ -302,8 +307,11 @@ export default {
               let j; try { j = JSON.parse(p); } catch (e) { continue; }
               let t = j.response;
               if (t == null && j.choices && j.choices[0]) { const d = j.choices[0].delta || {}; t = d.content; }
-              if (t != null && t !== "") ctl.enqueue(enc.encode("data: " + JSON.stringify({ t: String(t) }) + "\n\n"));
+              if (t != null && t !== "") { __cout += String(t).length; ctl.enqueue(enc.encode("data: " + JSON.stringify({ t: String(t) }) + "\n\n")); }
             }
+          },
+          async flush() {
+            try { await bump(env, "chat", { in: __cin, out: __cout }); } catch (e) {}
           }
         });
         return new Response(stream.pipeThrough(ts), { headers: cors(req, { "content-type": "text/event-stream", "cache-control": "no-store" }) });
