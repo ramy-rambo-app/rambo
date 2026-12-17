@@ -1826,5 +1826,14 @@ document.addEventListener('click',function(e){
  document.addEventListener("keydown",onKey);
  document.body.appendChild(ov);
 },true);
+// أقصى ارتفاع للصورة = ارتفاع منطقة المحادثة الفعلي (مش نسبة ثابتة من الشاشة)
+function imgMaxFit(){
+ try{
+  const log=$("log");if(!log)return;
+  const h=Math.max(180,Math.floor(log.clientHeight-70));
+  document.documentElement.style.setProperty("--imgmax",h+"px");
+ }catch(e){}
+}
+try{imgMaxFit();addEventListener("resize",imgMaxFit);setTimeout(imgMaxFit,800);setTimeout(imgMaxFit,2500)}catch(e){}
 function __vsync(){try{var a=document.getElementById('verSet'),b=document.getElementById('verLine');if(a&&b)a.textContent=b.textContent}catch(e){}}
 try{if(document.readyState!=='loading')__vsync();else document.addEventListener('DOMContentLoaded',__vsync)}catch(e){}
