@@ -1827,6 +1827,18 @@ document.addEventListener('click',function(e){
  document.body.appendChild(ov);
 },true);
 // أقصى ارتفاع للصورة = ارتفاع منطقة المحادثة الفعلي (مش نسبة ثابتة من الشاشة)
+// فقاعة فيها صورة بس: تاخد عرض الصورة مش عرض الشاشة
+function fitImgBubbles(){
+ try{
+  document.querySelectorAll("#log .m").forEach(function(el){
+   if(!el.querySelector("img"))return;
+   const c=el.cloneNode(true);
+   c.querySelectorAll("button,a,video").forEach(function(n){try{n.remove()}catch(e){}});
+   const t=(c.textContent||"").replace(/\s+/g," ").trim();
+   if(t.length<30)el.classList.add("imgonly");else el.classList.remove("imgonly");
+  });
+ }catch(e){}
+}
 function imgMaxFit(){
  try{
   const log=$("log");if(!log)return;
