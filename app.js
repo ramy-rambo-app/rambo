@@ -252,6 +252,7 @@ function modesUI(){}
 function showRecBar(on){$("modes").innerHTML="";if(on){const b=document.createElement("button");b.className="chip on";b.id="chipRec";b.textContent="وقّف وطلّع التقرير";b.onclick=toggleRec;$("modes").appendChild(b)}}
 // ---------- network helpers
 async function post(url,body,signal){const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal});if(r.ok)return r;throw new Error("HTTP "+r.status+" "+(await r.text()).slice(0,160))}
+function fixLatinNum(s){try{return String(s||"").replace(/\b(Article|Section|Paragraph|Clause|Law|No\.|Resolution|Recommendation|Ordinance|Decree)(\d)/g,"$1 $2")}catch(e){return s}}
 function clean(t){return (t||"").replace(/<think>[\s\S]*?<\/think>/g,"").replace(/\((رامبو ولّد|ملاحظة داخلية)[^)]*\)?/g,"").trim()}
 const noRE={};
 function nowStr(){try{return new Date().toLocaleString("ar-EG",{timeZone:"Africa/Cairo",dateStyle:"full",timeStyle:"short"})}catch(e){return ""}}
@@ -309,7 +310,7 @@ function fixVerDates(ids){
 function sysPrompt(extra){
  const _b=(extra||BASE)+toolsBrief()+(mode==="tr"?"":"\nلو السؤال فيه جمع أو إجمالي أو حساب لأرقام (من مستند أو رسالة)، اكتب المعادلة كاملة في سطر واحد بالشكل: رقم + رقم + رقم = الناتج، ومتكتبش ناتج جمع من غير المعادلة.")+"\nالتاريخ والوقت دلوقتي في القاهرة: "+nowStr()+"."+(S.mem?"\nمعلومات عن المستخدم (من عنده): "+S.mem:"");
  // وضع الترجمة: القاعدة دي بتيجي في الآخر عشان تسبق قاعدة اللغة العامة
- if(mode==="tr")return _b+"\n\n--- قاعدة أخيرة إلزامية، بتسبق كل اللي فوق ---\nالمطلوب ترجمة مش رد. اكتب الترجمة باللغة الهدف بس: لو النص عربي اكتب إنجليزي، ولو مش عربي اكتب عربي فصحى واضح. ممنوع تكتب أي كلمة بلغة النص الأصلي (غير الأسماء العلم والأرقام)، وممنوع تلخص أو تشرح أو تحسب أي حاجة. متبدأش بأي مقدمة.";
+ if(mode==="tr")return _b+"\n\n--- قاعدة أخيرة إلزامية، بتسبق كل اللي فوق ---\nالمطلوب ترجمة مش رد. اكتب الترجمة باللغة الهدف بس: لو النص عربي اكتب إنجليزي، ولو مش عربي اكتب عربي فصحى واضح. ممنوع تكتب أي كلمة بلغة النص الأصلي (غير الأسماء العلم والأرقام)، وممنوع تلخص أو تشرح أو تحسب أي حاجة. متبدأش بأي مقدمة."+"\nقاعدة النفي والحدود (مهمة في النصوص القانونية): ترجم أداة النفي والحد زي ما هي — no fewer than / no less than = «لا يقل عن»، at least = «على الأقل»، not more than = «لا يزيد عن»، up to = «حتى»، fewer than = «أقل من». ممنوع تحذف «لا» أو تعكس المعنى. ونفس الكلام في الاتجاه التاني: «لا يقل عن» = no fewer than مش fewer than.";
  return _b;
 }
 const LEGALRE=/(مادة|مواد|قانون|قوانين|محكمة|لائحة|توكيل|محضر|شهر\s*عقاري|جنحة|جناية|نيابة|عقد|إيجار|ايجار|إيصال|شيك)/;
@@ -1104,6 +1105,7 @@ async function send(text,imgData,opts){
   if(imgData&&outN&&txtWanted&&!flatPic&&!quotedTxt){outN=outN+"\n\n(مش قادر أقرا النص اللي في الصورة بدقة، فمش هحاول أنقله — راجع الصورة بنفسك لو النص أو الأرقام مهمة.)"}
   if(window.__weak){outN=outN+"\n\n(ملحوظة: الموديل الأقوى مش متاح دلوقتي — الحصة المجانية ضربت سقف — فالجواب ده من موديل أصغر وممكن يكون أقل تفصيل.)";window.__weak=0}
   if(window.__quotaNote){outN=outN+"\n\n(الحصة المجانية اليومية خلصت — الرد ده من مسار تاني، وممكن يبقى أبسط أو أقل تفصيل. بترجع بكرة.)";window.__quotaNote=0}
+  if(mode==="tr")outN=fixLatinNum(outN);
   if(newsInfo){
    const nw=newsInfo.newest;
    if(nw&&nw.age!==null){const pre=nw.age>3?("أحدث حاجة لقيتها بتاريخ "+nw.date+" — مفيش حاجة أحدث من كده النهارده.\n\n"):("أحدث مصدر لقيته بتاريخ "+nw.date+".\n\n");if(outN.indexOf("أحدث")!==0)outN=pre+outN}
