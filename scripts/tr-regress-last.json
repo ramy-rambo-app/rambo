@@ -1,10 +1,10 @@
 {
-  "at": "2026-12-18T10:42:36.111Z",
+  "at": "2026-12-18T12:43:10.720Z",
   "skipped": true,
   "reason": "quota",
   "gate": {
-    "neurons": 2698,
-    "pct": 27,
+    "neurons": 2901,
+    "pct": 29,
     "maxPct": 20,
     "skip": true
   },
