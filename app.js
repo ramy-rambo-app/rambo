@@ -564,10 +564,20 @@ function lawFilter(q,items){
  const mLaw=qq.match(/(قانون|لائح(?:ة|ه)|قرار)\s+(?:ال)?([^\s،.,:;()\[\]]{2,24})/);
  if(!mArt||!mLaw)return list; // مفيش رقم مادة أو اسم قانون → مانفلترش، نسيب السلوك القديم
  const num=mArt[1], lawName=arNorm(mLaw[1]+" "+mLaw[2]);
- const numRe=new RegExp("(^|[^0-9])"+num+"([^0-9]|$)");
+ // الرقم لازم يكون رقم المادة نفسه: «36 9» مش المادة ٩، دي ٣٦٩ اتقسمت بمسافة في الملخص
+ function numInHay(hay,n){
+  // رقم المادة ممكن ييجي مقسوم بمسافة في الملخص («٣٦٩» → «36 9»)، فبنسيب مسافة اختيارية بين الأرقام
+  const re=new RegExp(n.split("").join("\\s?"),"g");let m;
+  while((m=re.exec(hay))){
+   const before=hay.slice(Math.max(0,m.index-2),m.index);
+   const after=hay.slice(m.index+m[0].length,m.index+m[0].length+2);
+   if(!/[0-9]/.test(before.replace(/\s+$/,"").slice(-1))&&!/[0-9]/.test(after.replace(/^\s+/,"").slice(0,1)))return true;
+  }
+  return false;
+ }
  return list.filter(function(x){
   const hay=arNorm((x.t||"")+" "+(x.s||"")+" "+(x.u||""));
-  return numRe.test(hay)&&hay.indexOf(lawName)>-1;
+  return numInHay(hay,num)&&hay.indexOf(lawName)>-1;
  });
 }
 async function researchContext(q,d){
