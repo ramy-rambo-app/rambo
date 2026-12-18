@@ -19,7 +19,8 @@ const CASES = [
   { name: 'أرقام ووحدة', dir: 'ar2en', text: 'يُسلّم التقرير خلال ٣٠ يوماً من تاريخ النشر.', must: [/30\s*days/i] },
   { name: 'تاريخ هجري وميلادي', dir: 'ar2en', text: 'صدر في ١٥ رمضان ١٤٤٧ هـ الموافق ٣ مارس ٢٠٢٦.', must: [/1447/, /2026/] },
   { name: 'نفي الحد الأدنى (عكسي)', dir: 'en2ar', text: 'The review shall cover no fewer than 623 violations in each governorate.', must: [/لا يقل عن\s*623|على الأقل\s*623|لا أقل من\s*623/] },
-  { name: 'حد أعلى', dir: 'en2ar', text: 'The number of workers shall not exceed 1,037 in each establishment.', must: [/لا يزيد عن|لا يتجاوز|لا تزيد عن|لا يجب أن يتجاوز|بحد أقصى/] },
+  // «يجب ألا يزيد» صيغة صحيحة لنفي الحد الأعلى زي «لا يتجاوز»، فمينفعش تفشل الاختبار (حصلت ١٨ ديسمبر وطلّعت إنذار كاذب)
+  { name: 'حد أعلى', dir: 'en2ar', text: 'The number of workers shall not exceed 1,037 in each establishment.', must: [/(لا|ألا)\s*(يجوز\s*أن\s*|يمكن\s*أن\s*)?(ي|ت)(زيد|تجاوز)|بحد أقصى/] },
   { name: 'اسم قانون ومادة (عكسي)', dir: 'en2ar', text: 'Article 12 of Law No. 187 of 2023 shall apply.', must: [/المادة\s*12/, /187/, /2023/] },
 ];
 
@@ -49,13 +50,23 @@ async function translate(text) {
   return { text: out.trim() };
 }
 
-// لو النهاردة استهلكنا كتير، الاختبار بيتخطى (مش فشل) عشان ما ياكلش الحصة
+// فرامل الحصة: لو النهاردة عدّينا ٢٥٪ من الحصة المجانية، الاختبار يتحول يدوي لآخر اليوم (يتخطى، مش يفشل)
+// ملاحظة: عدّاد /stats بيتأخر شوية (KV)، فالنسبة ممكن تكون أقل من الحقيقي بفرق بسيط
 try {
-  const st = await (await fetch(WORKER + '/stats')).json();
-  const used = (st.routes && st.routes.chat) || 0;
-  const MAX = Number(process.env.RAMBO_REGRESS_MAX_CHAT || 25);
-  if (used > MAX) { console.log('SKIP: chat calls today = ' + used + ' (>25), regression not run'); process.exit(0); }
-} catch (e) {}
+  const st = await (await fetch(WORKER + '/stats', { headers: { origin: 'https://ramy-rambo-app.github.io' } })).json();
+  const ch = (st.chars && st.chars.chat) || {};
+  // نفس حساب كلاودفلير: ٢٦٦٦٨ نيورون لكل مليون توكن داخل، ٢٠٤٨٠٥ لكل مليون خارج، والتوكن ≈ ٤ حروف
+  const neurons = ((ch.in || 0) / 4) / 1e6 * 26668 + ((ch.out || 0) / 4) / 1e6 * 204805;
+  const pct = neurons / 10000 * 100;
+  const MAXPCT = Number(process.env.RAMBO_REGRESS_MAX_PCT || 25);
+  if (pct >= MAXPCT) {
+    console.log('SKIP: daily neurons = ' + Math.round(neurons) + ' (' + pct.toFixed(1) + '% of 10000) >= ' + MAXPCT + '% — regression is manual for the rest of today');
+    process.exit(0);
+  }
+  console.log('quota gate: ' + Math.round(neurons) + ' neurons today (' + pct.toFixed(1) + '%)');
+} catch (e) {
+  console.log('quota gate: could not read /stats (' + (e && e.message) + ')');
+}
 
 let failed = 0, skipped = false;
 const report = [];
