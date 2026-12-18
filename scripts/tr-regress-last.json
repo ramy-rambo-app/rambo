@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-18T02:42:50.013Z",
+  "at": "2026-12-18T02:45:53.152Z",
   "skipped": false,
   "failed": 0,
   "total": 10,
@@ -23,7 +23,7 @@
       "dir": "ar2en",
       "ok": true,
       "problems": [],
-      "out": "The provisions shall apply to all establishments except in emergency situations."
+      "out": "The provisions shall apply to all establishments except in emergency cases."
     },
     {
       "case": "دون",
@@ -58,7 +58,7 @@
       "dir": "en2ar",
       "ok": true,
       "problems": [],
-      "out": "يجب أن يشمل الاستعراض لا يقل عن 623 انتهاكا في كل محافظة."
+      "out": "ينبغي أن تغطي المراجعة لا يقل عن 623 انتهاكا في كل محافظة."
     },
     {
       "case": "حد أعلى",
