@@ -552,11 +552,29 @@ async function lawsItems(q){
   return r;
  }catch(e){return {down:true}}
 }
+// بوابة القانون بترجع نتايج قريبة من كلمات السؤال بس مش على السؤال نفسه (١٨ ديسمبر: سؤال عن مادة ١٨٧
+// في قانون العقوبات رجّع دعوى دستورية وقرار تخصيم). بنمرر للموديل بس النتيجة اللي فيها رقم المادة
+// واسم القانون المطلوب مع بعض. لو مفيش، بنمرر ولا حاجة — والرد الصادق «مش متأكد» أفضل من نص مش على السؤال.
+function arDigits(s){return String(s||"").replace(/[\u0660-\u0669]/g,function(d){return String(d.charCodeAt(0)-0x0660)}).replace(/[\u06F0-\u06F9]/g,function(d){return String(d.charCodeAt(0)-0x06F0)})}
+function arNorm(s){return arDigits(s||"").replace(/[\u064B-\u0652]/g,"").replace(/[\u0623\u0625\u0622]/g,"\u0627").replace(/\u0649/g,"\u064A").replace(/\u0629/g,"\u0647").replace(/(^|\s)\u0627\u0644/g,"$1").replace(/\s+/g," ").trim()}
+function lawFilter(q,items){
+ const list=items||[];if(!list.length)return list;
+ const qq=arDigits(q||"");
+ const mArt=qq.match(/ماد(?:ة|ه)\s*(?:رقم\s*)?(\d{1,4})/);
+ const mLaw=qq.match(/(قانون|لائح(?:ة|ه)|قرار)\s+(?:ال)?([^\s،.,:;()\[\]]{2,24})/);
+ if(!mArt||!mLaw)return list; // مفيش رقم مادة أو اسم قانون → مانفلترش، نسيب السلوك القديم
+ const num=mArt[1], lawName=arNorm(mLaw[1]+" "+mLaw[2]);
+ const numRe=new RegExp("(^|[^0-9])"+num+"([^0-9]|$)");
+ return list.filter(function(x){
+  const hay=arNorm((x.t||"")+" "+(x.s||"")+" "+(x.u||""));
+  return numRe.test(hay)&&hay.indexOf(lawName)>-1;
+ });
+}
 async function researchContext(q,d){
  d&&setA(d,"بدور في النت... ");
  let law=null;
  if(LEGALRE.test(String(q||""))){d&&setA(d,"بشوف بوابة القانون... ");try{law=await lawsItems(q)}catch(e){law=null}}
- const lawRes=(law&&law.items)?law.items:[];
+ const lawRes=lawFilter(q,(law&&law.items)?law.items:[]);
  // المصادر كلها بترقيم واحد متصل: البوابة الأول وبعدها الويب، عشان الموديل ما يتلخبطش
  const HEAD="ملخصات من بوابة مصر للقانون والقضاء (laweg.net) — دي ملخصات الناشر، مش نص القانون الكامل. انقل اسم القانون ورقمه وسنته زي ما هو مكتوب بالحرف، ومتضيفش أرقام مواد أو سنوات مش موجودة في النص ده:";
  const mk=function(intro,webItems,body){
