@@ -1,8 +1,15 @@
 {
-  "at": "2026-12-18T02:45:53.152Z",
+  "at": "2026-12-18T02:48:07.268Z",
   "skipped": false,
   "failed": 0,
   "total": 10,
+  "alert": false,
+  "gate": {
+    "neurons": 1190,
+    "pct": 11.9,
+    "maxPct": 20,
+    "skip": false
+  },
   "report": [
     {
       "case": "نفي الحد الأدنى",
@@ -23,7 +30,7 @@
       "dir": "ar2en",
       "ok": true,
       "problems": [],
-      "out": "The provisions shall apply to all establishments except in emergency cases."
+      "out": "The provisions shall apply to all establishments except in emergency situations."
     },
     {
       "case": "دون",
@@ -58,7 +65,7 @@
       "dir": "en2ar",
       "ok": true,
       "problems": [],
-      "out": "ينبغي أن تغطي المراجعة لا يقل عن 623 انتهاكا في كل محافظة."
+      "out": "يجب أن يغطي الاستعراض لا يقل عن 623 انتهاكا في كل محافظة."
     },
     {
       "case": "حد أعلى",
@@ -72,7 +79,7 @@
       "dir": "en2ar",
       "ok": true,
       "problems": [],
-      "out": "المادة 12 من القانون رقم 187 لسنة 2023 تنطبق."
+      "out": "المادة 12 من القانون رقم 187 لسنة 2023 سوف يتم تطبيقها."
     }
   ]
 }
