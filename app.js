@@ -255,7 +255,12 @@ function render(){ try{imgMaxFit()}catch(e){}$("log").innerHTML="";const c=cur()
 function modesUI(){}
 function showRecBar(on){$("modes").innerHTML="";if(on){const b=document.createElement("button");b.className="chip on";b.id="chipRec";b.textContent="وقّف وطلّع التقرير";b.onclick=toggleRec;$("modes").appendChild(b)}}
 // ---------- network helpers
-async function post(url,body,signal){const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal});if(r.ok)return r;throw new Error("HTTP "+r.status+" "+(await r.text()).slice(0,160))}
+async function post(url,body,signal,ms){
+ // مهلة على أي نداء POST: من غيرها قراءة صفحة في وضع البحث كانت تقدر تعلّق المستخدم من غير نهاية (١٨ ديسمبر)
+ let ctl2=signal,t2=null;
+ if(!signal&&ms){ctl2=new AbortController();t2=setTimeout(()=>{try{ctl2.abort()}catch(e){}},ms)}
+ try{const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:ctl2});if(r.ok)return r;throw new Error("HTTP "+r.status+" "+(await r.text()).slice(0,160))}
+ finally{if(t2)clearTimeout(t2)}}
 function fixLatinNum(s){try{return String(s||"").replace(/\b(Article|Section|Paragraph|Clause|Law|No\.|Resolution|Recommendation|Ordinance|Decree)(\d)/g,"$1 $2").replace(/\b(of|in|year|No)(\d)/g,"$1 $2")}catch(e){return s}}
 function clean(t){return (t||"").replace(/<think>[\s\S]*?<\/think>/g,"").replace(/\((رامبو ولّد|ملاحظة داخلية)[^)]*\)?/g,"").trim()}
 const noRE={};
@@ -605,7 +610,7 @@ async function researchContext(q,d){
  const readOne=async r=>{
   try{const t=await jina(r.u,12000);const pg=readPage(t);if(pg.text)return pg}catch(e){}
   // مسار تاني مستقل: قراءة الصفحة من سيرفر رامبو بدل Jina
-  try{const rr=await post(CF+"/fetch",{url:r.u});const j=await rr.json();
+  try{const rr=await post(CF+"/fetch",{url:r.u},null,9000);const j=await rr.json();
    if(j&&j.pdf&&j.b64){
     try{const bin=atob(j.b64);const arr=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
      const f=new File([arr],"doc.pdf",{type:"application/pdf"});
@@ -616,13 +621,16 @@ async function researchContext(q,d){
    }
    if(j&&j.text&&String(j.text).length>200)return {text:pageSlice(String(j.text),2600,1400),js:false}}catch(e){}
   return {text:"",js:false}};
- let pages=await Promise.all(cand.map(readOne));
+ // سقف زمني على المرحلة كلها: أي صفحة تعلّق، بنكمل بالباقي بدل ما المستخدم يستنى من غير نهاية
+ const readAll=list=>Promise.all(list.map(readOne));
+ const raceMs=(pr,ms,fb)=>Promise.race([pr,new Promise(res=>setTimeout(()=>res(fb),ms))]);
+ let pages=await raceMs(readAll(cand),16000,cand.map(()=>({text:"",js:false})));
  let ok=cand.flatMap((r,i)=>pages[i].text?[{r,p:pages[i].text}]:[]);
  // Jina بيرفض الطلبات المتكررة بسرعة، فبنعيد مرة واحدة على الصفحات اللي فشلت قبل ما نستسلم
  if(ok.length<cand.length){
   await sleep(1500);
   const retry=[];for(let i=0;i<cand.length;i++)if(!pages[i].text)retry.push(i);
-  if(retry.length){d&&setA(d,"بجرب أقرا الصفحات تاني... ");const again=await Promise.all(retry.map(i=>readOne(cand[i])));retry.forEach((i,k)=>{if(again[k].text)pages[i]=again[k]})}
+  if(retry.length){d&&setA(d,"بجرب أقرا الصفحات تاني... ");const again=await raceMs(Promise.all(retry.map(i=>readOne(cand[i]))),10000,retry.map(()=>({text:"",js:false})));retry.forEach((i,k)=>{if(again&&again[k]&&again[k].text)pages[i]=again[k]})}
   ok=cand.flatMap((r,i)=>pages[i].text?[{r,p:pages[i].text}]:[]);
  }
  if(!ok.length){
