@@ -1,7 +1,7 @@
 {
-  "at": "2026-12-17T12:56:02.265Z",
+  "at": "2026-12-18T02:40:30.580Z",
   "skipped": false,
-  "failed": 0,
+  "failed": 1,
   "total": 10,
   "report": [
     {
@@ -16,21 +16,21 @@
       "dir": "ar2en",
       "ok": true,
       "problems": [],
-      "out": "The minister may not issue the decision except after the approval of the committee."
+      "out": "The minister shall not issue the decision except after the approval of the committee."
     },
     {
       "case": "باستثناء",
       "dir": "ar2en",
       "ok": true,
       "problems": [],
-      "out": "The provisions shall apply to all establishments, except in emergency situations."
+      "out": "The provisions shall apply to all establishments except in emergency cases."
     },
     {
       "case": "دون",
       "dir": "ar2en",
       "ok": true,
       "problems": [],
-      "out": "Operation is prohibited without prior licensing."
+      "out": "Operation without prior licensing is prohibited."
     },
     {
       "case": "مادة وقانون",
@@ -63,9 +63,11 @@
     {
       "case": "حد أعلى",
       "dir": "en2ar",
-      "ok": true,
-      "problems": [],
-      "out": "يجب ألا يتجاوز عدد العمال 1037 في كل منشأة."
+      "ok": false,
+      "problems": [
+        "missing /لا يزيد عن|لا يتجاوز|لا تزيد عن|لا يجب أن يتجاوز|بحد أقصى/"
+      ],
+      "out": "يجب ألا يزيد عدد العمال عن 1037 في كل منشأة."
     },
     {
       "case": "اسم قانون ومادة (عكسي)",
