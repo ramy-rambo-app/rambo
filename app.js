@@ -1687,19 +1687,22 @@ async function meetingReport(text,c){
   let act=await askOK(SY,TASKP,40);
   // لو قسم المهام رجع فاضي بسبب انشغال السيرفر، بنعيد المحاولة مرتين قبل ما نسلّم تقرير ناقص.
   for(let k=0;k<1&&!act;k++){await sleep(3000);setA(d,"المهام مش جاهزة، بحاول تاني...");act=await askOK(SY,TASKP,40)}
+  setA(d,"بجمع الأرقام... ");
+  const nums=await askOK(SY,"قاعدة إلزامية: اكتب بالعربي بالكامل، وممنوع أي حروف لاتينية أو كلمة إنجليزية جوه الجمل العربي.\nاستخرج كل رقم في نص الاجتماع — مبلغ، نسبة، تاريخ، كمية، وقت — واكتب كل رقم في سطر بالشكل: الرقم — إيه اللي بيخصه. ممنوع تكتب رقم مش في النص وممنوع تحسب حاجة. لو مفيش أرقام خالص اكتب: مفيش أرقام.\n\n"+notes,40);
   const missNames=[];
   const fmtB=function(v){return String(v||"").replace(/\s+-\s+/g,"\n- ").replace(/\n{2,}/g,"\n").trim()};
   const sum2=arClean(fmtB(sum)),dec2=arClean(fmtB(dec)),act2=arClean(fmtB(act));
   const sec=function(title,val){if(val&&String(val).trim())return title+"\n"+String(val).trim();missNames.push(title.replace(/^[^\u0600-\u06FF]+/,"").trim());return title+"\n—"};
   const rep0=sec("ملخص تنفيذي",sum2)+"\n\n"+sec("القرارات",dec2)+"\n\n"+sec("المهام",act2);
-  const rep=rep0+(missNames.length?"\n\n(تنبيه: مش جاهز دلوقتي: "+missNames.join("، ")+" — السيرفر المجاني كان مشغول. اضغط «حاول تاني».)":"");
+  const numSec=(nums&&!/^\s*مفيش أرقام\s*$/.test(String(nums).trim()))?sec("الأرقام",arClean(fmtB(nums))):"";
+  const rep=rep0+(numSec?"\n\n"+numSec:"")+(missNames.length?"\n\n(تنبيه: مش جاهز دلوقتي: "+missNames.join("، ")+" — السيرفر المجاني كان مشغول. اضغط «حاول تاني».)":"");
   c.m.push({r:"assistant",c:rep});save();d.textContent=rep;d.classList.add("meeting-report");acts(d,rep);
   if(missNames.length){
    const btn=document.createElement("button");btn.className="chip";btn.textContent="حاول تاني";
    btn.onclick=async()=>{if(busy)return;btn.disabled=true;btn.textContent="بحاول...";
     try{
      const r2=await askOK(SY,TASKP,40);
-     if(r2){const fixed=rep0.replace(/المهام\n—\s*$/,"المهام\n"+arClean(fmtB(r2)).trim());d.textContent=fixed;d.classList.add("meeting-report");c.m[c.m.length-1].c=fixed;save();btn.remove();hint("تمام — قسم المهام اتعمله")}
+     if(r2){const fixed=rep0.replace(/المهام\n—\s*$/,"المهام\n"+arClean(fmtB(r2)).trim())+(numSec?"\n\n"+numSec:"");d.textContent=fixed;d.classList.add("meeting-report");c.m[c.m.length-1].c=fixed;save();btn.remove();hint("تمام — قسم المهام اتعمله")}
      else{btn.disabled=false;btn.textContent="حاول تاني";hint("السيرفر لسه مشغول — جرّب بعد شوية")}
     }catch(e){btn.disabled=false;btn.textContent="حاول تاني"}
    };
