@@ -1,14 +1,85 @@
 {
-  "at": "2026-12-19T15:39:35.067Z",
-  "skipped": true,
-  "reason": "quota",
-  "gate": {
-    "neurons": 2847,
-    "pct": 28.5,
-    "maxPct": 20,
-    "skip": true
-  },
-  "failed": null,
+  "at": "2026-12-19T23:47:35.428Z",
+  "skipped": false,
+  "failed": 0,
   "total": 10,
-  "report": []
+  "alert": false,
+  "gate": {
+    "neurons": 0,
+    "pct": 0,
+    "maxPct": 20,
+    "skip": false
+  },
+  "report": [
+    {
+      "case": "نفي الحد الأدنى",
+      "dir": "ar2en",
+      "ok": true,
+      "problems": [],
+      "out": "No fewer than 623 violations in each governorate."
+    },
+    {
+      "case": "لا يجوز",
+      "dir": "ar2en",
+      "ok": true,
+      "problems": [],
+      "out": "The minister shall not issue the decision except after the approval of the committee."
+    },
+    {
+      "case": "باستثناء",
+      "dir": "ar2en",
+      "ok": true,
+      "problems": [],
+      "out": "The provisions shall apply to all establishments, except in emergency situations."
+    },
+    {
+      "case": "دون",
+      "dir": "ar2en",
+      "ok": true,
+      "problems": [],
+      "out": "Operation without prior licensing is prohibited."
+    },
+    {
+      "case": "مادة وقانون",
+      "dir": "ar2en",
+      "ok": true,
+      "problems": [],
+      "out": "Article 187 of Law No. 8 of 2023."
+    },
+    {
+      "case": "أرقام ووحدة",
+      "dir": "ar2en",
+      "ok": true,
+      "problems": [],
+      "out": "The report shall be submitted within 30 days from the date of publication."
+    },
+    {
+      "case": "تاريخ هجري وميلادي",
+      "dir": "ar2en",
+      "ok": true,
+      "problems": [],
+      "out": "It was issued on 15 Ramadan 1447 AH, corresponding to March 3,2026."
+    },
+    {
+      "case": "نفي الحد الأدنى (عكسي)",
+      "dir": "en2ar",
+      "ok": true,
+      "problems": [],
+      "out": "ينبغي أن يشمل الاستعراض لا يقل عن 623 انتهاكا في كل محافظة."
+    },
+    {
+      "case": "حد أعلى",
+      "dir": "en2ar",
+      "ok": true,
+      "problems": [],
+      "out": "يجب ألا يتجاوز عدد العمال 1037 في كل مؤسسة."
+    },
+    {
+      "case": "اسم قانون ومادة (عكسي)",
+      "dir": "en2ar",
+      "ok": true,
+      "problems": [],
+      "out": "المادة 12 من القانون رقم 187 لسنة 2023 سوف يتم تطبيقها."
+    }
+  ]
 }
