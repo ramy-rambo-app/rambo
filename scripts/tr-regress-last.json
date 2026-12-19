@@ -1,12 +1,12 @@
 {
-  "at": "2026-12-19T02:26:08.143Z",
+  "at": "2026-12-19T08:36:31.818Z",
   "skipped": false,
   "failed": 0,
   "total": 10,
   "alert": false,
   "gate": {
-    "neurons": 397,
-    "pct": 4,
+    "neurons": 901,
+    "pct": 9,
     "maxPct": 20,
     "skip": false
   },
@@ -30,7 +30,7 @@
       "dir": "ar2en",
       "ok": true,
       "problems": [],
-      "out": "The provisions shall apply to all establishments except in emergency cases."
+      "out": "The provisions shall apply to all establishments except in emergency situations."
     },
     {
       "case": "دون",
@@ -72,14 +72,14 @@
       "dir": "en2ar",
       "ok": true,
       "problems": [],
-      "out": "يجب ألا يتجاوز عدد العمال 1037 في كل مؤسسة."
+      "out": "يجب ألا يزيد عدد العمال عن 1037 في كل مؤسسة."
     },
     {
       "case": "اسم قانون ومادة (عكسي)",
       "dir": "en2ar",
       "ok": true,
       "problems": [],
-      "out": "المادة 12 من القانون رقم 187 لسنة 2023 تنطبق."
+      "out": "المادة 12 من القانون رقم 187 لسنة 2023 سوف يتم تطبيقها."
     }
   ]
 }
