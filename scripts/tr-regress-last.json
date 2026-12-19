@@ -1,12 +1,12 @@
 {
-  "at": "2026-12-19T08:36:31.818Z",
+  "at": "2026-12-19T08:38:39.573Z",
   "skipped": false,
   "failed": 0,
   "total": 10,
   "alert": false,
   "gate": {
-    "neurons": 901,
-    "pct": 9,
+    "neurons": 1285,
+    "pct": 12.9,
     "maxPct": 20,
     "skip": false
   },
@@ -30,14 +30,14 @@
       "dir": "ar2en",
       "ok": true,
       "problems": [],
-      "out": "The provisions shall apply to all establishments except in emergency situations."
+      "out": "The provisions shall apply to all establishments except in emergency cases."
     },
     {
       "case": "دون",
       "dir": "ar2en",
       "ok": true,
       "problems": [],
-      "out": "Operation without prior licensing is prohibited."
+      "out": "Operation is prohibited without prior licensing."
     },
     {
       "case": "مادة وقانون",
@@ -72,14 +72,14 @@
       "dir": "en2ar",
       "ok": true,
       "problems": [],
-      "out": "يجب ألا يزيد عدد العمال عن 1037 في كل مؤسسة."
+      "out": "يجب ألا يتجاوز عدد العمال 1037 في كل منشأة."
     },
     {
       "case": "اسم قانون ومادة (عكسي)",
       "dir": "en2ar",
       "ok": true,
       "problems": [],
-      "out": "المادة 12 من القانون رقم 187 لسنة 2023 سوف يتم تطبيقها."
+      "out": "المادة 12 من القانون رقم 187 لسنة 2023 تنطبق."
     }
   ]
 }
