@@ -1447,9 +1447,19 @@ const VID_ROUTES=[
  {name:"wan",land:false,base:WAN,fn:0,mk:(img,en,sec,land)=>[img,en,6,VID_NEG,Math.min(5,Math.max(2,sec)),1,1,Math.floor(Math.random()*1e9),false]},
  {name:"ltx",land:true,base:VSPACE,fn:2,mk:(img,en,sec,land)=>[en,img,land?512:832,land?832:512,Math.min(5,Math.max(2,sec)),Math.floor(Math.random()*1e9),"conv",false,false,false]}
 ];
+// الفيديو بيتبني من صورة أول لقطة، وموديل الصور بيحط بنت في الكادر من نفسه (١٩ ديسمبر: طلب عربية في
+// شارع بالليل، طلعت بنت في المقدمة في فيديوهين ورا بعض). لو المستخدم مذكرش شخص، بنقولها صريح.
+const PERSONRE=/شخص|أشخاص|اشخاص|بنت|راجل|ست\b|ولد|طفل|اطفال|أطفال|ناس|رجل|امرأة|امراه|عروسة|عريس|شاب|فتاة|شابة|عيل|بشر|انسان|إنسان|person|people|man\b|woman|boy|girl|child|pedestrian|human/i;
+function noPeople(en,q){
+ try{ if(PERSONRE.test(String(q||"")))return en;
+  const t=String(en||"").replace(/[.\s]+$/,"");
+  if(/no people|empty street|no pedestrians/i.test(t))return t+".";
+  return t+". Completely empty scene: no people, no pedestrians, no figures in the frame.";
+ }catch(e){return en}
+}
 async function stillForVideo(prompt){
  const clean=String(prompt||"").replace(/فيديو|فيديوهات|مقطع|ريل/g,"صورة");
- const en=addLandmarks(await toEnglish(clean,"image"),prompt);
+ const en=noPeople(addLandmarks(await toEnglish(clean,"image"),prompt),prompt);
  const asData=async u=>{const b=await (await fetch(u)).blob();if(!/image/.test(b.type))throw 0;return await new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(b)})};
  try{const r=await post(CF+"/image",{prompt:en},ctl&&ctl.signal);const b=await r.blob();return await new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(b)})}
  catch(e){if(ctl&&ctl.signal.aborted)throw e;
@@ -1501,7 +1511,7 @@ async function genVideo(prompt,imgFull,c){const d=bubble("a","بجهّز الف�
   const sec=Math.min(5,Math.max(2,parseInt((pNum.match(/(\d)\s*(ثواني|ثانية|ثانيه|ثانيتين|sec|s\b)/)||[])[1])||4));
   const land=/أفقي|افقي|landscape|عريض/.test(prompt||"");
   const cart=/كرتون|انيميشن|أنيميشن|رسوم متحركة|animat|cartoon/i.test(prompt||"");
-  let en=addLandmarks((await toEnglish(prompt,"video")).slice(0,520),prompt).slice(0,900);
+  let en=noPeople(addLandmarks((await toEnglish(prompt,"video")).slice(0,520),prompt),prompt).slice(0,900);
   if(cart&&!/cartoon|animated/i.test(en))en="3D animated cartoon style like a Pixar movie, NOT realistic, NOT live action. "+en;
   let src=imgFull;
   if(!src){setA(d,"برسم أول لقطة للفيديو... ");src=await stillForVideo(prompt)}
