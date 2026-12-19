@@ -1153,10 +1153,11 @@ async function send(text,imgData,opts){
   }
   // حارس الكتابة المختلطة: كلمة عربية جواها حروف لاتينية (أو العكس) بترجع رد مش نظيف — بنعيد مرة واحدة
   try{
-   if(/[\u0600-\u06FF][A-Za-z]|[A-Za-z][\u0600-\u06FF]/.test(outN)){
-    const fixM=[{role:"system",content:sysPrompt(MODES[mode].p||BASE)},{role:"user",content:"الرد ده فيه كلمة مختلطة (حروف عربية ولاتينية في نفس الكلمة). أعد كتابته بنفس المعنى وبنفس الأرقام والأسماء، بحروف سليمة من غير خلط:\n\n"+outN}];
+   // حروف صينية/يابانية/كورية في رد عربي = خلط برضه (١٩ ديسمبر: «هت\u5f00\u59cb ترتيب»)
+   if(/[\u0600-\u06FF][A-Za-z]|[A-Za-z][\u0600-\u06FF]|[\u4E00-\u9FFF\u3040-\u30FF\uAC00-\uD7AF]/.test(outN)){
+    const fixM=[{role:"system",content:sysPrompt(MODES[mode].p||BASE)},{role:"user",content:"الرد ده فيه كلمة مختلطة (حروف عربية ولاتينية في نفس الكلمة) أو حروف من لغة تانية (صيني/ياباني/كوري) جوه الجملة العربية. أعد كتابته بنفس المعنى وبنفس الأرقام والأسماء، بحروف سليمة من غير خلط:\n\n"+outN}];
     const out2=await askRetry(fixM,null,{temp:.2,signal:ctl&&ctl.signal});
-    if(out2&&!/[\u0600-\u06FF][A-Za-z]|[A-Za-z][\u0600-\u06FF]/.test(out2))outN=out2;
+    if(out2&&!/[\u0600-\u06FF][A-Za-z]|[A-Za-z][\u0600-\u06FF]|[\u4E00-\u9FFF\u3040-\u30FF\uAC00-\uD7AF]/.test(out2))outN=out2;
    }
   }catch(e){}
   outF=outN;
