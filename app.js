@@ -1179,7 +1179,9 @@ async function send(text,imgData,opts){
     const bud=_amounts(text);
     if(bud.length===1){
      const target=bud[0];
-     const raw=(outF.match(/[0-9\u0660-\u0669][0-9\u0660-\u0669٫.,]*\s*(?:جنيه|جنيها|جنيهًا|ج\.م)/g)||[]);
+     // سطر «المجموع:» اللي الموديل بيكتبه بيتحسب مرتين لو حسبناه مع مبالغ الأيام
+     const scan=outF.split("\n").filter(function(l){return !/المجموع/.test(l)}).join("\n");
+     const raw=(scan.match(/[0-9\u0660-\u0669][0-9\u0660-\u0669٫.,]*\s*(?:جنيه|جنيها|جنيهًا|ج\.م)/g)||[]);
      const nums=raw.map(function(t){return _numA(t.replace(/[^0-9\u0660-\u0669٫.,]/g,""))}).filter(function(v){return v!=null&&v>0});
      const sum=nums.reduce(function(a,b){return a+b},0);
      const f=function(n){try{return new Intl.NumberFormat("ar-EG",{maximumFractionDigits:2}).format(n)}catch(e){return String(n)}};
