@@ -1001,7 +1001,9 @@ async function send(text,imgData,opts){
  const existing=cur();
  if(hasLegacyDoc(existing)){bubble("a",OLD_DOC_NOTICE);return}
  if(!imgData){const result=calcAsk(text);if(result){if(!existing.m.length)existing.t=text.slice(0,40);existing.m.push({r:"user",c:text},{r:"assistant",c:result});render();save();return}}
- if(!imgData&&!lastPicPrompt&&text.length<160&&EDITV.test(text)&&PICTW.test(text)){const c0=cur();if(!c0.m.length)c0.t=text.slice(0,40);c0.m.push({r:"user",c:text});c0.m.push({r:"assistant",c:NOEDIT_ASK});render();save();return}
+ // «من غير ناس في الصورة» كانت بتتقري كطلب تعديل صورة، فطلب الفيديو كان بياخد رد «مفيش صورة عندي». بواب الطلب ده بقى مايشتغلش على طلبات التوليد (فيديو/صورة/حركة).
+ const _genReq=(()=>{try{const _m=detectIntent(text,imgData,null);return _m==="vid"||_m==="pic"||_m==="anim"}catch(e){return false}})();
+ if(!imgData&&!lastPicPrompt&&!_genReq&&text.length<160&&EDITV.test(text)&&PICTW.test(text)){const c0=cur();if(!c0.m.length)c0.t=text.slice(0,40);c0.m.push({r:"user",c:text});c0.m.push({r:"assistant",c:NOEDIT_ASK});render();save();return}
  if(isSexual(text)){const c0=cur();if(!c0.m.length)c0.t=text.slice(0,40);c0.m.push({r:"user",c:text});c0.m.push({r:"assistant",c:SEXUAL_REFUSE});render();save();return}
  mode=opts.mode||detectIntent(text,imgData,null);if(mode!=="chat")hint("فهمت إنك عايز: "+MODES[mode].n);
  const c=cur();busy=true;setBusy(true);ctl=new AbortController();
