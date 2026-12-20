@@ -29,6 +29,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
+      - name: أدوات الصور
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick
+          convert -version | head -1
+          ffmpeg -version | head -1
       - name: توليد الصور
         continue-on-error: true
         env:
