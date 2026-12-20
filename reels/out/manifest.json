@@ -1,0 +1,47 @@
+{
+  "at": "2026-12-20T20:14:30.301Z",
+  "target": "1072x1920",
+  "spacing_ms": 45000,
+  "items": [
+    {
+      "id": "test-01",
+      "ok": true,
+      "source": "pollinations",
+      "raw_bytes": 43391,
+      "final": "reels/out/test-01-1072x1920.jpg",
+      "ms": 4587,
+      "prompt": "cinematic vertical shot of a Cairo rooftop at sunset, warm golden light, city skyline, no people",
+      "raw_dims": "573x1027",
+      "final_dims": "1072x1920",
+      "final_bytes": 153470,
+      "watermark": "cropped bottom 6% (nologo=true لا يزال يطبع pollinations.ai)"
+    },
+    {
+      "id": "test-02",
+      "ok": true,
+      "raw_dims": "573x1027",
+      "final_dims": "1072x1920",
+      "raw_bytes": 56109,
+      "final": "reels/out/test-02-1072x1920.jpg",
+      "ms": 5678,
+      "prompt": "a glass cup of Egyptian tea on a wooden table by the Nile at dusk, steam, cinematic close-up, no people",
+      "source": "pollinations",
+      "final_bytes": 211576,
+      "watermark": "cropped bottom 6% (nologo=true لا يزال يطبع pollinations.ai)"
+    },
+    {
+      "id": "test-03",
+      "ok": true,
+      "raw_dims": "573x1027",
+      "final_dims": "1072x1920",
+      "raw_bytes": 60157,
+      "final": "reels/out/test-03-1072x1920.jpg",
+      "ms": 46899,
+      "prompt": "vertical shot of Khan el-Khalili alley at night, glowing brass lanterns, old stone arches, no people",
+      "source": "pollinations",
+      "final_bytes": 228510,
+      "watermark": "cropped bottom 6% (nologo=true لا يزال يطبع pollinations.ai)"
+    }
+  ],
+  "note": "3 صور اختبار: 573x1027 → قص 6% سفلي → تكبير/قص 1072x1920"
+}

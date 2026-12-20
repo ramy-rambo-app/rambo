@@ -1,0 +1,62 @@
+name: reels
+
+# مولّد صور الريلز 9:16: يقرأ reels/prompts.json → Pollinations (مجاني) → تكبير محلي لـ1072×1920.
+# مابيلمسش التطبيق: مفيش أي تعديل على app.js أو worker.js أو الصفحات.
+on:
+  workflow_dispatch:
+    inputs:
+      ids:
+        description: 'ids مفصولة بفاصلة (فاضي = كل الـprompts)'
+        required: false
+        default: ''
+      commit:
+        description: 'حفظ الناتج في الريبو (افتراضي: artifact فقط)'
+        type: boolean
+        default: false
+  push:
+    paths:
+      - 'reels/prompts.json'
+
+permissions:
+  contents: write
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: توليد الصور
+        continue-on-error: true
+        env:
+          REELS_ONLY: ${{ inputs.ids }}
+          REELS_SPACING_MS: '45000'
+        run: node scripts/reels.mjs
+      - name: ملخص الدورة
+        if: always()
+        run: |
+          echo '### reels' >> "$GITHUB_STEP_SUMMARY"
+          if [ -f reels/out/manifest.json ]; then
+            node -e 'const m=require("./reels/out/manifest.json");for(const i of m.items)console.log(`- ${i.id}: ${i.ok?i.final_dims+" ("+i.ms+"ms)":"FAIL "+i.error}`)' >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'manifest ناقص' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reels-${{ github.run_number }}
+          path: |
+            reels/out/*.jpg
+            reels/out/manifest.json
+          retention-days: 30
+      - name: حفظ في الريبو (اختياري)
+        if: ${{ inputs.commit == true }}
+        run: |
+          git config user.name "rambo-reels"
+          git config user.email "reels@users.noreply.github.com"
+          git add reels/out
+          git diff --cached --quiet || git commit -m "reels: صور مولدة آليا"
+          git push
