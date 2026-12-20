@@ -251,7 +251,7 @@ function parseRem(t){
  }catch(e){return null}
 }
 function render(){ try{imgMaxFit()}catch(e){}$("log").innerHTML="";const c=cur();if(!c.m.length)bubble("s","أهلاً يا رامي، أنا رامبو. اكتب أي حاجة وأنا أفهم عايز إيه: سؤال، بحث في النت، صورة، فيديو، ترجمة، تلخيص، كود، مذاكرة. وتقدر تبعت صورة أو ملف أو تسجيل أو تتكلم .");
- c.m.forEach((m,i)=>{const d=bubble(m.r==="user"?"u":"a",m.media?"":(m.show||(typeof m.c==="string"?m.c:"")),m.img);if(m.media){d.appendChild(mediaEl(m.media))}if(m.r!=="user"){if(m.media&&m.media.type==="video")vidActs(d,m.media.url,m.vprompt);else acts(d,m.c,i===c.m.length-1)}});}
+ c.m.forEach((m,i)=>{const d=bubble(m.r==="user"?"u":"a",m.media?"":(m.show||(typeof m.c==="string"?m.c:"")),m.img);if(m.media){d.appendChild(mediaEl(m.media))}if(m.r!=="user"){if(m.media&&m.media.type==="video")vidActs(d,m.media.url,m.vprompt);else acts(d,m.c,i===c.m.length-1)}});try{fitImgBubbles()}catch(e){}setTimeout(function(){try{fitImgBubbles()}catch(e){}},60);}
 function modesUI(){}
 function showRecBar(on){$("modes").innerHTML="";if(on){const b=document.createElement("button");b.className="chip on";b.id="chipRec";b.textContent="وقّف وطلّع التقرير";b.onclick=toggleRec;$("modes").appendChild(b)}}
 // ---------- network helpers
@@ -1377,7 +1377,7 @@ async function genImage(prompt,c){const d=bubble("a","برسم الصورة... (
   const a=document.createElement("div");a.className="acts";const sv=document.createElement("button");sv.textContent="حفظ/مشاركة";sv.onclick=async()=>{try{const b=await (await fetch(store)).blob();const f=new File([b],"rambo.jpg",{type:b.type});if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f]});else window.open(store)}catch(e){}};a.appendChild(sv);
   const ed=document.createElement("button");ed.textContent="عدّل الوصف";ed.onclick=()=>{$("in").value="ارسم "+en;$("in").focus()};a.appendChild(ed);
   const kp=document.createElement("button");kp.textContent="احتفظ بالصورة";kp.onclick=async()=>{try{const u=imgUrls[imgId]||store;await iPut(imgId,u);imgUrls[imgId]=u;const mm=(cur().m||[]).find(x=>x.media&&x.media.id===imgId);if(mm){mm.media.kept=true;delete mm.media.notKept}save();kp.textContent="اتحفظت ✓"}catch(e){kp.textContent="مقدرتش أحفظ"}};a.appendChild(kp);
-  const rg=document.createElement("button");rg.textContent="ارسم تاني";rg.onclick=()=>{if(busy)return;lastPicPrompt=prompt;send("ارسمها تاني")};a.appendChild(rg);d.appendChild(a);
+  const rg=document.createElement("button");rg.textContent="ارسم تاني";rg.onclick=()=>{if(busy)return;lastPicPrompt=prompt;send("ارسمها تاني")};a.appendChild(rg);d.appendChild(a);try{fitImgBubbles()}catch(e){}
   if(/(مكتوب|مكتوبة|مكتوب عليه|لافتة|يفطة|بوستر|كلمة|نص|عربي|اسم مكتوب)/.test(prompt)&&/[\u0600-\u06FF]/.test(prompt)){const w=document.createElement("div");w.className="src";w.textContent="(ملحوظة: موديلات الصور المجانية مش بتكتب عربي صح جوه الصورة — الحروف اللي جوه الصورة ممكن تطلع غلط. لو النص مهم، اكتبه انت فوق الصورة أو اطلب صورة من غيره.)";d.appendChild(w)}
   // الصورة بتفضل في الذاكرة بس. الحفظ في المتصفح بقى باختيار المستخدم لكل صورة.
   let imgId="i"+Date.now().toString(36)+Math.random().toString(36).slice(2,7),chatUrl=store;
