@@ -1204,6 +1204,15 @@ async function send(text,imgData,opts){
               .replace(/\(?\s*[0-9\u0660-\u0669][0-9\u0660-\u0669٬,.]*\s*(?:جنيه|جنيها|جنيهًا|ج\.م)\s*\)?/g,"")
               .replace(/\s{2,}/g," ").trim();
      }).join("\n").replace(/\n{3,}/g,"\n\n").trim();
+     // سطور الميزانية الفاضية اللي الموديل بيسيبها (عنوان + «اليوم N:» فاضي + «المجموع:») كانت
+     // بتظهر كجدول فاضي قبل الجدول المحسوب. بتتشال قبل إضافة البلوك المحسوب.
+     outF=outF.split("\n").filter(function(l){
+      const s2=String(l).trim();
+      if(/^الميزانية\s*:?\s*$/.test(s2))return false;
+      if(/^اليوم\s*\d+\s*:?\s*$/.test(s2))return false;
+      if(/^المجموع\s*:?\s*$/.test(s2))return false;
+      return true;
+     }).join("\n").replace(/\n{3,}/g,"\n\n").trim();
      const base=Math.floor(target/need);
      const rem=Math.round((target-base*need)*100)/100;
      let block="الميزانية (موزعة من التطبيق، والمجموع محسوب):";
