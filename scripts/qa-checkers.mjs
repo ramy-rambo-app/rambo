@@ -135,3 +135,57 @@ if (process.argv[1] && process.argv[1].endsWith('qa-checkers.mjs')) {
   console.log('توقيعات جوه المهام:', signaturesInTasks('- إعداد: ندى الحارثي\n- اعتماد: ماجد العصيمي\n- منى: تتابع المورد'));
   console.log('نقطة متكررة:', repeatedInOpen('- تأجيل تركيب الموقع الثاني لحد ما إذن الحي يوصل', '- النقاط المفتوحة:\n- تأجيل تركيب الموقع الثاني لحد ما يوصل إذن الحي'));
 }
+
+// ===== فحوصات التلخيص والشرح (بقية d141) — جاهزة ومتجرّبة، مش موصولة =====
+// (١) أرقام في الملخص مش موجودة في النص الأصلي — أخطر نوع إضافة
+export function inventedNumbers(source, summary) {
+  const num = s => (String(s || '').match(/\d+(?:[.,]\d+)?/g) || []);
+  const norm = s => String(s || '')
+    .replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[\u06F0-\u06F9]/g, d => String(d.charCodeAt(0) - 0x06F0));
+  const srcNums = new Set(num(norm(source)).map(x => x.replace(/[.,]/g, '')));
+  const out = [];
+  for (const n of num(norm(summary))) {
+    const key = n.replace(/[.,]/g, '');
+    if (key.length < 2) continue;            // رقم واحد منزلي مش كيان
+    if (!srcNums.has(key)) out.push(n);
+  }
+  return out;
+}
+
+// (٢) الشرح: عدد أسئلة التدريب ووجود «الجواب:» بعد كل سؤال
+export function studyIssues(text) {
+  const t = String(text || '');
+  const start = t.search(/أسئلة التدريب/);
+  const body = start >= 0 ? t.slice(start) : '';
+  const questions = body.split('\n').map(l => l.trim()).filter(l => /^(\d+[.)\-]|[-•])\s*.+\?|؟\s*$/.test(l) || /^\d+[.)]/.test(l));
+  const answers = (body.match(/الجواب\s*:/g) || []).length;
+  const out = [];
+  if (!body) out.push('مفيش قسم «أسئلة التدريب»');
+  if (questions.length !== 3) out.push('عدد الأسئلة ' + questions.length + ' مش ٣');
+  if (answers !== 3) out.push('عدد سطور «الجواب:» ' + answers + ' مش ٣');
+  return out;
+}
+
+// ---- اختبارات ----
+if (process.argv[1] && process.argv[1].endsWith('qa-checkers.mjs')) {
+  const fs2 = await import('node:fs');
+  const meet = fs2.readFileSync(new URL('./meet-fixture.md', import.meta.url), 'utf8');
+  const goodSummary = 'الميزانية المعتمدة للتوريد ١٫٨ مليون جنيه، صرفوا منها ١٫٢ مليون، وفاضل ٦٠٠ ألف. تأخر وصول ٢٤٥ لوح شمسي.';
+  const badSummary = goodSummary + ' وخسارة إضافية ٧٥ ألف جنيه بسبب التأخير.';
+  console.log('ملخص بأرقام من النص → أرقام مخترعة:', inventedNumbers(meet, goodSummary));
+  console.log('ملخص فيه رقم مش في النص → أرقام مخترعة:', inventedNumbers(meet, badSummary));
+
+  const studyGood = `أسئلة التدريب:
+1) يعني إيه الاحتباس الحراري؟
+الجواب: ارتفاع حرارة الأرض بسبب الغازات.
+2) إيه أهم غاز مسبب؟
+الجواب: ثاني أكسيد الكربون.
+3) إزاي نقلل الانبعاثات؟
+الجواب: طاقة متجددة وترشيد.`;
+  const studyBad = `أسئلة التدريب:
+1) يعني إيه الاحتباس الحراري؟
+2) إيه أهم غاز مسبب؟`;
+  console.log('شرح سليم → مشاكل:', studyIssues(studyGood));
+  console.log('شرح ناقص (سؤالين بدون أجوبة) → مشاكل:', studyIssues(studyBad));
+}
