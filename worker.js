@@ -134,6 +134,68 @@ async function bump(env, route, add) {
 
 function aiQuota(e) { const m = String((e && e.message) || e || ""); return /neuron|allocation|quota|4006|capacity/i.test(m); }
 
+
+/* ---------- RSS: قراءة feeds من السيرفر مباشرة (مش عبر Jina) ---------- */
+
+// تواريخ الـfeeds المصرية مكتوبة بالعربي: «الإثنين، 21 ديسمبر 2026 04:00 ص»
+export function arDateToIso(s) {
+  const t = String(s || "").replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 0x0660)).replace(/[\u06F0-\u06F9]/g, d => String(d.charCodeAt(0) - 0x06F0));
+  const months = { "يناير": 1, "فبراير": 2, "مارس": 3, "ابريل": 4, "أبريل": 4, "مايو": 5, "يونيو": 6, "يونيه": 6, "يوليو": 7, "يوليه": 7, "اغسطس": 8, "أغسطس": 8, "سبتمبر": 9, "اكتوبر": 10, "أكتوبر": 10, "نوفمبر": 11, "ديسمبر": 12 };
+  const m = t.match(/(\d{1,2})\s+([\u0621-\u064A]{3,10})\s+(\d{4})/);
+  if (!m) return "";
+  const day = Number(m[1]), mon = months[m[2]], yr = Number(m[3]);
+  if (!mon || day < 1 || day > 31) return "";
+  return yr + "-" + String(mon).padStart(2, "0") + "-" + String(day).padStart(2, "0");
+}
+
+export function parseFeedXml(xml, srcName) {
+  const out = [];
+  const text = String(xml || "");
+  const blocks = text.split(/<item[\s>]/i).slice(1);
+  const pick = (b, tag) => {
+    const m = b.match(new RegExp("<" + tag + "[^>]*>([\\s\\S]*?)<\\/" + tag + ">", "i"));
+    if (!m) return "";
+    let v = m[1];
+    const cd = v.match(/<!\[CDATA\[([\s\S]*?)\]\]>/);
+    if (cd) v = cd[1];
+    return String(v).replace(/<[^>]*>/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"')
+      .replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&nbsp;/g, " ")
+      .replace(/\s+/g, " ").trim();
+  };
+  for (const b of blocks) {
+    const t = pick(b, "title");
+    const u = pick(b, "link");
+    const d = pick(b, "pubDate");
+    const s2 = pick(b, "source") || srcName || "";
+    if (!t || !/^https?:\/\//i.test(u)) continue;
+    let date = "";
+    try { const dt = new Date(d); if (!isNaN(dt)) date = dt.toISOString().slice(0, 10); } catch (e) {}
+    if (!date) date = arDateToIso(d);
+    out.push({ t: t.slice(0, 220), u: u, date: date, src: String(s2 || srcName || "").slice(0, 40) });
+    if (out.length >= 40) break;
+  }
+  return out;
+}
+
+async function fetchFeed(url, ms) {
+  const c = new AbortController();
+  const t = setTimeout(() => c.abort(), ms || 6000);
+  const started = Date.now();
+  try {
+    const r = await fetch(url, {
+      redirect: "follow", signal: c.signal,
+      headers: {
+        "user-agent": "Mozilla/5.0 (compatible; RamboFeed/1.0; +https://ramy-rambo-app.github.io/rambo/)",
+        "accept": "application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.5"
+      }
+    });
+    const body = r.ok ? (await r.text()).slice(0, 300000) : "";
+    return { status: r.status, ok: r.ok, body: body, ms: Date.now() - started, final: r.url };
+  } catch (e) {
+    return { status: 0, ok: false, body: "", ms: Date.now() - started, err: String((e && e.message) || e).slice(0, 80) };
+  } finally { clearTimeout(t); }
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
@@ -218,6 +280,36 @@ export default {
           while ((m = reB.exec(html)) && results.length < 6) push(m[2], m[1], m[3] || "");
         }
         return json(req, { engine: eng, results: results, bytes: html.length });
+      }
+      /* ---------- RSS: بديل لما محركات البحث بتتحظر ---------- */
+      if (url.pathname === "/rss") {
+        const q = String(body.q || "").trim().slice(0, 120);
+        const topic = q.split(/[^\u0621-\u064AA-Za-z0-9]+/).filter(w => w.length >= 3).slice(0, 6);
+        const feeds = [
+          { n: "youm7-eco", u: "https://www.youm7.com/rss/SectionRss?SectionID=297" },
+          { n: "youm7-urgent", u: "https://www.youm7.com/rss/SectionRss?SectionID=65" },
+          { n: "almasryalyoum", u: "https://www.almasryalyoum.com/rss/rssfeeds" }
+        ];
+        if (q) feeds.push({ n: "gnews", u: "https://news.google.com/rss/search?q=" + encodeURIComponent(q) + "&hl=ar&gl=EG&ceid=EG:ar" });
+        const fetched = await Promise.all(feeds.map(f => fetchFeed(f.u, 6000)));
+        const sources = [];
+        let items = [];
+        feeds.forEach((f, i) => {
+          const r = fetched[i];
+          const parsed = r.ok ? parseFeedXml(r.body, f.n) : [];
+          const isFeed = /<rss|<feed|<channel/i.test(r.body || "");
+          sources.push({ n: f.n, ok: r.ok && isFeed, status: r.status, bytes: (r.body || "").length, items: parsed.length, ms: r.ms, err: r.err || "" });
+          items = items.concat(parsed);
+        });
+        // فلترة على كلمات الموضوع لو الاستعلام موجود، ومفيش فلترة لما الاستعلام فاضي
+        if (topic.length) {
+          const norm = (x) => String(x || "").replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه");
+          const want = topic.map(norm);
+          items = items.filter(it => { const t2 = norm(it.t); return want.some(w => t2.indexOf(w) >= 0) });
+        }
+        const seen = {}; const uniq = [];
+        for (const it of items) { if (seen[it.u]) continue; seen[it.u] = 1; uniq.push(it); if (uniq.length >= 15) break }
+        return json(req, { q: q, items: uniq, sources: sources });
       }
       /* ---------- إشعارات ---------- */
       if (url.pathname.indexOf("/push/") === 0) {
