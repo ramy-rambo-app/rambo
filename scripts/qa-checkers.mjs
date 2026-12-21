@@ -55,3 +55,83 @@ const tasksGood = `- منى عبد الرحمن: تتابع المورد وتر�
 - سارة: تتواصل مع المورد`;
 console.log('ضمير — نسخة d115/d118:', JSON.stringify(pronounIssues(tasksBad)));
 console.log('ضمير — نسخة سليمة:', JSON.stringify(pronounIssues(tasksGood)));
+
+// ===== فحوصات تقرير الاجتماع (d141) — جاهزة ومتجرّبة، مش موصولة =====
+// تنضيف آثار استخراج PDF العربي: «اإلدارة» بدل «الإدارة»، نقط مفرّقة، تطويل.
+const AR_FIX = s => String(s || '')
+  .replace(/اإل/g, 'الإ').replace(/األ/g, 'الأ').replace(/اآل/g, 'الآ')
+  .replace(/[\u0640]/g, '').replace(/\./g, ' ').replace(/\s+/g, ' ').trim();
+
+// أسماء الحاضرين من نص المحضر (بعد عنوان «أعضاء المجلس» أو «الحاضرين»)
+export function attendeeNames(source) {
+  const lines = String(source || '').split('\n');
+  const i = lines.findIndex(l => /أعضاء المجلس|اعضاء المجلس|الحاضرين|الحاضرون/.test(l));
+  if (i < 0) return [];
+  const out = [];
+  for (let k = i + 1; k < Math.min(lines.length, i + 30); k++) {
+    const l = lines[k].trim();
+    if (/^(األجندة|الأجندة|الموضوع|الموازنة|الجدول)/.test(l)) break;
+    const m = l.match(/^\.?\s*\d+\s*\.?\s*(.+)$/);
+    if (!m) continue;
+    const name = AR_FIX(m[1])
+      .replace(/^(د|أ|م|سمو الأميرة|سمو الاميرة)\s+/, '')
+      .replace(/\s+/g, ' ').trim();
+    // استبعاد السطور اللي شكلها تاريخ/رقم (زي «/03/2024الموافق 1445-09-08ه»)
+    const arabic = (name.match(/[\u0621-\u064A]/g) || []).length;
+    if (name.length >= 5 && arabic >= 8 && !/^[\d\s\/\-:.]+/.test(name)) out.push(name);
+  }
+  return out;
+}
+
+// أسماء ناقصة من التقرير: الاسم بيتحسب موجود لو أغلب كلماته (٦٠٪) ظاهرة
+export function missingAttendees(source, report) {
+  const rep = AR_FIX(report);
+  return attendeeNames(source).filter(n => {
+    const core = n.split(' ').filter(w => w.length > 2);
+    if (!core.length) return false;
+    const hit = core.filter(w => rep.includes(w)).length;
+    return hit < Math.ceil(core.length * 0.6);
+  });
+}
+
+// سطور توقيع/اعتماد ظهرت جوه قسم المهام
+export function signaturesInTasks(tasks) {
+  return String(tasks || '').split('\n').map(l => l.trim())
+    .filter(l => /^[-•]/.test(l) && /(إعداد|اعداد|مراجعة|اعتماد|موافقة)/.test(l));
+}
+
+// نقطة متحسمة اتكررت في النقاط المفتوحة
+export function repeatedInOpen(decisions, open) {
+  const toks = s => new Set(String(s || '').replace(/^[-•\d.\s]+/, '').split(/[^\u0621-\u064Aa-zA-Z0-9]+/).filter(w => w.length > 2));
+  const out = [];
+  const dLines = String(decisions || '').split('\n').map(l => l.trim()).filter(l => /^[-•]/.test(l));
+  const oLines = String(open || '').split('\n').map(l => l.trim()).filter(l => /^[-•]/.test(l));
+  for (const d of dLines) {
+    const a = toks(d);
+    if (!a.size) continue;
+    for (const o of oLines) {
+      const b = toks(o);
+      if (!b.size) continue;
+      let inter = 0; a.forEach(w => { if (b.has(w)) inter++ });
+      const uni = a.size + b.size - inter;
+      if (uni && inter / uni >= 0.6) out.push({ decision: d, open: o, sim: +(inter / uni).toFixed(2) });
+    }
+  }
+  return out;
+}
+
+// ---- اختبارات على الحالتين الحقيقيتين ----
+if (process.argv[1] && process.argv[1].endsWith('qa-checkers.mjs')) {
+  const fs = await import('node:fs');
+  const src = fs.readFileSync(new URL('./meet-real-rofaida.md', import.meta.url), 'utf8');
+  const names = attendeeNames(src);
+  console.log('أسماء الحاضرين المستخرجة من المحضر الحقيقي:', names.length, names.slice(0, 3));
+  // تقرير 5.66 (بدون قايمة الحاضرين)
+  const rep566 = 'ملخص تنفيذي\nالمواضيع: الموازنة\nالقرارات:\n- اعتماد الموازنة التقديرية\nالمهام:\n- مش مذكور: تجهيز الخطة';
+  console.log('تقرير 5.66 → ناقص:', missingAttendees(src, rep566).length);
+  // تقرير 5.67 (فيه القايمة)
+  const rep567 = 'الحاضرون:\n' + names.map(n => '- ' + n).join('\n') + '\nالقرارات:\n- اعتماد الموازنة';
+  console.log('تقرير 5.67 → ناقص:', missingAttendees(src, rep567).length);
+  console.log('توقيعات جوه المهام:', signaturesInTasks('- إعداد: ندى الحارثي\n- اعتماد: ماجد العصيمي\n- منى: تتابع المورد'));
+  console.log('نقطة متكررة:', repeatedInOpen('- تأجيل تركيب الموقع الثاني لحد ما إذن الحي يوصل', '- النقاط المفتوحة:\n- تأجيل تركيب الموقع الثاني لحد ما يوصل إذن الحي'));
+}
