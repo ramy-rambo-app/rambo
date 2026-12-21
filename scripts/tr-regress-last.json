@@ -1,12 +1,12 @@
 {
-  "at": "2026-12-21T02:28:45.234Z",
+  "at": "2026-12-21T02:36:35.196Z",
   "skipped": false,
   "failed": 0,
   "total": 10,
   "alert": false,
   "gate": {
-    "neurons": 409,
-    "pct": 4.1,
+    "neurons": 744,
+    "pct": 7.4,
     "maxPct": 20,
     "skip": false
   },
@@ -30,7 +30,7 @@
       "dir": "ar2en",
       "ok": true,
       "problems": [],
-      "out": "The provisions shall apply to all establishments, except in emergency situations."
+      "out": "The provisions shall apply to all establishments except in emergency situations."
     },
     {
       "case": "دون",
