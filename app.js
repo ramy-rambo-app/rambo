@@ -841,20 +841,26 @@ async function newsContext(q,d){
  }else{
   // (١) بحث سريع: عنوان النتيجة هو عنوان الخبر، فبنفلتر على طول
   d&&setA(d,"بدور على الأخبار... ");
-  // البحث وصفحات الأقسام بيشتغلوا مع بعض بدل ما يبقوا ورا بعض
-  const both=await Promise.all([
-   webSearch(q,"w").catch(function(e){tFail("ddg",e);return []}),
-   fromSections(topicNorm,d).catch(function(){return []})
-  ]);
-  const res=both[0]||[], secItems=both[1]||[];
+  // الاستعلام بيتبني من كلمات الموضوع مش من السؤال زي ما هو: «ايه آخر أخبار أسعار الذهب في مصر النهاردة»
+  // كان بيتبعت للبحث بالكامل فيرجع صفر، بينما «أسعار الذهب» بيلاقي.
+  const qClean=(topic&&topic.length)?topic.join(" "):q;
   const seen={};
-  (res||[]).forEach(function(r,i){
+  const addRes=function(res){(res||[]).forEach(function(r,i){
    const h=hostOf(r.u);if(!isEgHost(h)||!hostOk(h)||seen[r.u]||HOMEURL(r.u))return;seen[r.u]=1;
    const t=tidyT(cleanT(r.t));if(!t||SECTITLE.test(t))return;
    const nn=hitsIn(t,topicNorm);
    if(!nn)return;
    items.push({t:t,u:r.u,src:r.s||h,host:h,n:nn,order:i,pos:i,date:findDate(r.u)||findDate(r.s)||""});
-  });
+  })};
+  // البحث وصفحات الأقسام بيشتغلوا مع بعض بدل ما يبقوا ورا بعض
+  const both=await Promise.all([
+   webSearch(qClean,"w").catch(function(e){tFail("ddg",e);return []}),
+   fromSections(topicNorm,d).catch(function(){return []})
+  ]);
+  addRes(both[0]);
+  const secItems=both[1]||[];
+  // لو الاستعلام النضيف ماجابش حاجة، جرّب السؤال زي ما هو مرة واحدة
+  if(!items.length&&qClean!==q){addRes(await webSearch(q,"w").catch(function(){return []}))}
   // (٢) صفحات الأقسام كمدخل لو البحث ماجابش كفاية
   if(items.length<2)items=items.concat(secItems);
   scanNote="فحصت نتايج البحث وصفحات الأقسام ("+items.length+" مرشح).";
