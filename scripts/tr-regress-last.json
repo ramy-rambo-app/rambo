@@ -1,12 +1,12 @@
 {
-  "at": "2026-12-20T23:45:51.737Z",
+  "at": "2026-12-21T02:28:45.234Z",
   "skipped": false,
   "failed": 0,
   "total": 10,
   "alert": false,
   "gate": {
-    "neurons": 0,
-    "pct": 0,
+    "neurons": 409,
+    "pct": 4.1,
     "maxPct": 20,
     "skip": false
   },
@@ -37,7 +37,7 @@
       "dir": "ar2en",
       "ok": true,
       "problems": [],
-      "out": "Operation is prohibited without prior licensing."
+      "out": "Operation without prior licensing is prohibited."
     },
     {
       "case": "مادة وقانون",
@@ -65,14 +65,14 @@
       "dir": "en2ar",
       "ok": true,
       "problems": [],
-      "out": "ينبغي أن تغطي المراجعة لا يقل عن 623 انتهاكا في كل محافظة."
+      "out": "يجب أن يشمل الاستعراض لا يقل عن 623 انتهاكا في كل محافظة."
     },
     {
       "case": "حد أعلى",
       "dir": "en2ar",
       "ok": true,
       "problems": [],
-      "out": "يجب ألا يتجاوز عدد العمال 1037 في كل مؤسسة."
+      "out": "يجب ألا يتجاوز عدد العمال 1037 في كل منشأة."
     },
     {
       "case": "اسم قانون ومادة (عكسي)",
