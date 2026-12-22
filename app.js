@@ -351,18 +351,27 @@ async function ask(messages,onDelta,opts){opts=opts||{};const __t0=Date.now();le
  if(t){const t2=legalWarn(t,messages);onDelta&&onDelta(t2);hint("");window.__ms=Date.now()-__t0;window.__weak=0;return t2}}catch(e){if(opts.signal&&opts.signal.aborted)throw new Error("stopped")}}
  // كلاودفلير موقوف بسبب الحصة: لازم المستخدم يشوف السبب في الرد نفسه، مش في سطر بيختفي
  if(!opts.vision&&!opts.noCF&&window.__cfDown&&window.__cfDownMs===1800000&&Date.now()-window.__cfDown<=window.__cfDownMs)window.__quotaNote=1;
- if(!opts.vision&&!opts.noCF&&(!window.__cfDown||Date.now()-window.__cfDown>(window.__cfDownMs||120000))){try{
+ if(!opts.vision&&!opts.noCF&&(!window.__cfDown||Date.now()-window.__cfDown>(window.__cfDownMs||120000))){
+  // (d143) ممنوع نخلط بين حصة حقيقية و429 لحظي من الحافة: أي 429 كان بيقول للمستخدم «حصتك خلصت»
+  // وبيعمّل كولداون نص ساعة، فالتطبيق يهرب من المسار الأساسي وهو شغال. دلوقتي: حصة = كولداون،
+  // وغيرها = محاولة تانية سريعة، وبعدها كولداون دقيقتين برسالة «الخدمة مشغولة» مش «الحصة خلصت».
+  for(let __cfTry=0;__cfTry<2;__cfTry++){try{
   hint("بفكر...");const key=opts.key||(mode==="deep"?"think":(lt.length<140?"fast":"strong"));
   const r=await post(CF+"/chat",{model:key,messages,temperature:opts.temp??0.5},opts.signal);
   const rd=r.body.getReader(),dec=new TextDecoder();let buf="",acc="";const g=idleGuard(rd,25000);
   for(;;){const {done,value}=await rd.read();if(done)break;g.kick();buf+=dec.decode(value,{stream:true});let i;
    while((i=buf.indexOf("\n"))>=0){const ln=buf.slice(0,i).trim();buf=buf.slice(i+1);if(!ln.startsWith("data:"))continue;const d=ln.slice(5).trim();if(d==="[DONE]")continue;try{const c=JSON.parse(d).t;if(c){acc+=c;onDelta&&onDelta(clean(acc))}}catch(e){}}}
   g.stop();const out=clean(acc);if(out){tOk("cf-chat");hint("");window.__ms=Date.now()-__t0;window.__weak=0;return out}
- }catch(e){if(opts.signal&&opts.signal.aborted)throw new Error("stopped");tFail("cf-chat",e);
+  break;
+ }catch(e){
+  if(opts.signal&&opts.signal.aborted)throw new Error("stopped");tFail("cf-chat",e);
   const em=String(e&&e.message||"");
-  // الحصة اليومية مش بتفك في دقايق: لو السقف ضرب، منحاولش كلاودفلير تاني لمدة نص ساعة
-  if(/429|quota|4006|الحصة اليومية|neuron/i.test(em)){window.__cfDown=Date.now();window.__cfDownMs=1800000;try{hint("الحصة المجانية اليومية خلصت — بجيب الرد من مسار تاني، وممكن يبقى أبسط.")}catch(e3){}}
-  else if(/HTTP (429|4\d\d)/.test(em)||1){window.__cfDown=Date.now();window.__cfDownMs=120000}}}
+  // حصة فعلية = الـworker بيرجع JSON فيه code:"quota"، أو رسالة Workers AI نفسها
+  const __isQuota=/code"?\s*:\s*"?quota|الحصة اليومية المجانية خلصت|4006|neuron|allocation/i.test(em);
+  if(__isQuota){window.__cfDown=Date.now();window.__cfDownMs=1800000;try{hint("الحصة المجانية اليومية خلصت — بجيب الرد من مسار تاني، وممكن يبقى أبسط.")}catch(e3){}break}
+  if(__cfTry===0){try{hint("الخدمة مشغولة لحظة — بحاول تاني...")}catch(e3){}await sleep(1500);continue}
+  window.__cfDown=Date.now();window.__cfDownMs=120000;try{hint("الخدمة مشغولة دلوقتي — بحاول من مسار تاني. جرّب كمان شوية لو الرد طلع أبسط.")}catch(e3){}
+ }}}
  for(let __i=0;__i<list.length;__i++){const [base,model]=list[__i];__mi=__i;
   if(opts.signal&&opts.signal.aborted)throw new Error("stopped");
   const tid=base===OVH?"ovh":(base===FREE?"freeai":"pol-text");if(!tAvail(tid))continue;
