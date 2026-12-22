@@ -1,0 +1,50 @@
+diff --git a/app.js b/app.js
+index dd83f00..c904324 100644
+--- a/app.js
++++ b/app.js
+@@ -1956,6 +1956,9 @@ async function loadWatch(){try{
+  const cnt=seen?unseen:(j.newCount||0);
+  const sp=document.createElement("span");sp.textContent="متابعة بيت الوطن | "+(cnt?"جديد: "+cnt:"مفيش جديد")+" | آخر تاريخ نشر: ";
+  const day=document.createElement("bdi");day.dir="ltr";day.textContent=latest||"مش معروف";sp.appendChild(day);
++ // آخر فحص: بيفرّق بين «مفيش جديد» و«المتابعة واقفة» — من غيره الاتنين شكلهم واحد
++ const chk=watchDate(String(j.checkedAt||"").slice(0,10));
++ if(chk){const cs=document.createElement("span");cs.textContent=" | آخر فحص: ";const cb=document.createElement("bdi");cb.dir="ltr";cb.textContent=chk;sp.appendChild(cs);sp.appendChild(cb)}
+  const b=document.createElement("button");b.textContent="اعرض";
+  b.onclick=()=>{try{localStorage.setItem(SK,String(Date.now()))}catch(e){}let txt="متابعة بيت الوطن\nآخر تاريخ نشر: "+watchDateInline(latest)+"\n\n";
+   items.forEach((x,i)=>{txt+=(i+1)+". "+x.t+"\n   المصدر: "+(x.src||"")+" | تاريخ النشر: "+watchDateInline(watchDate(x.date))+"\n"});
+diff --git a/scripts/watch.mjs b/scripts/watch.mjs
+index c5b026a..e1538db 100644
+--- a/scripts/watch.mjs
++++ b/scripts/watch.mjs
+@@ -243,13 +243,30 @@ async function runTopic(topic) {
+       (g.also = g.also || []).push(a); changed = true;
+     }
+   }
+-  if (!changed) { console.log(topic.id + ': no new items, file left untouched'); return; }
++  if (!changed) {
++    // الملف بيتكتب كل تشغيل حتى لو مفيش جديد: checkedAt هو الدليل إن المتابعة شغالة فعلًا.
++    // من غيره «مفيش جديد» و«المتابعة واقفة من يومين» بيبانوا نفس الحاجة بالظبط للمستخدم.
++    fs.mkdirSync('data', { recursive: true });
++    fs.writeFileSync(file, JSON.stringify({
++      ...prev,
++      topic: topic.id,
++      label: topic.label,
++      updatedAt: prev.updatedAt || null,
++      checkedAt: new Date(now).toISOString(),
++      newCount: 0,
++      totalCount: items.length,
++      items,
++    }, null, 1) + '\n');
++    console.log(topic.id + ': no new items (checkedAt updated)');
++    return;
++  }
+   items.sort((a,b)=>(b.priority||0)-(a.priority||0)||b.date.localeCompare(a.date));
+   fs.mkdirSync('data', { recursive: true });
+   fs.writeFileSync(file, JSON.stringify({
+     topic: topic.id,
+     label: topic.label,
+     updatedAt: new Date(now).toISOString(),
++    checkedAt: new Date(now).toISOString(),
+     newCount: fresh.length,
+     totalCount: items.length,
+     items,
