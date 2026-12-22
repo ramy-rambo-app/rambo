@@ -1,14 +1,25 @@
 diff --git a/app.js b/app.js
-index dd83f00..892edee 100644
+index dd83f00..4c68607 100644
 --- a/app.js
 +++ b/app.js
-@@ -1835,10 +1835,35 @@ async function meetingReport(text,c){
+@@ -1835,10 +1835,46 @@ async function meetingReport(text,c){
    const missNames=[];
    const fmtB=function(v){return String(v||"").replace(/\s+-\s+/g,"\n- ").replace(/\n{2,}/g,"\n").trim()};
    const sum2=arClean(fmtB(sum)),dec2=arClean(fmtB(dec)),act2=arClean(fmtB(act));
 +  // (d141) سطور التوقيع مش مهام — القاعدة كانت في البرومبت بس، بقى ليها فحص في الكود
 +  const _actClean=act2.split("\n").filter(function(l){return !/^[-•]?\s*(إعداد|اعداد|مراجعة|موافقة|اعتماد)\s*[:：]/.test(String(l).trim())}).join("\n").trim();
-+  const actF=_actClean||act2;
++  let actF=_actClean||act2;
++  // (d140) ضمير واحد في المهام: قاعدة كانت في البرومبت بس. لو فيه سطر بصيغة المتكلم،
++  // بيتطلب تصحيح مرة واحدة، وبيتقبل بس لو عدد المخالفات قل.
++  try{
++   const _pron=/^[-•]?\s*(?:.+?:)?\s*(أنا|انا|هتابع|هجهّز|هجهز|هرد|هبعت|هعمل|هكلم|هسأل|هروح|هجيب|هشوف)(\s|$|،)/;
++   const _bad=function(t){return String(t||"").split("\n").filter(function(l){return _pron.test(String(l).trim())}).length};
++   const _n0=_bad(actF);
++   if(_n0>0){
++    const _r=await askRetry([{role:"system",content:"حوّل كل سطر مهمة لصيغة الغائب بضمير واحد من أول السطر لآخره، من غير ما تشيل أي كلمة أو حرف جر ومن غير ما تضيف اسم حد. مثال: «هتابع المورد وأرد عليكم» → «تتابع المورد وترد عليهم». سيب المسؤول والموعد زي ما هما، وسيب السطور اللي مش فيها مشكلة."},{role:"user",content:actF}],null);
++    if(_r){const _r2=String(_r).trim();if(_r2&&_bad(_r2)<_n0)actF=_r2}
++   }
++  }catch(e){}
    const sec=function(title,val){if(val&&String(val).trim())return title+"\n"+String(val).trim();missNames.push(title.replace(/^[^\u0600-\u06FF]+/,"").trim());return title+"\n—"};
 -  const rep0=sec("ملخص تنفيذي",sum2)+"\n\n"+sec("القرارات",dec2)+"\n\n"+sec("المهام",act2);
 +  const rep0=sec("ملخص تنفيذي",sum2)+"\n\n"+sec("القرارات",dec2)+"\n\n"+sec("المهام",actF);
