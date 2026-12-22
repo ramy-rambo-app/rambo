@@ -1,0 +1,44 @@
+diff --git a/app.js b/app.js
+index dd83f00..7c31069 100644
+--- a/app.js
++++ b/app.js
+@@ -1277,6 +1277,39 @@ async function send(text,imgData,opts){
+    if(fixed!==outF&&fixed.indexOf(__n)>=0){outF=fixed}else{outF+="\n\n(ملاحظة: لون الصورة فعلاً "+__n+" — ده محسوب من الصورة نفسها مش تخمين.)"}
+   }}}catch(e){}
+   outF=fixSums(outF);
++  // (d141) قواعد كانت برومبت بس → فحص في الكود بعد التوليد، ومحاولة تصحيح واحدة لو الفحص مسك حاجة
++  try{
++   if(mode==="msg"&&uq){
++    const _reqW=new Set(String(uq).split(/[^\u0621-\u064Aa-zA-Z0-9]+/).filter(function(w){return w.length>2}));
++    const _splitSent=function(t){const out=[];let cur="";for(const ch of String(t)){cur+=ch;if(/[.!؟\n]/.test(ch)){out.push(cur);cur=""}}if(cur)out.push(cur);return out};
++    const _kept=_splitSent(outF).filter(function(sn){
++     if(!/(عشان|علشان|لأن|لان|بسبب|وهما|لأنهم|مش هيقدر|مش هينفع)/.test(sn))return true;
++     const _w=sn.split(/[^\u0621-\u064Aa-zA-Z0-9]+/).filter(function(w){return w.length>2});
++     if(!_w.length)return true;
++     return _w.some(function(w){return _reqW.has(w)});
++    });
++    const _clean=_kept.join("").replace(/[ \t]{2,}/g," ").replace(/\n{3,}/g,"\n\n").trim();
++    if(_clean&&_clean!==String(outF).trim())outF=_clean;
++   }
++   if(mode==="sum"&&uq&&String(uq).length>200){
++    const _nums=function(t){const n=String(t||"").replace(/[\u0660-\u0669]/g,function(d){return String(d.charCodeAt(0)-0x0660)});return (n.match(/\d{2,}/g)||[])};
++    const _src=new Set(_nums(uq));
++    const _bad=_nums(outF).filter(function(n){return !_src.has(n)});
++    if(_bad.length){
++     const _r=await askRetry([{role:"system",content:"أنت مصحح ملخصات. احذف أي رقم أو اسم مش موجود في النص الأصلي، ولو الجملة مش هتكمل من غيره احذف الجملة كلها. اكتب الملخص من غير أي إضافة."},{role:"user",content:"النص الأصلي:\n"+String(uq).slice(0,6000)+"\n\nالملخص:\n"+outF}],null);
++     if(_r){const _r2=String(_r).trim();const _bad2=_nums(_r2).filter(function(n){return !_src.has(n)});if(_r2&&_bad2.length<_bad.length)outF=_r2}
++    }
++   }
++   if(mode==="study"){
++    const _q=function(t){const b=String(t||"");const st=b.search(/أسئلة التدريب/);const body=st>=0?b.slice(st):"";return {has:st>=0,qs:(body.match(/^\s*\d+[.)]/gm)||[]).length,ans:(body.match(/الجواب\s*:/g)||[]).length}};
++    const _c=_q(outF);
++    if(!_c.has||_c.qs!==3||_c.ans!==3){
++     const _r=await askRetry([{role:"system",content:"أكمل الشرح: لازم قسم «أسئلة التدريب:» فيه ٣ أسئلة مرقّمة مختلفة، وتحت كل سؤال سطر «الجواب: ...» فورًا. سيب الشرح اللي فوق زي ما هو ومتغيّروش."},{role:"user",content:outF}],null);
++     if(_r){const _r2=String(_r).trim();const _c2=_q(_r2);if(_c2.has&&_c2.qs===3&&_c2.ans===3)outF=_r2}
++    }
++   }
++  }catch(e){}
++
+   outF=arSpace(outF);
+   // ممنوع الرد يدّعي تعديل صورة في مسار المحادثة، لأن مسار المحادثة ما بيرسمش صور.
+   if(!imgData&&/(تم تعديل الصورة|عدّلت الصورة|عدلت الصورة|اتعدلت الصورة|الصورة اتعدلت|تم تعديلها لتصبح)/.test(outF))outF=NOEDIT_CLAIM;
