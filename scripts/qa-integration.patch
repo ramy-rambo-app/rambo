@@ -1,11 +1,11 @@
 diff --git a/app.js b/app.js
-index dd83f00..4c68607 100644
+index 4728bd5..69ceff1 100644
 --- a/app.js
 +++ b/app.js
-@@ -1835,10 +1835,46 @@ async function meetingReport(text,c){
-   const missNames=[];
+@@ -1919,11 +1919,47 @@ async function meetingReport(text,c){
    const fmtB=function(v){return String(v||"").replace(/\s+-\s+/g,"\n- ").replace(/\n{2,}/g,"\n").trim()};
-   const sum2=arClean(fmtB(sum)),dec2=arClean(fmtB(dec)),act2=arClean(fmtB(act));
+   const actSec=meetTaskSection(act,text);
+   const sum2=arClean(fmtB(sum)),dec2=arClean(fmtB(dec)),act2=arClean(fmtB(actSec.text));
 +  // (d141) سطور التوقيع مش مهام — القاعدة كانت في البرومبت بس، بقى ليها فحص في الكود
 +  const _actClean=act2.split("\n").filter(function(l){return !/^[-•]?\s*(إعداد|اعداد|مراجعة|موافقة|اعتماد)\s*[:：]/.test(String(l).trim())}).join("\n").trim();
 +  let actF=_actClean||act2;
@@ -20,9 +20,9 @@ index dd83f00..4c68607 100644
 +    if(_r){const _r2=String(_r).trim();if(_r2&&_bad(_r2)<_n0)actF=_r2}
 +   }
 +  }catch(e){}
-   const sec=function(title,val){if(val&&String(val).trim())return title+"\n"+String(val).trim();missNames.push(title.replace(/^[^\u0600-\u06FF]+/,"").trim());return title+"\n—"};
--  const rep0=sec("ملخص تنفيذي",sum2)+"\n\n"+sec("القرارات",dec2)+"\n\n"+sec("المهام",act2);
-+  const rep0=sec("ملخص تنفيذي",sum2)+"\n\n"+sec("القرارات",dec2)+"\n\n"+sec("المهام",actF);
+   const sec=function(title,val,missing){if(val&&String(val).trim())return title+"\n"+String(val).trim();if(missing!==false)missNames.push(title.replace(/^[^\u0600-\u06FF]+/,"").trim());return title+"\n—"};
+-  const rep0=sec("ملخص تنفيذي",sum2)+"\n\n"+sec("القرارات",dec2)+"\n\n"+sec("المهام",act2,actSec.missing);
++  const rep0=sec("ملخص تنفيذي",sum2)+"\n\n"+sec("القرارات",dec2)+"\n\n"+sec("المهام",actF,actSec.missing);
 +  // (d141) قايمة الحاضرين: لو النص فيه قايمة أعضاء والتقرير ضيّعها، بترجع من النص نفسه
 +  let attSec="";
 +  try{
@@ -35,7 +35,7 @@ index dd83f00..4c68607 100644
 +    const nm=mm[1].replace(/اإل/g,"الإ").replace(/األ/g,"الأ").replace(/\./g," ").replace(/\s+/g," ").trim()
 +      .replace(/^(د|أ|م|سمو الأميرة|سمو الاميرة)\s+/,"").trim();
 +    const ar=(nm.match(/[\u0621-\u064A]/g)||[]).length;
-+    if(nm.length>=5&&ar>=8&&!/^[\d\s\/\-:.]+/.test(nm))_names.push(nm);}}
++    if(nm.length>=5&&ar>=8&&!/^[\d\s\/\-:.]+$/.test(nm))_names.push(nm);}}
 +   if(_names.length){
 +    const _miss=_names.filter(function(n){const core=n.split(" ").filter(function(w){return w.length>2});
 +      if(!core.length)return false;
@@ -45,7 +45,8 @@ index dd83f00..4c68607 100644
 +   }
 +  }catch(e){}
 +  const repFull=attSec?rep0+"\n\n"+attSec:rep0;
-   const numSec=(nums&&!/^\s*مفيش أرقام\s*$/.test(String(nums).trim()))?sec("الأرقام",arClean(fmtB(nums))):"";
+   const numsF=meetNumLines(nums,text);
+   const numSec=(numsF&&!/^\s*مفيش أرقام\s*$/.test(String(numsF).trim()))?sec("الأرقام",arClean(fmtB(numsF))):"";
 -  const rep=rep0+(numSec?"\n\n"+numSec:"")+(missNames.length?"\n\n(تنبيه: مش جاهز دلوقتي: "+missNames.join("، ")+" — السيرفر المجاني كان مشغول. اضغط «حاول تاني».)":"");
 +  const rep=repFull+(numSec?"\n\n"+numSec:"")+(missNames.length?"\n\n(تنبيه: مش جاهز دلوقتي: "+missNames.join("، ")+" — السيرفر المجاني كان مشغول. اضغط «حاول تاني».)":"");
    c.m.push({r:"assistant",c:rep});save();d.textContent=rep;d.classList.add("meeting-report");acts(d,rep);
