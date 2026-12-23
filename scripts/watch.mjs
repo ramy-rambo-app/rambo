@@ -243,13 +243,30 @@ async function runTopic(topic) {
       (g.also = g.also || []).push(a); changed = true;
     }
   }
-  if (!changed) { console.log(topic.id + ': no new items, file left untouched'); return; }
+  if (!changed) {
+    // الملف بيتكتب كل تشغيل حتى لو مفيش جديد: checkedAt هو الدليل إن المتابعة شغالة فعلًا.
+    // من غيره «مفيش جديد» و«المتابعة واقفة من يومين» بيبانوا نفس الحاجة بالظبط للمستخدم.
+    fs.mkdirSync('data', { recursive: true });
+    fs.writeFileSync(file, JSON.stringify({
+      ...prev,
+      topic: topic.id,
+      label: topic.label,
+      updatedAt: prev.updatedAt || null,
+      checkedAt: new Date(now).toISOString(),
+      newCount: 0,
+      totalCount: items.length,
+      items,
+    }, null, 1) + '\n');
+    console.log(topic.id + ': no new items (checkedAt updated)');
+    return;
+  }
   items.sort((a,b)=>(b.priority||0)-(a.priority||0)||b.date.localeCompare(a.date));
   fs.mkdirSync('data', { recursive: true });
   fs.writeFileSync(file, JSON.stringify({
     topic: topic.id,
     label: topic.label,
     updatedAt: new Date(now).toISOString(),
+    checkedAt: new Date(now).toISOString(),
     newCount: fresh.length,
     totalCount: items.length,
     items,

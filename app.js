@@ -1965,6 +1965,9 @@ async function loadWatch(){try{
  const cnt=seen?unseen:(j.newCount||0);
  const sp=document.createElement("span");sp.textContent="متابعة بيت الوطن | "+(cnt?"جديد: "+cnt:"مفيش جديد")+" | آخر تاريخ نشر: ";
  const day=document.createElement("bdi");day.dir="ltr";day.textContent=latest||"مش معروف";sp.appendChild(day);
+ // آخر فحص: بيفرّق بين «مفيش جديد» و«المتابعة واقفة» — من غيره الاتنين شكلهم واحد
+ const chk=watchDate(String(j.checkedAt||"").slice(0,10));
+ if(chk){const cs=document.createElement("span");cs.textContent=" | آخر فحص: ";const cb=document.createElement("bdi");cb.dir="ltr";cb.textContent=chk;sp.appendChild(cs);sp.appendChild(cb)}
  const b=document.createElement("button");b.textContent="اعرض";
  b.onclick=()=>{try{localStorage.setItem(SK,String(Date.now()))}catch(e){}let txt="متابعة بيت الوطن\nآخر تاريخ نشر: "+watchDateInline(latest)+"\n\n";
   items.forEach((x,i)=>{txt+=(i+1)+". "+x.t+"\n   المصدر: "+(x.src||"")+" | تاريخ النشر: "+watchDateInline(watchDate(x.date))+"\n"});
