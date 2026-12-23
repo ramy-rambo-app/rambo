@@ -1,0 +1,112 @@
+diff --git a/app.js b/app.js
+index 4728bd5..5f1c719 100644
+--- a/app.js
++++ b/app.js
+@@ -1172,6 +1172,8 @@ async function send(text,imgData,opts){
+    }
+   }catch(e){}
+   outF=outN;
++  // تقرير الاجتماع: قرار اتحسم مايتكررش في النقاط المفتوحة (d141)
++  if(mode==="meet"&&!ctl.signal.aborted){try{outF=dedupeOpenPoints(outF)}catch(e){}}
+   if(mode==="plan"&&!ctl.signal.aborted){const need=wantDays(text);
+    if(need>1&&planDays(outF)<need){
+     hint("الخطة ناقصة أيام، بكمّلها...");
+@@ -1895,6 +1897,48 @@ function meetTaskSection(act,transcript){
+ }
+ // ==== نهاية فحص d148 ====
+ 
++
++// ==== منع تكرار القرار في النقاط المفتوحة (d141) ====
++// القاعدة كانت في البرومبت بس («أي نقطة اتحسمت بتحط في القرارات بس، ومتتكررش في النقاط المفتوحة»).
++// بقى ليها فحص في الكود: أي سطر في النقاط المفتوحة بيشبه قرار بنسبة ≥ 0.6 بيتشال.
++var OPEN_HEADS=["ملخص تنفيذي","الملخص التنفيذي","المواضيع","القرارات","المهام","الأرقام","النقاط المفتوحة","الحاضرون","التوصيات"];
++function openHeadOf(line){
++ var t=String(line||"").trim().replace(/^#+\s*/,"").replace(/^[-*•]\s*/,"").replace(/[:：]\s*$/,"").trim();
++ for(var i=0;i<OPEN_HEADS.length;i++){var h=OPEN_HEADS[i];if(t===h||(t.indexOf(h)===0&&t.length<=h.length+6))return h}
++ return "";
++}
++function openWords(line){
++ var t=String(line||"").replace(/^[-*•\d.]+\s*/,"").replace(/[\u064B-\u0652\u0640]/g,"")
++  .replace(/[\u0623\u0625\u0622]/g,"\u0627").replace(/\u0649/g,"\u064A").replace(/\u0629/g,"\u0647")
++  .replace(/[^\u0600-\u06FF0-9A-Za-z\s]/g," ").replace(/\s+/g," ").trim();
++ var w=t.split(" ").filter(function(x){return x.length>1});
++ return new Set(w);
++}
++function openSim(a,b){
++ var A=openWords(a),B=openWords(b);if(!A.size||!B.size)return 0;
++ var inter=0;A.forEach(function(x){if(B.has(x))inter++});
++ return inter/(A.size+B.size-inter);
++}
++function dedupeOpenPoints(txt){
++ var lines=String(txt||"").split("\n");
++ var iDec=-1,iOpen=-1,endOpen=lines.length,i;
++ for(i=0;i<lines.length;i++){var h=openHeadOf(lines[i]);
++  if(h==="القرارات")iDec=i;
++  if(h==="النقاط المفتوحة")iOpen=i;}
++ if(iDec<0||iOpen<0||iOpen<iDec)return String(txt||"");
++ for(i=iOpen+1;i<lines.length;i++){if(openHeadOf(lines[i])){endOpen=i;break}}
++ var decs=[],opens=[];
++ for(i=iDec+1;i<iOpen;i++){var l=lines[i].trim();if(l&&/^[-*•]/.test(l))decs.push(l)}
++ for(i=iOpen+1;i<endOpen;i++){var l2=lines[i].trim();if(l2&&/^[-*•]/.test(l2))opens.push(l2)}
++ if(!decs.length||!opens.length)return String(txt||"");
++ var kept=opens.filter(function(o){for(var k=0;k<decs.length;k++){if(openSim(o,decs[k])>=0.6)return false}return true});
++ if(kept.length===opens.length)return String(txt||"");
++ var out=lines.slice(0,iOpen+1);
++ if(kept.length)out=out.concat(kept);else out.push("- مفيش نقاط مفتوحة");
++ return out.concat(lines.slice(endOpen)).join("\n");
++}
++// ==== نهاية d141 ====
++
+ async function meetingReport(text,c){
+  const d=bubble("a","بجهّز تقرير الاجتماع... ");const SY="أنت مساعد مصري بيكتب تقارير اجتماعات. اكتب بعربي مبسط وواضح، من غير أي كلمة أجنبية.\nقاعدة ثابتة: كل معلومة أو رقم أو اسم أو قرار أو مهمة في التقرير لازم يكون مذكور حرفياً في نص الاجتماع. ممنوع تكمل من عندك أو تخترع تفاصيل (زي «سيتم متابعة الأداء بشكل دوري» أو جهة أو فريق مش مذكور). لو حاجة مش مذكورة، اكتب: مش مذكور.\nممنوع أي تعليق أو تقييم من عندك على المعلومة (زي «وهو موعد حاسم»، «جزء أساسي من الاستراتيجية»، «بشكل فعال»، «لضمان التقدم»). انقل المعلومة زي ما هي من غير تزيين.\nممنوع تكتب سطر عن حاجة مش موجودة في النص (زي «لم يتم ذكر تفاصيل أخرى عن…»). كلمة «مش مذكور» للحاجات المطلوبة بس: القرارات والمهام.\nقاعدة الفصل: كل سطر يخص معلومة واحدة بس. لو جملتين ورا بعض بيتكلموا عن حاجات مختلفة، افصلهم في سطرين وماتدمجهمش. وممنوع تنسب مهمة أو مسؤولية لشخص أو فريق مش منسوبة له صريح في النص — لو النص ماقالش مين المسؤول، اكتب: مش مذكور.";
+  try{
+@@ -1919,11 +1963,47 @@ async function meetingReport(text,c){
+   const fmtB=function(v){return String(v||"").replace(/\s+-\s+/g,"\n- ").replace(/\n{2,}/g,"\n").trim()};
+   const actSec=meetTaskSection(act,text);
+   const sum2=arClean(fmtB(sum)),dec2=arClean(fmtB(dec)),act2=arClean(fmtB(actSec.text));
++  // (d141) سطور التوقيع مش مهام — القاعدة كانت في البرومبت بس، بقى ليها فحص في الكود
++  const _actClean=act2.split("\n").filter(function(l){return !/^[-•]?\s*(إعداد|اعداد|مراجعة|موافقة|اعتماد)\s*[:：]/.test(String(l).trim())}).join("\n").trim();
++  let actF=_actClean||act2;
++  // (d140) ضمير واحد في المهام: قاعدة كانت في البرومبت بس. لو فيه سطر بصيغة المتكلم،
++  // بيتطلب تصحيح مرة واحدة، وبيتقبل بس لو عدد المخالفات قل.
++  try{
++   const _pron=/^[-•]?\s*(?:.+?:)?\s*(أنا|انا|هتابع|هجهّز|هجهز|هرد|هبعت|هعمل|هكلم|هسأل|هروح|هجيب|هشوف)(\s|$|،)/;
++   const _bad=function(t){return String(t||"").split("\n").filter(function(l){return _pron.test(String(l).trim())}).length};
++   const _n0=_bad(actF);
++   if(_n0>0){
++    const _r=await askRetry([{role:"system",content:"حوّل كل سطر مهمة لصيغة الغائب بضمير واحد من أول السطر لآخره، من غير ما تشيل أي كلمة أو حرف جر ومن غير ما تضيف اسم حد. مثال: «هتابع المورد وأرد عليكم» → «تتابع المورد وترد عليهم». سيب المسؤول والموعد زي ما هما، وسيب السطور اللي مش فيها مشكلة."},{role:"user",content:actF}],null);
++    if(_r){const _r2=String(_r).trim();if(_r2&&_bad(_r2)<_n0)actF=_r2}
++   }
++  }catch(e){}
+   const sec=function(title,val,missing){if(val&&String(val).trim())return title+"\n"+String(val).trim();if(missing!==false)missNames.push(title.replace(/^[^\u0600-\u06FF]+/,"").trim());return title+"\n—"};
+-  const rep0=sec("ملخص تنفيذي",sum2)+"\n\n"+sec("القرارات",dec2)+"\n\n"+sec("المهام",act2,actSec.missing);
++  const rep0=sec("ملخص تنفيذي",sum2)+"\n\n"+sec("القرارات",dec2)+"\n\n"+sec("المهام",actF,actSec.missing);
++  // (d141) قايمة الحاضرين: لو النص فيه قايمة أعضاء والتقرير ضيّعها، بترجع من النص نفسه
++  let attSec="";
++  try{
++   const _sl=String(text||"").split("\n");
++   const _hi=_sl.findIndex(function(l){return /أعضاء المجلس|اعضاء المجلس|الحاضرين|الحاضرون/.test(l)});
++   const _names=[];
++   if(_hi>=0){for(let k=_hi+1;k<Math.min(_sl.length,_hi+30);k++){const l=_sl[k].trim();
++    if(/^(األجندة|الأجندة|الموضوع|الموازنة|الجدول)/.test(l))break;
++    const mm=l.match(/^\.?\s*\d+\s*\.?\s*(.+)$/);if(!mm)continue;
++    const nm=mm[1].replace(/اإل/g,"الإ").replace(/األ/g,"الأ").replace(/\./g," ").replace(/\s+/g," ").trim()
++      .replace(/^(د|أ|م|سمو الأميرة|سمو الاميرة)\s+/,"").trim();
++    const ar=(nm.match(/[\u0621-\u064A]/g)||[]).length;
++    if(nm.length>=5&&ar>=8&&!/^[\d\s\/\-:.]+$/.test(nm))_names.push(nm);}}
++   if(_names.length){
++    const _miss=_names.filter(function(n){const core=n.split(" ").filter(function(w){return w.length>2});
++      if(!core.length)return false;
++      const hit=core.filter(function(w){return rep0.indexOf(w)>=0}).length;
++      return hit<Math.ceil(core.length*0.6)});
++    if(_miss.length)attSec="الحاضرون:\n"+_names.map(function(n){return "- "+n}).join("\n");
++   }
++  }catch(e){}
++  const repFull=attSec?rep0+"\n\n"+attSec:rep0;
+   const numsF=meetNumLines(nums,text);
+   const numSec=(numsF&&!/^\s*مفيش أرقام\s*$/.test(String(numsF).trim()))?sec("الأرقام",arClean(fmtB(numsF))):"";
+-  const rep=rep0+(numSec?"\n\n"+numSec:"")+(missNames.length?"\n\n(تنبيه: مش جاهز دلوقتي: "+missNames.join("، ")+" — السيرفر المجاني كان مشغول. اضغط «حاول تاني».)":"");
++  const rep=repFull+(numSec?"\n\n"+numSec:"")+(missNames.length?"\n\n(تنبيه: مش جاهز دلوقتي: "+missNames.join("، ")+" — السيرفر المجاني كان مشغول. اضغط «حاول تاني».)":"");
+   c.m.push({r:"assistant",c:rep});save();d.textContent=rep;d.classList.add("meeting-report");acts(d,rep);
+   if(missNames.length){
+    const btn=document.createElement("button");btn.className="chip";btn.textContent="حاول تاني";
