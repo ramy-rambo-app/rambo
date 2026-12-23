@@ -1699,9 +1699,12 @@ function cleanTx(t){let s=String(t||"");for(const re of HALLU)s=s.replace(re," "
 async function transcribe(blob,name,onWait){
  if(blob.size<=6*1024*1024&&!window.__cfQuotaStt){for(let k=0;k<2;k++){try{
   const b64=await new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>ok(String(fr.result).split(",")[1]);fr.onerror=no;fr.readAsDataURL(blob)});
-  const r=await post(CF+"/stt",{audio:b64,language:(S.alang||"auto")});const j=await r.json();if(j.text&&cleanTx(j.text).trim())return cleanTx(j.text);break}catch(e){if(/429|quota/i.test(String(e&&e.message||""))){window.__cfQuotaStt=Date.now();break}if(k==1)break;onWait&&onWait(k+1);await sleep(2500)}}}
- const fd=new FormData();fd.append("file",blob,name||"a.m4a");fd.append("model","whisper-large-v3");if(S.alang&&S.alang!=="auto")fd.append("language",S.alang);fd.append("response_format","json");
- for(let i=0;i<3;i++){try{const r=await fetch(OVH+"/audio/transcriptions",{method:"POST",body:fd});if(r.ok)return cleanTx((await r.json()).text||"");if(r.status===429||r.status>=500){if(i===2)throw new Error("التفريغ المجاني مش متاح دلوقتي (سقف يومي أو زحمة على الخدمة) — جرّب تاني بعد شوية، أو اكتب النص بنفسك.");onWait&&onWait(i+1);await sleep(7000);continue}throw new Error("HTTP "+r.status)}catch(e){if(i===2)throw e;onWait&&onWait(i+1);await sleep(5000)}}return ""}
+  const r=await post(CF+"/stt",{audio:b64,language:(S.alang||"auto")});const j=await r.json();
+  if(j&&typeof j.text==="string"){const t=cleanTx(j.text);window.__sttEmpty=t.trim()?"":1;return t}
+  break}catch(e){if(/429|quota/i.test(String(e&&e.message||""))){window.__cfQuotaStt=Date.now();throw new Error("حصة التفريغ المجانية خلصت النهاردة — جرّب تاني بكره، أو اكتب النص بنفسك.")}if(k==1)break;onWait&&onWait(k+1);await sleep(2500)}}}
+ // البديل OVH بقى طلب واحد في السنة للـIP (429 وretry-after أسبوع)، فمحاولة واحدة بس ومن غير انتظار
+ if(blob.size<=6*1024*1024){try{const fd=new FormData();fd.append("file",blob,name||"a.m4a");fd.append("model","whisper-large-v3");if(S.alang&&S.alang!=="auto")fd.append("language",S.alang);fd.append("response_format","json");const r=await fetch(OVH+"/audio/transcriptions",{method:"POST",body:fd});if(r.ok)return cleanTx((await r.json()).text||"")}catch(e){}}
+ throw new Error("خدمة التفريغ مش متاحة دلوقتي — جرّب تاني بعد شوية، أو اكتب النص بنفسك.")}
 // ---------- long audio: split m4a (AAC) into ADTS chunks without decoding
 async function mp4Index(file){
  const u32=(v,o)=>v.getUint32(o),rd=async(a,b)=>new DataView(await file.slice(a,b).arrayBuffer());
@@ -1756,7 +1759,7 @@ async function transcribeLong(file,onProg,secs,onWait){
  const N=chunks.length,out=new Array(N);let next=0,fin=0,fail=0;
  const one=async i=>{
   const b=await chunks[i]();let t=null;
-  for(let k=0;k<4&&t==null;k++){try{t=await transcribe(b,"part"+i+(b.type==="audio/aac"?".aac":".m4a"),onWait)}catch(e){await sleepMs(6000*(k+1))}}
+  for(let k=0;k<4&&t==null;k++){try{t=await transcribe(b,"part"+i+(b.type==="audio/aac"?".aac":".m4a"),onWait)}catch(e){if(/حصت|خلصت|مش متاحة/i.test(String(e&&e.message||"")))break;await sleepMs(6000*(k+1))}}
   if(t==null){fail++;out[i]="[جزء "+(i+1)+" مفقود]"}else{out[i]=t}
   fin++;onProg&&onProg(fin,N)};
  const worker=async()=>{while(next<N){const i=next++;await one(i)}};
@@ -1781,7 +1784,7 @@ async function recoverRec(){if(REC||busy)return;const all=await idbAll();if(!all
  b2.onclick=async()=>{await idbDelS(sid);d.textContent="اتمسح."};
  b1.onclick=async()=>{if(busy)return;busy=true;await wlOn();try{const tx=[];for(let i=0;i<segs.length;i++){setA(d,"بفرّغ الجزء "+(i+1)+" من "+segs.length+"...");let t=null;for(let k=0;k<3&&t==null;k++){try{t=await transcribe(segs[i].blob,"seg"+i+(segs[i].blob.type.includes("webm")?".webm":".m4a"))}catch(e){await sleep(6000)}}
    tx.push(t==null?"[جزء "+(i+1)+" مفقود]":t);}
-   wlOff();const t=tx.join("\n");d.textContent="";busy=false;c.m.length||(c.t="اجتماع (مسترجع)");c.m.push({r:"user",c:"تسجيل اجتماع مسترجع"});if(!t.includes("[جزء")&&t.trim())idbDelS(sid);if(segs.length>=2&&t.replace(/\[جزء \d+ مفقود\]/g,"").trim().length<30){d.textContent="التفريغ رجع فاضي. غالبا حصة Cloudflare المجانية خلصت النهاردة. التسجيل لسه متحفظ على الموبايل، جرّب تاني بعد كام ساعة.";return}await afterTranscript(t,d,c)}catch(e){wlOff();busy=false;d.textContent="معرفتش أكمّل: "+(e.message||e)}};
+   wlOff();const t=tx.join("\n");d.textContent="";busy=false;c.m.length||(c.t="اجتماع (مسترجع)");c.m.push({r:"user",c:"تسجيل اجتماع مسترجع"});if(!t.includes("[جزء")&&t.trim())idbDelS(sid);if(segs.length>=2&&t.replace(/\[جزء \d+ مفقود\]/g,"").trim().length<30){d.textContent=window.__sttEmpty?"التفريغ رجع فاضي — الخدمة ردّت ومفيش كلام مسموع في التسجيل. التسجيل لسه متحفظ على الموبايل.":"التفريغ رجع فاضي. غالبا حصة Cloudflare المجانية خلصت النهاردة. التسجيل لسه متحفظ على الموبايل، جرّب تاني بعد كام ساعة.";return}await afterTranscript(t,d,c)}catch(e){wlOff();busy=false;d.textContent="معرفتش أكمّل: "+(e.message||e)}};
  d.appendChild(document.createElement("br"));d.append(b1,b2)}
 async function transcribeBig(file){ // OVH limit is per request; split big files by bytes is unsafe for m4a, so warn above 24MB
  if(file.size>24*1024*1024)throw new Error("الملف أكبر من 24 ميجا. قسّمه لأجزاء أقل (مثلاً ساعة لكل جزء) أو سجّله من داخل رامبو.");
