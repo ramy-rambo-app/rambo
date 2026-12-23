@@ -14,7 +14,7 @@ if (i < 0 || j < 0) { console.log("FAIL الكود مش موجود في المل
 const block = src.slice(i + START.length, j);
 
 let F = null;
-try { F = new Function(block + "\nreturn {meetNumLines,meetTaskGate,meetArNums};")(); }
+try { F = new Function(block + "\nreturn {meetNumLines,meetTaskGate,meetArNums,meetTaskSection};")(); }
 catch (e) { console.log("FAIL الكود مش بيتنفّذ: " + String(e.message).slice(0, 120)); process.exit(1); }
 
 // ١) التفريغ بيكتب الأرقام بالكلام: ١٩٨٩ مش في النص لازم يتشال، ١٩٩٨ يفضل
@@ -35,10 +35,19 @@ say(F.meetTaskGate("- إيدي ستارينك: نشر أول أعماله الم
 const meetTr = "منى مسؤولة عن المورد، وهتتابعه الأسبوع الجاي، ولازم تسلم التقرير يوم ٢٠ ديسمبر";
 say(F.meetTaskGate("- منى: تتابع المورد", meetTr) !== "", "اجتماع فيه تكليف: المهام بتفضل");
 
+// ٤ب) قسم المهام الفاضي بحكم القاعدة مش «ناقص»: مفيش تنبيه ومفيش زرار «حاول تاني»
+const g1 = F.meetTaskSection("- إيدي ستارينك: نشر أول أعماله", tr);
+say(g1.text === "مفيش مهام مذكورة في النص" && g1.missing === false, "سيرة ذاتية: قسم فاضي من غير تنبيه «مش جاهز»");
+const g2 = F.meetTaskSection("", tr);
+say(g2.text === "" && g2.missing === true, "رد فاضي من الموديل: القسم ناقص فعلًا (تنبيه + حاول تاني)");
+const g3 = F.meetTaskSection("- منى: تتابع المورد", meetTr);
+say(/منى/.test(g3.text) && g3.missing === false, "اجتماع فيه تكليف: المهام بتفضل ومش ناقصة");
+
 // ٥) التوصيل جوه التقرير نفسه
 const inReport = src.slice(src.indexOf("async function meetingReport"));
-say(/meetTaskGate\(act,text\)/.test(inReport), "meetingReport بيمرّر المهام على البوابة");
+say(/meetTaskSection\(act,text\)/.test(inReport), "meetingReport بيمرّر المهام على بوابة القسم");
 say(/meetNumLines\(nums,text\)/.test(inReport), "meetingReport بيمرّر الأرقام على الفلتر");
+say(/actSec\.missing/.test(inReport), "التنبيه «مش جاهز» مربوط بحالة النقص الحقيقية");
 
 console.log(bad ? `\n${bad} فحص فشل` : "\nكل الفحوصات نجحت");
 process.exit(bad ? 1 : 0);

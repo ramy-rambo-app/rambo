@@ -1884,6 +1884,15 @@ function meetTaskGate(act,transcript){
  if(MEET_TASKMARK.test(String(transcript||"")))return act;
  return "";
 }
+// قسم المهام: «مش جاهز» تتحط بس لو الموديل رجع فاضي (سيرفر مشغول). لو النص مافيهوش مهام، القسم يبقى فاضي
+// بقرار من الكود ومفيش أي تنبيه «حاول تاني» — التنبيه معناه فشل، ومفيش فشل هنا.
+function meetTaskSection(act,transcript){
+ var raw=String(act||"").trim();
+ if(!raw)return {text:"",missing:true};
+ var gated=meetTaskGate(raw,transcript);
+ if(!gated)return {text:"مفيش مهام مذكورة في النص",missing:false};
+ return {text:gated,missing:false};
+}
 // ==== نهاية فحص d148 ====
 
 async function meetingReport(text,c){
@@ -1908,10 +1917,10 @@ async function meetingReport(text,c){
   const nums=await askOK(SY,"قاعدة إلزامية: اكتب بالعربي بالكامل، وممنوع أي حروف لاتينية أو كلمة إنجليزية جوه الجمل العربي.\nاستخرج كل رقم في نص الاجتماع — مبلغ، نسبة، تاريخ، كمية، وقت — واكتب كل رقم في سطر بالشكل: الرقم — إيه اللي بيخصه. التاريخ يتكتب كامل في سطر واحد (٢٠ ديسمبر ٢٠٢٦) ومتقسمهوش لسطر يوم وسطر سنة، والنسبة تتكتب كاملة (١٥٪). ممنوع تكتب رقم مش في النص وممنوع تحسب حاجة. لو مفيش أرقام خالص اكتب: مفيش أرقام.\n\n"+notes,40);
   const missNames=[];
   const fmtB=function(v){return String(v||"").replace(/\s+-\s+/g,"\n- ").replace(/\n{2,}/g,"\n").trim()};
-  const actG=meetTaskGate(act,text);
-  const sum2=arClean(fmtB(sum)),dec2=arClean(fmtB(dec)),act2=arClean(fmtB(actG));
-  const sec=function(title,val){if(val&&String(val).trim())return title+"\n"+String(val).trim();missNames.push(title.replace(/^[^\u0600-\u06FF]+/,"").trim());return title+"\n—"};
-  const rep0=sec("ملخص تنفيذي",sum2)+"\n\n"+sec("القرارات",dec2)+"\n\n"+sec("المهام",act2);
+  const actSec=meetTaskSection(act,text);
+  const sum2=arClean(fmtB(sum)),dec2=arClean(fmtB(dec)),act2=arClean(fmtB(actSec.text));
+  const sec=function(title,val,missing){if(val&&String(val).trim())return title+"\n"+String(val).trim();if(missing!==false)missNames.push(title.replace(/^[^\u0600-\u06FF]+/,"").trim());return title+"\n—"};
+  const rep0=sec("ملخص تنفيذي",sum2)+"\n\n"+sec("القرارات",dec2)+"\n\n"+sec("المهام",act2,actSec.missing);
   const numsF=meetNumLines(nums,text);
   const numSec=(numsF&&!/^\s*مفيش أرقام\s*$/.test(String(numsF).trim()))?sec("الأرقام",arClean(fmtB(numsF))):"";
   const rep=rep0+(numSec?"\n\n"+numSec:"")+(missNames.length?"\n\n(تنبيه: مش جاهز دلوقتي: "+missNames.join("، ")+" — السيرفر المجاني كان مشغول. اضغط «حاول تاني».)":"");
