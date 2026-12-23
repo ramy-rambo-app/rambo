@@ -1235,9 +1235,11 @@ async function send(text,imgData,opts){
      const wts=[];
      for(let i3=0;i3<need;i3++){
       const ln=String(dayLines[i3]||"");
-      const heavy=/خرج|برا|مطعم|سوق|حديقة|حديقه|نادي|شاطئ|شاطي|متحف|سينما|كافيه|قهوة|قهوه|رحلة|رحله|زيارة|زياره|تسوق/.test(ln);
+      // أوزان متدرجة: مطعم/سوق أغلى، متحف/سينما في النص، مشي/كورنيش أرخص، ويوم في البيت أرخص الكل
       const light=/البيت|في البيت|راحة|راحه|مذاكرة|مذاكره|شغل|نوم/.test(ln);
-      wts.push(heavy?1.7:(light?0.5:1));
+      const top=/مطعم|سوق|تسوق|مول|كافيه|قهوة|قهوه|خان|عشاء|غدا|غداء/.test(ln);
+      const mid=/متحف|سينما|نادي|شاطئ|شاطي|مسرح|معرض/.test(ln);
+      wts.push(light?0.5:(top?1.7:(mid?1.3:1.0)));
      }
      const wsum=wts.reduce(function(a,b){return a+b},0)||need;
      const vals=[];let acc=0;
