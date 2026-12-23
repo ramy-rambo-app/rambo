@@ -1,0 +1,88 @@
+diff --git a/app.js b/app.js
+index 97a0164..1fb9112 100644
+--- a/app.js
++++ b/app.js
+@@ -1824,6 +1824,68 @@ function tidyDec(x){
+  // If the report found no decision, never promote discussion notes to decisions.
+  return /مفيش قرارات نهائية واضحة|لا توجد قرارات نهائية|لم يتم اتخاذ (?:أي )?قرار|لم يُتخذ (?:أي )?قرار/.test(s)?NO_MEETING_DEC:s;
+ }
++
++// ==== فحص الأرقام والمهام في تقرير الاجتماع (d148) ====
++// قاعدة: رقم مش موجود في نص التفريغ = اختراع. بنحوّل كلام الأرقام («ألف وتسعمائة وثمانية وتسعين») لأرقام
++// عشان المقارنة تبقى على القيمة مش على شكل الكتابة.
++function meetArNorm(s){return String(s||"")
++ .replace(/[\u064B-\u0652\u0640]/g,"")
++ .replace(/[\u0623\u0625\u0622\u0671]/g,"\u0627").replace(/\u0649/g,"\u064A").replace(/\u0629/g,"\u0647").replace(/\u0624/g,"\u0648").replace(/\u0626/g,"\u064A")
++ .replace(/[\u0660-\u0669]/g,function(d){return String("\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669".indexOf(d))})
++ .replace(/[\u06F0-\u06F9]/g,function(d){return String("\u06F0\u06F1\u06F2\u06F3\u06F4\u06F5\u06F6\u06F7\u06F8\u06F9".indexOf(d))})
++ .replace(/[^\u0600-\u06FF0-9A-Za-z\s.,%]/g," ")
++ .replace(/\s+/g," ").trim().toLowerCase()}
++var MEET_WU_RAW={"صفر":0,"واحد":1,"واحده":1,"اثنان":2,"اثنين":2,"اثنتان":2,"اثنتين":2,"ثلاثه":3,"اربعه":4,"خمسه":5,"سته":6,"سبعه":7,"ثمانيه":8,"تسعه":9,"عشره":10,"احدعشر":11,"اثناعشر":12,"عشرون":20,"عشرين":20,"ثلاثون":30,"ثلاثين":30,"اربعون":40,"اربعين":40,"خمسون":50,"خمسين":50,"ستون":60,"ستين":60,"سبعون":70,"سبعين":70,"ثمانون":80,"ثمانين":80,"تسعون":90,"تسعين":90,"مائه":100,"مائتان":200,"مائتين":200,"ثلاثمائه":300,"اربعمائه":400,"خمسمائه":500,"ستمائه":600,"سبعمائه":700,"ثمانمائه":800,"تسعمائه":900};
++var MEET_WU={};for(var _mk in MEET_WU_RAW)MEET_WU[meetArNorm(_mk)]=MEET_WU_RAW[_mk];
++function meetArNums(text){
++ var t=meetArNorm(text),out=new Set(),m;
++ var re=/[0-9]+(?:[.,][0-9]+)?/g;
++ while((m=re.exec(t))){var v=Number(m[0].replace(/,/g,""));if(isFinite(v))out.add(v)}
++ var words=t.split(" ").filter(Boolean),total=0,cur=0,run=false;
++ function flush(){if(run){out.add(total+cur);total=0;cur=0;run=false}}
++ for(var i=0;i<words.length;i++){
++  var raw=words[i],keys=[raw];if(raw.length>1&&raw.charAt(0)==="\u0648")keys.push(raw.slice(1));
++  var hit=null,j,k;
++  for(j=0;j<keys.length;j++){if(Object.prototype.hasOwnProperty.call(MEET_WU,keys[j])){hit={t:"u",v:MEET_WU[keys[j]]};break}}
++  if(!hit)for(j=0;j<keys.length;j++){k=keys[j];
++   if(k==="\u0627\u0644\u0641"){hit={t:"k",v:1000};break}
++   if(k==="\u0627\u0644\u0641\u064a\u0646"){hit={t:"a",v:2000};break}
++   if(k==="\u0645\u0644\u064a\u0648\u0646"){hit={t:"k",v:1000000};break}
++   if(k==="\u0645\u0644\u064a\u0648\u0646\u064a\u0646"){hit={t:"a",v:2000000};break}
++   if(k==="\u0645\u0644\u064a\u0627\u0631"){hit={t:"k",v:1000000000};break}
++  }
++  if(!hit){flush();continue}
++  if(hit.t==="u"){cur+=hit.v;run=true;continue}
++  if(hit.t==="a"){total+=hit.v;cur=0;run=true;continue}
++  total+=(cur||1)*hit.v;cur=0;run=true;
++ }
++ flush();
++ return out;
++}
++// قسم «الأرقام»: كل سطر لازم رقمه يتلاقى في نص التفريغ، وإلا بيتشال. لو مفيش ولا سطر يفضل، القسم كله بيتشال.
++function meetNumLines(nums,transcript){
++ var have=meetArNums(transcript),lines=String(nums||"").split(/\n+/).map(function(x){return x.trim()}).filter(Boolean),keep=[];
++ for(var i=0;i<lines.length;i++){
++  var ln=lines[i];
++  if(/^(\u0645\u0641\u064a\u0634 \u0623\u0631\u0642\u0627\u0645|\u0645\u0641\u064a\u0634 \u0627\u0631\u0642\u0627\u0645|\u0644\u0627 \u064a\u0648\u062c\u062f)/.test(ln)){keep.push(ln);continue}
++  var ns=Array.from(meetArNums(ln));
++  if(!ns.length)continue;
++  var okAll=true;for(var j=0;j<ns.length;j++){if(!have.has(ns[j])){okAll=false;break}}
++  if(!okAll)continue;
++  keep.push(ln);
++ }
++ if(!keep.length)return "";
++ return keep.join("\n");
++}
++// قسم «المهام»: لو نص التفريغ مافيهوش أي صيغة تكليف صريحة، القسم يفضل فاضي — السيرة الذاتية مش مهام.
++var MEET_TASKMARK=/\u0647\u064a\u0639\u0645\u0644|\u0647\u062a\u0639\u0645\u0644|\u0647\u064a\u062a\u0627\u0628\u0639|\u0647\u062a\u062a\u0627\u0628\u0639|\u0647\u064a\u062c\u0647\u0632|\u0647\u062a\u062c\u0647\u0632|\u0647\u064a\u0628\u0639\u062a|\u0647\u062a\u0628\u0639\u062a|\u0647\u064a\u0631\u0633\u0644|\u0647\u062a\u0631\u0633\u0644|\u0647\u064a\u0633\u0644\u0645|\u0647\u062a\u0633\u0644\u0645|\u0647\u064a\u0631\u0627\u062c\u0639|\u0647\u0646\u0639\u0645\u0644|\u0647\u0646\u062a\u0627\u0628\u0639|\u0647\u0646\u062c\u0647\u0632|\u0647\u0646\u0628\u0639\u062a|\u0645\u0633\u0624\u0648\u0644|\u0645\u0633\u0626\u0648\u0644|\u0645\u0637\u0644\u0648\u0628|\u0644\u0627\u0632\u0645|\u062a\u0643\u0644\u064a\u0641|\u0645\u0643\u0644\u0641|\u064a\u062a\u0627\u0628\u0639|\u062a\u0628\u0639\u062a|\u064a\u0628\u0639\u062a|\u064a\u0633\u0644\u0645|\u062a\u0633\u0644\u0645|\u062a\u062c\u0647\u064a\u0632|\u0627\u0644\u0645\u0648\u0639\u062f \u0627\u0644\u0646\u0647\u0627\u0626\u064a|deadline|assign|follow up/i;
++function meetTaskGate(act,transcript){
++ if(!String(act||"").trim())return "";
++ if(MEET_TASKMARK.test(String(transcript||"")))return act;
++ return "";
++}
++// ==== نهاية فحص d148 ====
++
+ async function meetingReport(text,c){
+  const d=bubble("a","بجهّز تقرير الاجتماع... ");const SY="أنت مساعد مصري بيكتب تقارير اجتماعات. اكتب بعربي مبسط وواضح، من غير أي كلمة أجنبية.\nقاعدة ثابتة: كل معلومة أو رقم أو اسم أو قرار أو مهمة في التقرير لازم يكون مذكور حرفياً في نص الاجتماع. ممنوع تكمل من عندك أو تخترع تفاصيل (زي «سيتم متابعة الأداء بشكل دوري» أو جهة أو فريق مش مذكور). لو حاجة مش مذكورة، اكتب: مش مذكور.\nممنوع أي تعليق أو تقييم من عندك على المعلومة (زي «وهو موعد حاسم»، «جزء أساسي من الاستراتيجية»، «بشكل فعال»، «لضمان التقدم»). انقل المعلومة زي ما هي من غير تزيين.\nممنوع تكتب سطر عن حاجة مش موجودة في النص (زي «لم يتم ذكر تفاصيل أخرى عن…»). كلمة «مش مذكور» للحاجات المطلوبة بس: القرارات والمهام.\nقاعدة الفصل: كل سطر يخص معلومة واحدة بس. لو جملتين ورا بعض بيتكلموا عن حاجات مختلفة، افصلهم في سطرين وماتدمجهمش. وممنوع تنسب مهمة أو مسؤولية لشخص أو فريق مش منسوبة له صريح في النص — لو النص ماقالش مين المسؤول، اكتب: مش مذكور.";
+  try{
+@@ -1846,10 +1908,12 @@ async function meetingReport(text,c){
+   const nums=await askOK(SY,"قاعدة إلزامية: اكتب بالعربي بالكامل، وممنوع أي حروف لاتينية أو كلمة إنجليزية جوه الجمل العربي.\nاستخرج كل رقم في نص الاجتماع — مبلغ، نسبة، تاريخ، كمية، وقت — واكتب كل رقم في سطر بالشكل: الرقم — إيه اللي بيخصه. التاريخ يتكتب كامل في سطر واحد (٢٠ ديسمبر ٢٠٢٦) ومتقسمهوش لسطر يوم وسطر سنة، والنسبة تتكتب كاملة (١٥٪). ممنوع تكتب رقم مش في النص وممنوع تحسب حاجة. لو مفيش أرقام خالص اكتب: مفيش أرقام.\n\n"+notes,40);
+   const missNames=[];
+   const fmtB=function(v){return String(v||"").replace(/\s+-\s+/g,"\n- ").replace(/\n{2,}/g,"\n").trim()};
+-  const sum2=arClean(fmtB(sum)),dec2=arClean(fmtB(dec)),act2=arClean(fmtB(act));
++  const actG=meetTaskGate(act,text);
++  const sum2=arClean(fmtB(sum)),dec2=arClean(fmtB(dec)),act2=arClean(fmtB(actG));
+   const sec=function(title,val){if(val&&String(val).trim())return title+"\n"+String(val).trim();missNames.push(title.replace(/^[^\u0600-\u06FF]+/,"").trim());return title+"\n—"};
+   const rep0=sec("ملخص تنفيذي",sum2)+"\n\n"+sec("القرارات",dec2)+"\n\n"+sec("المهام",act2);
+-  const numSec=(nums&&!/^\s*مفيش أرقام\s*$/.test(String(nums).trim()))?sec("الأرقام",arClean(fmtB(nums))):"";
++  const numsF=meetNumLines(nums,text);
++  const numSec=(numsF&&!/^\s*مفيش أرقام\s*$/.test(String(numsF).trim()))?sec("الأرقام",arClean(fmtB(numsF))):"";
+   const rep=rep0+(numSec?"\n\n"+numSec:"")+(missNames.length?"\n\n(تنبيه: مش جاهز دلوقتي: "+missNames.join("، ")+" — السيرفر المجاني كان مشغول. اضغط «حاول تاني».)":"");
+   c.m.push({r:"assistant",c:rep});save();d.textContent=rep;d.classList.add("meeting-report");acts(d,rep);
+   if(missNames.length){
