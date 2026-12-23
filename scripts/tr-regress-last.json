@@ -1,12 +1,12 @@
 {
-  "at": "2026-12-23T08:44:05.563Z",
+  "at": "2026-12-23T23:39:14.507Z",
   "skipped": false,
   "failed": 0,
   "total": 10,
   "alert": false,
   "gate": {
-    "neurons": 1813,
-    "pct": 18.1,
+    "neurons": 0,
+    "pct": 0,
     "maxPct": 20,
     "skip": false
   },
@@ -30,7 +30,7 @@
       "dir": "ar2en",
       "ok": true,
       "problems": [],
-      "out": "The provisions shall apply to all establishments, except in emergency situations."
+      "out": "The provisions shall apply to all establishments except in emergency situations."
     },
     {
       "case": "دون",
@@ -65,7 +65,7 @@
       "dir": "en2ar",
       "ok": true,
       "problems": [],
-      "out": "يجب أن يشمل الاستعراض لا يقل عن 623 انتهاكا في كل محافظة."
+      "out": "يجب أن يغطي الاستعراض لا يقل عن 623 انتهاكا في كل محافظة."
     },
     {
       "case": "حد أعلى",
