@@ -1018,6 +1018,14 @@ function decodeEnt(s){
   .replace(/&#(\d+);/g,(m,d)=>{try{return String.fromCodePoint(parseInt(d,10))}catch(e){return m}})
   .replace(/&nbsp;/g," ").replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&amp;/g,"&");
 }
+/* d159: هل السؤال في مجال لازم يتوقف فيه الموديل البديل؟ (نقيّة — تتختبر بكود) */
+var FB_DOMAINS=/(قانون|ماده|مادة|مواد|دستور|قضائ|قضاء|محكمه|محكمة|حكم|احكام|أحكام|قضيه|قضية|مرتب|رواتب|اجور|أجور|ضريبه|ضريبة|ضرايب|تأمينات|تامينات|جمارك|لائحه|لائحة|قرار جمهوري|قرار وزاري|معاش|ميزانيه|ميزانية|فاتوره رسميه|عقد عمل)/;
+var FB_CITES=/(ماده|مادة)\s*[\d\u0660-\u0669]+|قانون\s*(رقم\s*)?[\d\u0660-\u0669]+|قضيه|قضية\s*(رقم\s*)?[\d\u0660-\u0669]+|لسنه\s*[\d\u0660-\u0669]+|المحكمه الدستوريه|المحكمة الدستورية/;
+var FB_MSG="**مش هجاوب على ده من المسار البديل.**\n\nالسؤال ده قانوني أو مالي، والرد من مسار تاني مش موثوق فيه أرقام مواد أو أحكام أو مبالغ — ومش هعرضه عليك كإنه إجابة.\n\n(الحصة المجانية خلصت دلوقتي. جرّب تاني بعد شوية، أو ابعتلي الملف نفسه وأنا أقراه من نصه.)";
+function fbBlock(asked, answer){
+  var q=String(asked||""), a=String(answer||"");
+  return FB_DOMAINS.test(q) || FB_CITES.test(a);
+}
 async function send(text,imgData,opts){
  try{
   const _pend=S.remPend;
@@ -1196,8 +1204,13 @@ async function send(text,imgData,opts){
   const flatPic=!!(imgData&&imgData.facts&&imgData.facts.uniform);
   const quotedTxt=/[«"“][^»"”]{2,}[»"”]/.test(outN);
   if(imgData&&outN&&txtWanted&&!flatPic&&!quotedTxt){outN=outN+"\n\n(مش قادر أقرا النص اللي في الصورة بدقة، فمش هحاول أنقله — راجع الصورة بنفسك لو النص أو الأرقام مهمة.)"}
+  const __fbUsed=!!(window.__weak||window.__quotaNote), askedAll=String(text||"")+" "+String(show||"");
   if(window.__weak){outN=outN+"\n\n(ملحوظة: الموديل الأقوى مش متاح دلوقتي — الحصة المجانية ضربت سقف — فالجواب ده من موديل أصغر وممكن يكون أقل تفصيل.)";window.__weak=0}
   if(window.__quotaNote){outN=outN+"\n\n(الحصة المجانية اليومية خلصت — الرد ده من مسار تاني، وممكن يبقى أبسط أو أقل تفصيل. بترجع بكرة.)";window.__quotaNote=0}
+  /* d159: رد من موديل بديل في سؤال قانوني/مالي/أرقام رسمية = ميتعرضش كإجابة.
+     القرار في دالة نقيّة عشان تتختبر لوحدها. */
+  if(__fbUsed){try{if(fbBlock(askedAll,outN)){outN=FB_MSG;window.__fbBlocked=1}}catch(e){}}
+
   if(mode==="tr")outN=fixLatinNum(outN);
   if(newsInfo){
    const nw=newsInfo.newest;
