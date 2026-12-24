@@ -76,6 +76,7 @@ code{background:#0d1015;padding:1px 5px;border-radius:5px;font-size:12px}
     </div>
     <div id="tierBox"></div>
     <div id="unkBox"></div>
+    <div id="nmBox"></div>
     <div id="mapBox"></div>
     <button id="confirmRules" disabled>أيوه، ده اللي أنا قصده</button>
     <button class="ghost" id="backToText">رجّعني للكلام</button>
@@ -136,6 +137,7 @@ code{background:#0d1015;padding:1px 5px;border-radius:5px;font-size:12px}
     S.roster = A.rowsFor(rows, hi, S.rosterMap, "roster");
     S.rosterHeader = rows[hi] || [];
     setStatus("ملف الأسماء: "+S.roster.length+" صف · العناوين في صف "+(hi+1));
+    ensureMatches();
     if(S.rules) renderRules();
   }));
 
@@ -145,6 +147,7 @@ code{background:#0d1015;padding:1px 5px;border-radius:5px;font-size:12px}
     S.punchMap = A.suggestMap(rows[hi] || [], "punch");
     S.punches = A.rowsFor(rows, hi, S.punchMap, "punch");
     setStatus("ملف البصمة: "+S.punches.length+" صف · العناوين في صف "+(hi+1));
+    ensureMatches();
     if(S.rules) renderRules();
   }));
 
@@ -178,6 +181,13 @@ code{background:#0d1015;padding:1px 5px;border-radius:5px;font-size:12px}
     renderRules();
   });
 
+  function ensureMatches(){
+    if(!S.roster.length || !S.punches.length) return;
+    const names = [...new Set(S.punches.map(p=>String(p.name||"").trim()).filter(Boolean))];
+    S.matches = A.matchNames(S.roster, names);
+    S.agg = A.aggregateAttendance(S.punches, {weekend:S.weekend});
+  }
+
   function renderRules(){
     const r = S.rules; if(!r) return;
     $("rulesCard").classList.remove("hide");
@@ -197,6 +207,16 @@ code{background:#0d1015;padding:1px 5px;border-radius:5px;font-size:12px}
     });
     tb += '</tbody></table>';
     $("tierBox").innerHTML = (r.lateTiers||[]).length ? '<label>شرائح التأخير</label>'+tb : '<div class="unk">مفيش شرائح تأخير في الكلام — لو فيه خصم تأخير قوله، وإلا سيبه فاضي.</div>';
+
+    let nm = "";
+    if(S.matches){
+      const m = S.matches;
+      if(m.unmatched.length) nm += '<label>أسماء في البصمة مش موجودة في ملف الأسماء — مش هتتحسب</label>' + m.unmatched.map(u=>'<div class="unk">«'+u.punch+'» — مش مطابق · موقوف</div>').join("");
+      if(m.ambiguous.length) nm += '<label>أسماء متكررة في ملف الأسماء — مش هتتحسب</label>' + m.ambiguous.map(u=>'<div class="unk">«'+u.punch+'» — الاسم متكرر، مش هدمجهم</div>').join("");
+      if(m.reordered.length) nm += '<label>مطابقة بترتيب مختلف (راجعها)</label>' + m.reordered.map(u=>'<div class="unk" style="background:#12202a;border-color:#1d4a5a">«'+u.punch+'» = «'+u.roster+'» · نفس الكلمات بترتيب مختلف</div>').join("");
+      if(!nm) nm = '<div class="hint ok">كل الأسماء في البصمة ليها مقابل في ملف الأسماء.</div>';
+    }
+    $("nmBox").innerHTML = nm;
 
     $("unkBox").innerHTML = (r.unknown||[]).length
       ? '<label>مش واضحة — لازم تتوضح قبل أي حساب</label>' + r.unknown.map(u=>'<div class="unk">«'+u.line+'» — مش واضحة</div>').join("")
@@ -311,6 +331,8 @@ code{background:#0d1015;padding:1px 5px;border-radius:5px;font-size:12px}
       results.push(Object.assign({ key:k, name:nm, gross:emp.gross }, res));
     });
     S.results = results;
+    S.blocked = S.matches.unmatched.map(u=>({name:u.punch, reason:"مش مطابق — الاسم مش موجود في ملف الأسماء"}))
+      .concat(S.matches.ambiguous.map(u=>({name:u.punch, reason:"اسم متكرر في ملف الأسماء — مش هدمجهم"})));
     renderResults();
     runChecks();
     $("resCard").classList.remove("hide");
@@ -340,9 +362,12 @@ code{background:#0d1015;padding:1px 5px;border-radius:5px;font-size:12px}
       }
     });
     $("tbl").querySelector("tbody").innerHTML = html;
+    (S.blocked||[]).forEach(b=>{
+      html += '<tr><td>'+b.name+' <span class="bad">⚠ موقوف</span></td><td class="empty"></td><td class="empty"></td><td class="empty"></td><td class="empty"></td><td class="empty"></td><td class="hint">'+b.reason+'</td><td class="empty"></td><td class="empty"></td><td class="empty"></td><td class="empty"></td><td class="empty"></td></tr>';
+    });
     const tot = S.results.reduce((a,e)=>({ded:a.ded+e.deduction, abs:a.abs+e.absenceUnits, pres:a.pres+e.present}),{ded:0,abs:0,pres:0});
     $("tbl").querySelector("tfoot").innerHTML = '<tr><th>الإجمالي ('+S.results.length+' موظف)</th><th>'+tot.pres+'</th><th></th><th></th><th>'+tot.abs+'</th><th>'+fmt(tot.ded)+'</th><th colspan="6" class="hint">الأعمدة الفاضية للمدير المالي</th></tr>';
-    $("sumLine").textContent = S.results.length+' موظف · إجمالي الخصومات '+fmt(tot.ded)+' ج.م · وحدات غياب '+tot.abs;
+    $("sumLine").textContent = S.results.length+' موظف محسوب · '+((S.blocked||[]).length)+' موقوف · إجمالي الخصومات '+fmt(tot.ded)+' ج.م · وحدات غياب '+tot.abs;
     $("conceptPre").textContent = S.conceptText;
   }
 
