@@ -126,6 +126,7 @@ async function loadFile(file){
     $("mGross").value=MAPPING.gross!=null?MAPPING.gross:Math.min(2,headers.length-1);
     $("mDed").value=MAPPING.otherDed!=null?MAPPING.otherDed:"";
     $("mapNote").textContent=sug.conf.name+" · "+sug.conf.gross+(MAPPING.id==null?" · الكود مش متأكد":"");
+    $("calc").disabled=false;
     $("mapCard").classList.remove("hide");
     $("resCard").classList.add("hide");
     setStatus("لقيت "+headers.length+" عمود و"+(rows.length-HEADER_IDX-1)+" صف. راجع المطابقة واضغط احسب.");
@@ -207,7 +208,7 @@ $("demo").onclick=()=>{
   const fill=(sel,none)=>{sel.innerHTML=none?'<option value="">— مش متأكد —</option>':"";headers.forEach((h,i)=>{const o=document.createElement("option");o.value=i;o.textContent=h;sel.appendChild(o)})};
   fill($("mName"),false);fill($("mId"),true);fill($("mGross"),false);fill($("mDed"),true);
   $("mName").value=MAPPING.name!=null?MAPPING.name:1;$("mId").value=MAPPING.id!=null?MAPPING.id:"";$("mGross").value=MAPPING.gross!=null?MAPPING.gross:3;$("mDed").value=MAPPING.otherDed!=null?MAPPING.otherDed:"";
-  $("mapCard").classList.remove("hide");setStatus("ملف تجربة: ١٦٠ صف وفيه عيوب متعمّدة.");
+  $("mapCard").classList.remove("hide");$("calc").disabled=false;setStatus("ملف تجربة: ١٦٠ صف وفيه عيوب متعمّدة.");
 };
 </script>
 </body>
