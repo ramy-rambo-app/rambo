@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>رامبو — كشف المرتبات (محلي)</title>
+<style>
+  :root{--bg:#0f1115;--card:#171a21;--line:#2a2f3a;--txt:#e8eaed;--dim:#9aa3af;--acc:#e2603f;--ok:#2e9e6b;--warn:#d9a441;--err:#c94b4b}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.7 -apple-system,"SF Arabic","Segoe UI",Tahoma,sans-serif;padding:16px}
+  h1{font-size:20px;margin:0 0 4px}
+  .sub{color:var(--dim);font-size:13px;margin-bottom:14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+  .priv{background:#13251c;border-color:#23543c;color:#bfe8d1;font-size:13px}
+  button{background:var(--acc);color:#fff;border:0;border-radius:9px;padding:10px 16px;font-size:15px;cursor:pointer}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  button.ghost{background:transparent;border:1px solid var(--line);color:var(--txt)}
+  input[type=file]{color:var(--txt)}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:right;white-space:nowrap}
+  th{color:var(--dim);font-weight:600;position:sticky;top:0;background:var(--card)}
+  .scroll{max-height:60vh;overflow:auto;border:1px solid var(--line);border-radius:10px}
+  .num{font-variant-numeric:tabular-nums;direction:ltr;text-align:left}
+  .flag{color:var(--warn);font-size:12px}
+  .bad{color:var(--err)}
+  .good{color:var(--ok)}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:6px 0}
+  select{background:#0f1115;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+  .muted{color:var(--dim);font-size:12px}
+  .pill{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 9px;font-size:12px;color:var(--dim)}
+  .warnbox{background:#2a2214;border-color:#5a4520;color:#f0d9a8;font-size:13px}
+  ul{margin:6px 0;padding-inline-start:20px}
+  .hide{display:none}
+</style>
+</head>
+<body>
+<h1>كشف المرتبات</h1>
+<div class="sub">حساب بكود على جهازك — مش بالموديل. كل رقم قانوني تحت مكتوب مصدره وتاريخه.</div>
+
+<div class="card priv">
+  <b>الملف بيفضل على جهازك.</b> مفيش رفع ولا إنترنت في المسار ده: القراءة والحساب والتصدير كلهم في المتصفح.
+</div>
+
+<div class="card">
+  <div class="row">
+    <input type="file" id="f" accept=".xlsx,.xls,.csv,.txt,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+    <button class="ghost" id="demo">ملف تجربة ١٦٠ موظف</button>
+  </div>
+  <div class="muted" id="status">اختار ملف إكسل (xlsx) أو CSV.</div>
+</div>
+
+<div class="card hide" id="mapCard">
+  <b>الأعمدة اللي لقيتها</b>
+  <div class="muted" id="sheetInfo"></div>
+  <div id="colList" style="margin:10px 0"></div>
+  <b>طابق الأعمدة (قبل الحساب)</b>
+  <div class="row"><span style="min-width:90px">الاسم</span><select id="mName"></select></div>
+  <div class="row"><span style="min-width:90px">الكود</span><select id="mId"></select></div>
+  <div class="row"><span style="min-width:90px">الإجمالي</span><select id="mGross"></select></div>
+  <div class="row"><span style="min-width:90px">خصومات</span><select id="mDed"></select></div>
+  <div class="row">
+    <button id="calc" disabled>احسب المرتبات</button>
+    <span class="muted" id="mapNote"></span>
+  </div>
+</div>
+
+<div class="card hide" id="resCard">
+  <div class="row" style="justify-content:space-between">
+    <b>النتيجة</b>
+    <span>
+      <button class="ghost" id="csv">تصدير CSV</button>
+      <button class="ghost" id="print">طباعة</button>
+    </span>
+  </div>
+  <div id="checks" style="margin:10px 0"></div>
+  <div class="scroll"><table id="tbl"></table></div>
+  <div class="muted" id="foot" style="margin-top:10px"></div>
+</div>
+
+<div class="card hide" id="paramsCard">
+  <b>الأرقام القانونية المستخدمة</b>
+  <div id="params" class="muted" style="margin-top:6px"></div>
+</div>
+
+<script src="payroll-core.js"></script>
+<script src="payroll-xlsx.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const P=window.PAYROLL;
+let TABLE=null, HEADER_IDX=-1, MAPPING={};
+
+function money(n){try{return new Intl.NumberFormat("en-EG",{minimumFractionDigits:2,maximumFractionDigits:2}).format(n)}catch(e){return String(n)}}
+function setStatus(t,bad){$("status").textContent=t;$("status").className=bad?"bad":"muted"}
+
+async function loadFile(file){
+  setStatus("بقرا الملف…");
+  try{
+    let rows;
+    if(/\.csv$|\.txt$/i.test(file.name)||file.type==="text/csv"){rows=P.parseDelimited(await file.text())}
+    else if(/\.xlsx$/i.test(file.name)||/sheet/.test(file.type)){rows=await window.PAYROLL_XLSX.readXlsx(await file.arrayBuffer())}
+    else if(/\.xls$/i.test(file.name)){throw new Error("ملف xls قديم مش مدعوم — احفظه xlsx أو csv من إكسل.")}
+    else {rows=P.parseDelimited(await file.text())}
+    if(!rows.length)throw new Error("الملف فاضي.");
+    TABLE=rows;
+    HEADER_IDX=P.detectHeader(rows);
+    if(HEADER_IDX<0)throw new Error("معرفتش ألاقي صف عناوين. الملف شكله مش جدول.");
+    const headers=rows[HEADER_IDX].map((h,i)=>String(h||"").trim()||("عمود "+(i+1)));
+    const sug=P.suggestMapping(headers);
+    MAPPING={...sug.map};
+    $("sheetInfo").textContent="صف العناوين: "+(HEADER_IDX+1)+" · عدد الأعمدة: "+headers.length+" · عدد الصفوف بعد العناوين: "+(rows.length-HEADER_IDX-1);
+    const list=$("colList");list.innerHTML="";
+    headers.forEach((h,i)=>{
+      const samples=rows.slice(HEADER_IDX+1,HEADER_IDX+4).map(r=>String((r&&r[i])||"").slice(0,18)).filter(Boolean);
+      const d=document.createElement("div");d.className="row";
+      d.innerHTML='<span class="pill">'+h+'</span><span class="muted">'+samples.join(" · ")+'</span>';
+      list.appendChild(d);
+    });
+    const fill=(sel,allowNone)=>{
+      sel.innerHTML="";
+      if(allowNone){const o=document.createElement("option");o.value="";o.textContent="— مش متأكد / مفيش —";sel.appendChild(o)}
+      headers.forEach((h,i)=>{const o=document.createElement("option");o.value=i;o.textContent=h;sel.appendChild(o)});
+    };
+    fill($("mName"),false);fill($("mId"),true);fill($("mGross"),false);fill($("mDed"),true);
+    $("mName").value=MAPPING.name!=null?MAPPING.name:0;
+    $("mId").value=MAPPING.id!=null?MAPPING.id:"";
+    $("mGross").value=MAPPING.gross!=null?MAPPING.gross:Math.min(2,headers.length-1);
+    $("mDed").value=MAPPING.otherDed!=null?MAPPING.otherDed:"";
+    $("mapNote").textContent=sug.conf.name+" · "+sug.conf.gross+(MAPPING.id==null?" · الكود مش متأكد":"");
+    $("mapCard").classList.remove("hide");
+    $("resCard").classList.add("hide");
+    setStatus("لقيت "+headers.length+" عمود و"+(rows.length-HEADER_IDX-1)+" صف. راجع المطابقة واضغط احسب.");
+  }catch(e){setStatus("مقدرتش أقرا الملف: "+(e.message||e),true)}
+}
+
+function doCalc(){
+  const m={name:+$("mName").value,id:$("mId").value===""?null:+$("mId").value,gross:+$("mGross").value,otherDed:$("mDed").value===""?null:+$("mDed").value};
+  if(m.gross==null||isNaN(m.gross)){setStatus("لازم تحدد عمود الإجمالي.",true);return}
+  const rows=P.rowsFromTable(TABLE,HEADER_IDX,m);
+  const res=P.computePayroll(rows,P.PARAMS);
+  const v=P.validatePayroll(res,P.PARAMS);
+  render(res,v,m);
+}
+
+function render(res,v,m){
+  $("resCard").classList.remove("hide");
+  const ch=$("checks");ch.innerHTML="";
+  const box=document.createElement("div");
+  box.className=v.ok?"good":"bad";
+  box.innerHTML="<b>"+(v.ok?"كل الفحوصات عدّت":"فيه فحص فشل — متسلّمش الكشف كده")+"</b>";
+  ch.appendChild(box);
+  const ul=document.createElement("ul");
+  v.checks.forEach(c=>{const li=document.createElement("li");li.className=c.ok?"good":"bad";li.textContent=(c.ok?"✔ ":"✘ ")+c.name+(c.detail?" — "+c.detail:"");ul.appendChild(li)});
+  ch.appendChild(ul);
+  if(res.params&&res.params.uncertain){const w=document.createElement("div");w.className="card warnbox";w.innerHTML="<b>بنود «مش متأكد» لازم تراجعها:</b><ul>"+res.params.uncertain.map(x=>"<li>"+x+"</li>").join("")+"</ul>";ch.appendChild(w)}
+  const t=$("tbl");
+  t.innerHTML="<thead><tr><th>#</th><th>الاسم</th><th>الكود</th><th>الإجمالي</th><th>أجر الاشتراك</th><th>تأمينات ١١٪</th><th>ضريبة</th><th>خصومات</th><th>الصافي</th><th>ملاحظات</th></tr></thead>";
+  const tb=document.createElement("tbody");
+  res.rows.forEach((r,i)=>{
+    const tr=document.createElement("tr");
+    tr.innerHTML="<td>"+(i+1)+"</td><td>"+(r.name||'<span class="bad">—</span>')+"</td><td class=num>"+(r.id||"")+"</td>"+
+      "<td class=num>"+money(r.gross)+"</td><td class=num>"+money(r.insuredWage)+"</td><td class=num>"+money(r.insurance)+"</td>"+
+      "<td class=num>"+money(r.tax)+"</td><td class=num>"+money(r.otherDed)+"</td><td class=num><b>"+money(r.net)+"</b></td>"+
+      "<td class=flag>"+(r.flags||[]).join(" · ")+"</td>";
+    tb.appendChild(tr);
+  });
+  t.appendChild(tb);
+  const tf=document.createElement("tfoot");
+  tf.innerHTML="<tr><th colspan=3>الإجمالي ("+res.totals.count+" موظف)</th><th class=num>"+money(res.totals.gross)+"</th><th></th><th class=num>"+money(res.totals.insurance)+"</th><th class=num>"+money(res.totals.tax)+"</th><th class=num>"+money(res.totals.otherDed)+"</th><th class=num>"+money(res.totals.net)+"</th><th></th></tr>";
+  t.appendChild(tf);
+  $("foot").textContent="الملف: "+(res.totals.count)+" صف · المطابقة: "+(m.name+1)+" للاسم · "+(m.gross+1)+" للإجمالي";
+  const pc=$("paramsCard");pc.classList.remove("hide");
+  $("params").innerHTML="تأمينات العامل ١١٪ على أجر اشتراك بين "+money(P.PARAMS.minInsured)+" و"+money(P.PARAMS.maxInsured)+" جنيه.<br>"+
+    "إعفاء شخصي "+money(P.PARAMS.personalExemption)+" جنيه سنويًا، والشرائح: ٠٪ حتى ٤٠ ألف · ١٠٪ حتى ٥٥ · ١٥٪ حتى ٧٠ · ٢٠٪ حتى ٢٠٠ · ٢٢.٥٪ حتى ٤٠٠ · ٢٥٪ حتى ١.٢ مليون · ٢٧.٥٪ فوق كده.<br>"+
+    "<span class='muted'>"+P.PARAMS.insuranceRateSource+" · "+P.PARAMS.insuredSource+" · "+P.PARAMS.exemptionSource+" · "+P.PARAMS.bracketsSource+"</span>";
+  window.__LAST=res;
+}
+
+$("f").onchange=e=>{const f=e.target.files[0];if(f)loadFile(f)};
+$("calc").onclick=()=>{try{doCalc()}catch(e){setStatus("الحساب وقف: "+(e.message||e),true)}};
+["mName","mGross"].forEach(id=>$(id).onchange=()=>{$("calc").disabled=false});
+$("csv").onclick=()=>{
+  const res=window.__LAST;if(!res)return;
+  const head="الاسم,الكود,الإجمالي,أجر الاشتراك,تأمينات,ضريبة,خصومات,الصافي,ملاحظات";
+  const lines=[head].concat(res.rows.map(r=>[r.name,r.id,r.gross,r.insuredWage,r.insurance,r.tax,r.otherDed,r.net,(r.flags||[]).join(" / ")].map(v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"').join(",")));
+  lines.push(['الإجمالي','',res.totals.gross,'',res.totals.insurance,res.totals.tax,res.totals.otherDed,res.totals.net,''].map(v=>'"'+v+'"').join(","));
+  const blob=new Blob(["\uFEFF"+lines.join("\n")],{type:"text/csv;charset=utf-8"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="payroll.csv";a.click();
+};
+$("print").onclick=()=>window.print();
+
+// ملف تجربة: ١٦٠ صف بأسماء وأرقام وهمية، وفيه عيوب متعمّدة
+$("demo").onclick=()=>{
+  const names=["أحمد","منى","مصطفى","سارة","خالد","نادية","عمر","هدى","يوسف","ريم"];
+  const fam=["عبد الله","السيد","حسن","إبراهيم","فؤاد","كامل","شعبان","رمضان","عوض","سالم"];
+  const rows=[["كشف مرتبات شهر ديسمبر ٢٠٢٦"],[""],["م","اسم الموظف","الرقم القومي","الراتب الإجمالي","خصومات"]];
+  for(let i=0;i<160;i++){
+    const g=4000+((i*937)%26000);
+    rows.push([i+1,names[i%10]+" "+fam[(i*3)%10],"29"+(1000+i)+"12345",(i%17===0?String(g)+" ج.م":g),(i%13===0?"٥٠٠":0)]);
+    if(i===57)rows.push([]);
+  }
+  rows[60][3]="مش متوفر";
+  TABLE=rows;HEADER_IDX=P.detectHeader(rows);
+  const headers=rows[HEADER_IDX].map((h,i)=>String(h||"").trim()||("عمود "+(i+1)));
+  MAPPING=P.suggestMapping(headers).map;
+  $("sheetInfo").textContent="صف العناوين: "+(HEADER_IDX+1)+" · "+headers.length+" عمود · "+(rows.length-HEADER_IDX-1)+" صف";
+  $("colList").innerHTML=headers.map((h,i)=>'<div class="row"><span class="pill">'+h+'</span></div>').join("");
+  const fill=(sel,none)=>{sel.innerHTML=none?'<option value="">— مش متأكد —</option>':"";headers.forEach((h,i)=>{const o=document.createElement("option");o.value=i;o.textContent=h;sel.appendChild(o)})};
+  fill($("mName"),false);fill($("mId"),true);fill($("mGross"),false);fill($("mDed"),true);
+  $("mName").value=MAPPING.name!=null?MAPPING.name:1;$("mId").value=MAPPING.id!=null?MAPPING.id:"";$("mGross").value=MAPPING.gross!=null?MAPPING.gross:3;$("mDed").value=MAPPING.otherDed!=null?MAPPING.otherDed:"";
+  $("mapCard").classList.remove("hide");setStatus("ملف تجربة: ١٦٠ صف وفيه عيوب متعمّدة.");
+};
+</script>
+</body>
+</html>
