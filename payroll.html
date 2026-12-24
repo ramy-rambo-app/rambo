@@ -323,19 +323,27 @@ code{background:#0d1015;padding:1px 5px;border-radius:5px;font-size:12px}
       if(!byKey.has(k)) byKey.set(k, []);
       byKey.get(k).push(d);
     });
+    const keyCount = new Map();
+    S.roster.forEach(r=>{ const k = A.nameKey(String(r.name||"").trim()); keyCount.set(k, (keyCount.get(k)||0)+1); });
+    const dupKeys = [...keyCount.entries()].filter(x=>x[1]>1).map(x=>x[0]);
+    S.rosterDups = S.roster.filter(r=>dupKeys.indexOf(A.nameKey(String(r.name||"").trim()))>=0).map(r=>String(r.name||"").trim());
     const results = [];
     S.roster.forEach((r, i)=>{
+      if(dupKeys.indexOf(A.nameKey(String(r.name||"").trim()))>=0) return;
       const nm = String(r.name||"").trim();
       const k = A.nameKey(nm);
       const emp = { name: nm, gross: employeeGross(r) };
       const rows = byKey.get(k) || [];
       const res = A.computeDeductions(emp, rows, S.rules, {workdays, weekend:S.weekend});
-      results.push(Object.assign({ key:k, name:nm, gross:emp.gross, orig:(S.rosterRows[A.findHeader(S.rosterRows,'roster')+1+i]||[]).slice() }, res));
+      if(!rows.length) res.flags.push({ code:"no_punch", label:"مفيش ولا بصمة طول الشهر — الغياب محسوب على كل أيام الملف" });
+    results.push(Object.assign({ key:k, name:nm, gross:emp.gross, orig:(S.rosterRows[A.findHeader(S.rosterRows,'roster')+1+i]||[]).slice() }, res));
     });
     S.results = results;
     const hi2 = A.findHeader(S.rosterRows,'roster');
     S.origHeaders = (S.rosterRows[hi2]||[]).slice();
-    S.blocked = S.matches.unmatched.map(u=>({name:u.punch, reason:"مش مطابق — الاسم مش موجود في ملف الأسماء"}))
+    S.blocked = []
+      .concat((S.rosterDups||[]).map(n=>({name:n, reason:"الاسم مكرر في ملف الأسماء — مش هحسبه لحد ما يتحدد مين ده"})))
+      .concat(S.matches.unmatched.map(u=>({name:u.punch, reason:"مش مطابق — الاسم مش موجود في ملف الأسماء"})))
       .concat(S.matches.ambiguous.map(u=>({name:u.punch, reason:"اسم متكرر في ملف الأسماء — مش هدمجهم"})));
     renderResults();
     runChecks();
