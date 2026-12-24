@@ -344,7 +344,7 @@ code{background:#0d1015;padding:1px 5px;border-radius:5px;font-size:12px}
     S.blocked = []
       .concat((S.rosterDups||[]).map(n=>({name:n, reason:"الاسم مكرر في ملف الأسماء — مش هحسبه لحد ما يتحدد مين ده"})))
       .concat(S.matches.unmatched.map(u=>({name:u.punch, reason:"مش مطابق — الاسم مش موجود في ملف الأسماء"})))
-      .concat(S.matches.ambiguous.map(u=>({name:u.punch, reason:"اسم متكرر في ملف الأسماء — مش هدمجهم"})));
+      .concat(S.matches.ambiguous.filter(u=>(S.rosterDups||[]).indexOf(String(u.punch).trim())<0).map(u=>({name:u.punch, reason:"اسم متكرر في ملف الأسماء — مش هدمجهم"})));
     renderResults();
     runChecks();
     $("resCard").classList.remove("hide");
