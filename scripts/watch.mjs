@@ -7,6 +7,8 @@ const TOPICS = [
   {
     id: 'beit-elwatan',
     label: 'بيت الوطن بالقاهرة الجديدة: التجمع الرابع، الحي الثالث وحرف G',
+    match: /بيت\s*(?:ال)?وطن/,
+    themes: [/مرافق/, /تسليم/, /تخصيص/, /اعتماد/, /اشتراط/, /اسعار|أسعار/, /كهرباء/, /مياه/, /صرف/, /طرق/, /تقنين/],
     queries: [
       '"بيت الوطن" التجمع الرابع',
       '"بيت الوطن" "حرف G"',
@@ -17,6 +19,51 @@ const TOPICS = [
       'بيت الوطن القاهرة الجديدة تسليم قطع أراضي',
       'بيت الوطن الحي الثالث تخصيص اعتماد',
       'بيت الوطن القاهرة الجديدة كهرباء مياه صرف',
+    ],
+  },
+  {
+    id: 'parliament-eg',
+    label: 'مجلس النواب المصري',
+    match: /مجلس\s*النواب|النواب\s*المصري|لجنه\s*(الخطه|الاقتراحات|التشريعيه|الاسكان)|مشروع\s*قانون|جلسه\s*النواب/,
+    drop: /مجلس\s*النواب\s*(ال)?(لبناني|العراقي|الكويتي|السعودي)/,
+    priority: () => 2,
+    themes: [/قانون/, /لجنه/, /جلسه/, /موازنه|ميزانيه/, /اسكان|عقار/, /تعليم|صحه/],
+    queries: [
+      '"مجلس النواب" مصر',
+      '"مجلس النواب" مشروع قانون',
+      '"مجلس النواب" جلسة عامة',
+      '"مجلس النواب" لجنة',
+      'مجلس النواب المصري قرار',
+    ],
+  },
+  {
+    id: 'gold-dollar-eg',
+    label: 'أسعار الذهب والدولار في مصر',
+    match: /ذهب|دهب|دولار|الجنيه\s*المصري|سعر\s*الصرف|عيار/,
+    drop: /السعودي|الاماراتي|الكويتي|قطر/,
+    priority: () => 2,
+    themes: [/ذهب|دهب/, /دولار/, /جنيه|تعويم/, /عيار/, /بورصه/],
+    queries: [
+      'سعر الذهب اليوم في مصر',
+      'سعر الدولار اليوم مقابل الجنيه المصري',
+      'اسعار الذهب عيار 21 اليوم',
+      'الدولار في البنوك المصرية اليوم',
+      'اسعار الذهب والدولار مصر',
+    ],
+  },
+  {
+    id: 'realestate-eg',
+    label: 'العقارات والإيجارات في مصر',
+    match: /عقار|عقارات|شقق|شقه|ايجار|الاسكان|تمليك|متر\s*مربع|وحدات\s*سكنيه/,
+    drop: /السعودي|الاماراتي|الكويتي|دبي|الرياض/,
+    priority: () => 2,
+    themes: [/ايجار/, /اسعار|اسعار/, /الاسكان/, /شقق/, /اراضي|اراضي/, /قانون/],
+    queries: [
+      'اسعار العقارات في مصر',
+      'ايجارات الشقق في مصر',
+      'سوق العقارات المصري',
+      'اسعار الشقق في القاهرة الجديدة',
+      'قانون الايجار الجديد مصر',
     ],
   },
 ];
@@ -194,13 +241,15 @@ async function runTopic(topic) {
       try { items = items.concat(await feed(q)); } catch (e) { console.error('feed failed:', q, e.message); }
     }
     for (const it of items) {
-      if (!/بيت\s*(?:ال)?وطن/.test(normAr(it.t+' '+(it.s||'')))) continue;
+      const hay = normAr(it.t + ' ' + (it.s || ''));
+      if (topic.match && !topic.match.test(hay)) continue;
+      if (topic.drop && topic.drop.test(normAr(it.t))) continue;
       if (it.ts && now - it.ts > freshDays * DAY) continue;
       const k = key(it.t);
       if (!k || seen.has(k) || found.has(k)) continue;
       const clean = await resolve(it);
       if (!clean) continue;            // source did not answer: never shown to the user
-      const priority=placePriority(clean.t,it.s);
+      const priority = topic.priority ? topic.priority(clean.t, it.s) : placePriority(clean.t, it.s);
       if (!priority) { console.error('drop (مكان مش مطابق): ' + clean.t.slice(0, 60)); continue; }
       found.set(k, {
         k,
@@ -216,17 +265,17 @@ async function runTopic(topic) {
 
   // خبر واحد بيتنشر في كذا موقع بنفس اليوم: بنحتفظ بنسخة واحدة وبنحط الباقي كمصادر بديلة،
   // عشان العدد اللي المستخدم بيشوفه يبقى عدد أخبار مش عدد مواقع.
-  const THEMES = [/مرافق/, /تسليم/, /تخصيص/, /اعتماد/, /اشتراط/, /اسعار|أسعار/, /كهرباء/, /مياه/, /صرف/, /طرق/, /تقنين/];
+  const THEMES = topic.themes || null;
   const groups = new Map();
   for (const it of found.values()) {
     const n = normAr(it.t);
-    const th = (THEMES.find((re) => re.test(n)) || /./).source;
+    const th = THEMES ? (THEMES.find((re) => re.test(n)) || /./).source : key(it.t).slice(0, 18);
     const gk = it.date + '|' + it.priority + '|' + th;
     const g = groups.get(gk);
     if (!g) { groups.set(gk, { ...it, also: [] }); continue; }
     if (g.also.length < 4) g.also.push({ src: it.src, u: it.u });
   }
-  const themeOf = (t) => { const n = normAr(t); return (THEMES.find((re) => re.test(n)) || /./).source; };
+  const themeOf = (t) => { const n = normAr(t); return THEMES ? (THEMES.find((re) => re.test(n)) || /./).source : key(t).slice(0, 18); };
   const fresh = [...groups.values()].sort((a, b) => b.priority-a.priority || b.date.localeCompare(a.date));
   // نفس الخبر لو ظهر تاني في تشغيل جديد بموقع تاني، بنضيفه كمصدر بديل للخبر الموجود
   // بدل ما نضيف سطر جديد — العدد اللي المستخدم بيشوفه يبقى عدد أخبار.

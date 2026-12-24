@@ -926,7 +926,11 @@ async function newsContext(q,d){
  return {digest:digest,res:res,stories:picks,scan:scan,note:scan.note,today:todayAr(),generic:generic}}
 let newsInfo=null;
 // موضوعات المتابعة جوه التطبيق. السؤال عنها بيتجاوب من ملف المتابعة الأول، قبل أي بحث في النت.
-const WATCH_TOPICS=[{id:"beit-elwatan",label:"بيت الوطن بالقاهرة الجديدة: التجمع الرابع، الحي الثالث وحرف G",re:/بيت\s*الوطن/i}];
+const WATCH_TOPICS=[
+ {id:"beit-elwatan",label:"بيت الوطن بالقاهرة الجديدة: التجمع الرابع، الحي الثالث وحرف G",re:/بيت\s*الوطن/i},
+ {id:"parliament-eg",label:"مجلس النواب المصري",re:/مجلس\s*النواب|النواب\s*المصري|مشروع\s*قانون|جلسة\s*النواب/i},
+ {id:"gold-dollar-eg",label:"أسعار الذهب والدولار في مصر",re:/الذهب|الدهب|الدولار|سعر\s*الصرف|عيار\s*\d+/i},
+ {id:"realestate-eg",label:"العقارات والإيجارات في مصر",re:/عقار|عقارات|شقق|شقة|إيجار|ايجار|الإسكان|تمليك/i}];
 function watchDate(value){
  const m=String(value||"").match(/^(\d{4})-(\d{2})-(\d{2})$/);
  if(!m)return "";
