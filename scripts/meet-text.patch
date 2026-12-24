@@ -1,0 +1,65 @@
+diff --git a/app.js b/app.js
+index de3b929..c29b7c5 100644
+--- a/app.js
++++ b/app.js
+@@ -1965,6 +1965,33 @@ function dedupeOpenPoints(txt){
+ }
+ // ==== نهاية d141 ====
+ 
++
++// ==== فحوصات نص الاجتماع على نص مكتوب (d141) ====
++// سطور التوقيعات مش مهام، وقايمة الحاضرين بترجع من نص المحضر. دوال نقيّة عشان تتجرّب على نص حقيقي
++// (محضر رويدة) من غير تسجيل صوتي.
++function meetSigLine(line){return /^[-•]?\s*(إعداد|اعداد|مراجعة|موافقة|اعتماد)\s*[:：]/.test(String(line||"").trim())}
++function meetDropSigLines(txt){return String(txt||"").split("\n").filter(function(l){return !meetSigLine(l)}).join("\n").trim()}
++function meetAttendees(text){
++ var sl=String(text||"").split("\n");
++ var hi=sl.findIndex(function(l){return /أعضاء المجلس|اعضاء المجلس|الحاضرين|الحاضرون/.test(l)});
++ var names=[];
++ if(hi<0)return names;
++ for(var k=hi+1;k<Math.min(sl.length,hi+30);k++){
++  var l=sl[k].trim();
++  if(/^(األجندة|الأجندة|الموضوع|الموازنة|الجدول)/.test(l))break;
++  var mm=l.match(/^\.?\s*\d+\s*\.?\s*(.+)$/);if(!mm)continue;
++  var nm=mm[1].replace(/اإل/g,"الإ").replace(/األ/g,"الأ").replace(/\./g," ").replace(/\s+/g," ").trim()
++    .replace(/^(د|أ|م|سمو الأميرة|سمو الاميرة)\s+/,"").trim();
++  var ar=(nm.match(/[\u0621-\u064A]/g)||[]).length;
++  var digits=(nm.match(/[0-9\u0660-\u0669]/g)||[]).length;
++  // سطر تاريخ زي «/03/2024الموافق 1445-09-08» مش اسم: فيه شرطة وتاريخ و«الموافق»
++  if(/[\/\\]/.test(nm)||digits>2||/الموافق|هـــ|هــــ/.test(nm))continue;
++  if(nm.length>=5&&ar>=8&&!/^[\d\s\/\-:.]+$/.test(nm))names.push(nm);
++ }
++ return names;
++}
++// ==== نهاية نص الاجتماع ====
++
+ async function meetingReport(text,c){
+  const d=bubble("a","بجهّز تقرير الاجتماع... ");const SY="أنت مساعد مصري بيكتب تقارير اجتماعات. اكتب بعربي مبسط وواضح، من غير أي كلمة أجنبية.\nقاعدة ثابتة: كل معلومة أو رقم أو اسم أو قرار أو مهمة في التقرير لازم يكون مذكور حرفياً في نص الاجتماع. ممنوع تكمل من عندك أو تخترع تفاصيل (زي «سيتم متابعة الأداء بشكل دوري» أو جهة أو فريق مش مذكور). لو حاجة مش مذكورة، اكتب: مش مذكور.\nممنوع أي تعليق أو تقييم من عندك على المعلومة (زي «وهو موعد حاسم»، «جزء أساسي من الاستراتيجية»، «بشكل فعال»، «لضمان التقدم»). انقل المعلومة زي ما هي من غير تزيين.\nممنوع تكتب سطر عن حاجة مش موجودة في النص (زي «لم يتم ذكر تفاصيل أخرى عن…»). كلمة «مش مذكور» للحاجات المطلوبة بس: القرارات والمهام.\nقاعدة الفصل: كل سطر يخص معلومة واحدة بس. لو جملتين ورا بعض بيتكلموا عن حاجات مختلفة، افصلهم في سطرين وماتدمجهمش. وممنوع تنسب مهمة أو مسؤولية لشخص أو فريق مش منسوبة له صريح في النص — لو النص ماقالش مين المسؤول، اكتب: مش مذكور.";
+  try{
+@@ -1990,7 +2017,7 @@ async function meetingReport(text,c){
+   const actSec=meetTaskSection(act,text);
+   const sum2=arClean(fmtB(sum)),dec2=arClean(fmtB(dec)),act2=arClean(fmtB(actSec.text));
+   // (d141) سطور التوقيع مش مهام — القاعدة كانت في البرومبت بس، بقى ليها فحص في الكود
+-  const _actClean=act2.split("\n").filter(function(l){return !/^[-•]?\s*(إعداد|اعداد|مراجعة|موافقة|اعتماد)\s*[:：]/.test(String(l).trim())}).join("\n").trim();
++  const _actClean=meetDropSigLines(act2);
+   let actF=_actClean||act2;
+   // (d140) ضمير واحد في المهام: قاعدة كانت في البرومبت بس. لو فيه سطر بصيغة المتكلم،
+   // بيتطلب تصحيح مرة واحدة، وبيتقبل بس لو عدد المخالفات قل.
+@@ -2008,16 +2035,7 @@ async function meetingReport(text,c){
+   // (d141) قايمة الحاضرين: لو النص فيه قايمة أعضاء والتقرير ضيّعها، بترجع من النص نفسه
+   let attSec="";
+   try{
+-   const _sl=String(text||"").split("\n");
+-   const _hi=_sl.findIndex(function(l){return /أعضاء المجلس|اعضاء المجلس|الحاضرين|الحاضرون/.test(l)});
+-   const _names=[];
+-   if(_hi>=0){for(let k=_hi+1;k<Math.min(_sl.length,_hi+30);k++){const l=_sl[k].trim();
+-    if(/^(األجندة|الأجندة|الموضوع|الموازنة|الجدول)/.test(l))break;
+-    const mm=l.match(/^\.?\s*\d+\s*\.?\s*(.+)$/);if(!mm)continue;
+-    const nm=mm[1].replace(/اإل/g,"الإ").replace(/األ/g,"الأ").replace(/\./g," ").replace(/\s+/g," ").trim()
+-      .replace(/^(د|أ|م|سمو الأميرة|سمو الاميرة)\s+/,"").trim();
+-    const ar=(nm.match(/[\u0621-\u064A]/g)||[]).length;
+-    if(nm.length>=5&&ar>=8&&!/^[\d\s\/\-:.]+$/.test(nm))_names.push(nm);}}
++   const _names=meetAttendees(text);
+    if(_names.length){
+     const _miss=_names.filter(function(n){const core=n.split(" ").filter(function(w){return w.length>2});
+       if(!core.length)return false;
