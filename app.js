@@ -1027,6 +1027,14 @@ function fbBlock(asked, answer){
   return FB_DOMAINS.test(q) || FB_CITES.test(a);
 }
 async function send(text,imgData,opts){
+  /* d159: لو الحصة خلصت (المسار البديل شغال) والسؤال قانوني/مالي → نرفض قبل أي نداء */
+  try{
+   var __qDown = window.__cfDown && window.__cfDownMs && (Date.now()-window.__cfDown) < window.__cfDownMs;
+   if(__qDown && fbBlock(text,"")){
+     var c0=cur(); c0.m.push({r:"user",c:String(text||"")}); c0.m.push({r:"assistant",c:FB_MSG}); render();
+     window.__fbBlocked=1; return;
+   }
+  }catch(e){}
  try{
   const _pend=S.remPend;
   if(_pend&&!imgData){
