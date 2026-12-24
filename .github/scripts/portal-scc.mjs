@@ -1,0 +1,76 @@
+/* مغذّي أحكام المحكمة الدستورية العليا من البوابة القانونية للتشريعات المصرية.
+   بيانات الدخول بتيجي من أسرار الريبو بس (PORTAL_USER / PORTAL_PASS) — ممنوع تتكتب في الكود أو تتطبع. */
+import fs from "node:fs";
+import puppeteer from "puppeteer";
+
+const BASE = "https://elpai.idsc.gov.eg";
+const LOGIN = BASE + "/Identity/Account/Login";
+const SEARCH = BASE + "/GeneralSearch/Result?searchText=" + encodeURIComponent("أحكام المحكمة الدستورية العليا");
+const U = process.env.PORTAL_USER, P = process.env.PORTAL_PASS;
+
+const log = (...a) => console.log(...a);           /* ممنوع أي طباعة لبيانات الدخول */
+const die = (code, msg) => { console.error(msg); process.exit(code); };
+
+if (!U || !P) die(2, "الأسرار PORTAL_USER / PORTAL_PASS مش متظبطة في الريبو.");
+
+const b = await puppeteer.launch({ headless: "new", args: ["--no-sandbox", "--disable-dev-shm-usage"] });
+const page = await b.newPage();
+await page.setUserAgent("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122 Safari/537.36");
+try {
+  await page.goto(LOGIN, { waitUntil: "domcontentloaded", timeout: 60000 });
+  const html0 = await page.content();
+  if (/recaptcha|hcaptcha|g-recaptcha|cf-turnstile|تحقق أمني/i.test(html0)) die(3, "البوابة عرضت تحقق/كابتشا — وقفت ومش هحاول تاني.");
+
+  const userSel = 'input[name="Input.UserName"], input[name="UserName"], #Input_UserName, input[type="text"]';
+  const passSel = 'input[name="Input.Password"], input[name="Password"], #Input_Password, input[type="password"]';
+  await page.waitForSelector(passSel, { timeout: 30000 });
+  await page.click(userSel, { clickCount: 3 });
+  await page.type(userSel, U, { delay: 20 });
+  await page.click(passSel, { clickCount: 3 });
+  await page.type(passSel, P, { delay: 20 });
+  await Promise.all([
+    page.waitForNavigation({ waitUntil: "domcontentloaded", timeout: 60000 }).catch(() => {}),
+    page.click('button[type="submit"], input[type="submit"]')
+  ]);
+  await new Promise(r => setTimeout(r, 2500));
+
+  const after = await page.content();
+  const url = page.url();
+  const stillLogin = /كلمة المرور/.test(after) && /تسجيل الدخول/.test(after) && !/تسجيل الخروج|خروج/.test(after);
+  if (stillLogin) {
+    const snippet = (await page.evaluate(() => document.body.innerText)).replace(/\s+/g, " ").slice(0, 400);
+    die(4, "الدخول فشل. الصفحة اللي رجعت: " + url + " | نصها: " + snippet);
+  }
+  log("دخلت. الصفحة: " + url);
+
+  await page.goto(SEARCH, { waitUntil: "domcontentloaded", timeout: 60000 });
+  await new Promise(r => setTimeout(r, 3000));
+  const items = await page.evaluate(() => {
+    const out = [];
+    document.querySelectorAll("a[href]").forEach(a => {
+      const t = (a.innerText || "").replace(/\s+/g, " ").trim();
+      const h = a.getAttribute("href") || "";
+      if (t.length > 8 && /(Legislations|Library)\/(Item|Details)/i.test(h)) out.push({ title: t, url: new URL(h, location.origin).href });
+    });
+    return out;
+  });
+  const seen = new Set(), uniq = [];
+  for (const it of items) { if (!seen.has(it.url)) { seen.add(it.url); uniq.push(it); } }
+  const scc = uniq.filter(x => /دستوري|الدستورية|SCC/i.test(x.title));
+  const out = {
+    source: "elpai.idsc.gov.eg",
+    fetchedAt: new Date().toISOString(),
+    query: "أحكام المحكمة الدستورية العليا",
+    total: scc.length,
+    items: scc,
+    rawLinks: uniq.length
+  };
+  fs.mkdirSync("data", { recursive: true });
+  fs.writeFileSync("data/portal-scc.json", JSON.stringify(out, null, 1));
+  log("عدد الأحكام: " + scc.length + " من " + uniq.length + " لينك في نتيجة البحث.");
+  if (!scc.length) die(5, "الصفحة رجعت من غير أي حكم دستوري — مش هكتب ملف فاضي وأقول عليه نجاح.");
+} catch (e) {
+  die(6, "خطأ: " + String(e && e.message || e).slice(0, 300));
+} finally {
+  await b.close();
+}
