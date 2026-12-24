@@ -168,6 +168,7 @@ code{background:#0d1015;padding:1px 5px;border-radius:5px;font-size:12px}
       hi = A.findHeader(S.punchRows,"punch");
       S.punchMap = A.suggestMap(S.punchRows[hi]||[],"punch");
       S.punches = A.rowsFor(S.punchRows, hi, S.punchMap, "punch");
+      ensureMatches();
       setStatus("ملفات التجربة: "+S.roster.length+" موظف · "+S.punches.length+" بصمة. اضغط «اقرا الكلام».");
     }catch(e){ setStatus("ملفات التجربة مش موجودة: "+e.message, "bad"); }
   });
@@ -299,7 +300,8 @@ code{background:#0d1015;padding:1px 5px;border-radius:5px;font-size:12px}
         const t = A.parseTime({h:0,mi:0});
         const inT = d.firstMin!=null? String(Math.floor(d.firstMin/60)).padStart(2,"0")+":"+String(d.firstMin%60).padStart(2,"0"):"";
         const outT = d.lastMin!=null? String(Math.floor(d.lastMin/60)).padStart(2,"0")+":"+String(d.lastMin%60).padStart(2,"0"):"";
-        const late = A.toMin(S.rules.workStart)!=null ? d.firstMin-(A.toMin(S.rules.workStart)+(S.rules.graceMinutes||0)) : 0;
+        const rawLate = A.toMin(S.rules.workStart)!=null ? d.firstMin-A.toMin(S.rules.workStart) : 0;
+        const late = rawLate > (S.rules.graceMinutes||0) ? rawLate : 0;
         const tier = (S.rules.lateTiers||[]).find(x=>late>=x.from && (x.to==null||late<=x.to));
         html += '<tr><td>'+d.date+'</td><td>'+inT+'</td><td>'+(d.single?"—":outT)+'</td><td>'+(late>0?late+" د":"0")+'</td><td>'+(tier?tier.amount:"0")+'</td><td class="hint">'+(d.single?"بصمة واحدة — يتحسب غياب "+S.rules.absenceUnit:(tier?"شريحة "+tier.from+(tier.to?"-"+tier.to:"+"):"مفيش خصم"))+'</td></tr>';
       });

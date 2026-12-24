@@ -292,7 +292,7 @@
       }
       present++;
       let late = 0;
-      if (startM != null) { late = d.firstMin - (startM + grace); if (late > 0) { lateDays++; lateMinutes += late; } }
+      if (startM != null) { const raw = d.firstMin - startM; if (raw > grace) { late = raw; lateDays++; lateMinutes += late; } }
       let ded = 0, reason = "";
       if (late > 0) {
         const tier = tiers.find(t => late >= t.from && (t.to == null || late <= t.to));

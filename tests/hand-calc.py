@@ -43,7 +43,8 @@ def calc(name, gross):
         if d.weekday() in (4,5): continue
         if len(ps) == 1: miss += 1; continue
         present += 1
-        late = ps[0] - (9*60 + 10)
+        late = ps[0] - 9*60
+        if late <= 10: late = 0
         if late > 0:
             late_days += 1; late_min += late
             if 11 <= late <= 30: ded_days += 0.25
