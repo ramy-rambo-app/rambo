@@ -1,0 +1,47 @@
+// فحص مخزن الأخبار (d150): رامبو بيقرا من الملف، بيوري آخر تحديث، ولو الملف فاضي بيقول «مفيش أخبار» بدل الشبكة.
+import fs from "node:fs";
+const path = process.argv[2] || "app.js";
+const src = fs.readFileSync(path, "utf8");
+let bad = 0;
+const say = (ok, n) => { if (!ok) bad++; console.log((ok ? "PASS " : "FAIL ") + n); };
+
+const S = "// ==== مخزن الأخبار", E = "// ==== نهاية d150 ====";
+const i = src.indexOf(S), j = src.indexOf(E);
+if (i < 0 || j < 0) { console.log("FAIL الكود مش موجود (نسخة قديمة)"); process.exit(1); }
+
+// دوال مساعدة من التطبيق نفسه
+const helpers = src.slice(src.indexOf("function watchDate("), i);
+const start = src.indexOf("\n", i) + 1;
+const block = helpers + src.slice(start, j);
+let F;
+try { F = new Function(block + "\nreturn {watchDigestOf,watchFreshOf};")(); }
+catch (e) { console.log("FAIL مش بيتنفّذ: " + e.message.slice(0, 120)); process.exit(1); }
+
+const w = { id: "beit-elwatan", label: "بيت الوطن بالقاهرة الجديدة" };
+const now = new Date().toISOString();
+
+// ١) ملف فيه أخبار + وقت فحص حديث
+const full = { topic: "beit-elwatan", checkedAt: now, totalCount: 1, items: [{ t: "خبر عن بيت الوطن", src: "بوابة الوفد", u: "https://www.alwafd.news/1", date: "2026-12-20" }] };
+const d1 = F.watchDigestOf(full, w);
+say(/آخر تحديث:/.test(d1.digest), "الملف فيه أخبار → بيعرض «آخر تحديث»");
+say(/خبر عن بيت الوطن/.test(d1.digest), "الخبر نفسه ظاهر");
+say(d1.empty === false && d1.res.length === 1, "بيرجّع نتيجة (مش null) فيها الخبر");
+
+// ٢) ملف فاضي (مفيش أخبار) — لازم يقول مفيش أخبار وميورجّعش null
+const empty = { topic: "beit-elwatan", checkedAt: now, totalCount: 0, items: [] };
+const d2 = F.watchDigestOf(empty, w);
+say(d2.empty === true && /مفيش أخبار/.test(d2.digest), "الملف فاضي → «مفيش أخبار»");
+say(/آخر تحديث:/.test(d2.digest), "الملف فاضي برضه بيعرض آخر تحديث");
+
+// ٣) فحص قديم (أكتر من يوم) → تنبيه قدم البيانات
+const old = new Date(Date.now() - 50 * 3600 * 1000).toISOString();
+const d3 = F.watchDigestOf({ ...full, checkedAt: old }, w);
+say(d3.stale === true && /آخر فحص للمتابعة بقاله/.test(d3.digest), "فحص قديم → تنبيه إن البيانات مش لحظية");
+
+// ٤) التوصيل: watchFirst بيرجّع النتيجة حتى لو مفيش أخبار (مافيش fallback للشبكة)
+const fnBody = src.slice(src.indexOf("async function watchFirst(q){"), src.indexOf("// ---------- send"));
+say(/watchDigestOf\(j,w\)/.test(fnBody), "watchFirst بيستخدم watchDigestOf");
+say(!/if\(!items\.length\)continue/.test(fnBody), "مفيش شرط «لو مفيش أخبار كمّل للشبكة»");
+
+console.log(bad ? `\n${bad} فحص فشل` : "\nكل الفحوصات نجحت");
+process.exit(bad ? 1 : 0);

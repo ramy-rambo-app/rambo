@@ -935,21 +935,41 @@ function watchDate(value){
 }
 function latestWatchDate(items){return watchDate(items.map(x=>x.date).filter(watchDate).sort().at(-1));}
 function watchDateInline(date){return date?"`"+date+"`":"مش معروف";}
+
+// ==== مخزن الأخبار: رامبو بيقرا من الملف، ويعرض آخر تحديث، ولو مفيش أخبار يقول كده (d150) ====
+// الفايدة: سرعة وثبات ومصدر موثّق ووقت جلب معروف — مش تخطي حجب.
+function watchFreshOf(checkedAt){
+ var raw=String(checkedAt||"");var d=watchDate(raw.slice(0,10));
+ var hours=null;try{if(raw){hours=(Date.now()-Date.parse(raw))/3600000}}catch(e){}
+ return {text:(d?"آخر تحديث: "+d:"آخر تحديث: مش معروف"),date:d,hours:hours,stale:(hours!==null&&hours>24)};
+}
+function watchDigestOf(j,w){
+ j=j||{};var items=(j.items||[]).slice(0,5);
+ var latest=latestWatchDate(j.items||[]);
+ var fr=watchFreshOf(j.checkedAt);
+ var head="متابعة "+w.label+"\n"+fr.text+(latest?" · آخر تاريخ نشر: "+watchDateInline(latest):"");
+ if(!items.length){
+  return {digest:head+"\n\nمفيش أخبار جديدة متسجلة دلوقتي — ده آخر فحص مسجل.",res:[],stories:[],stale:fr.stale,empty:true};
+ }
+ var digest=head,res=[];
+ items.forEach(function(x){
+  digest+="\n\n• "+x.t+"\n     المصدر: "+(x.src||"")+" | تاريخ النشر: "+watchDateInline(watchDate(x.date))+((x.also&&x.also.length)?" · ونفس الخبر عند: "+x.also.map(function(a){return a.src}).join("، "):"");
+  res.push({t:x.t,u:x.u,s:x.src,date:""});
+ });
+ if(fr.stale)digest+="\n\n(تنبيه: آخر فحص للمتابعة بقاله أكتر من يوم — الأخبار دي من آخر فحص مسجل، مش لحظية.)";
+ digest+="\n\nدي الأخبار اللي متابعها، كل واحدة بمصدرها وتاريخها.";
+ return {digest:digest,res:res,stories:items,stale:fr.stale,empty:false};
+}
+// ==== نهاية d150 ====
+
 async function watchFirst(q){
  for(const w of WATCH_TOPICS){
   if(!w.re.test(q||""))continue;
   try{
    const r=await fetch("data/watch-"+w.id+".json?ts="+Date.now(),{cache:"no-store"});if(!r.ok)continue;
-   const j=await r.json();const items=(j.items||[]).slice(0,5);if(!items.length)continue;
-   const latest=latestWatchDate(j.items||[]);
-   let digest="متابعة "+w.label+"\nآخر تاريخ نشر: "+watchDateInline(latest);
-   const res=[];
-   items.forEach(function(x){
-    digest+="\n\n• "+x.t+"\n     المصدر: "+(x.src||"")+" | تاريخ النشر: "+watchDateInline(watchDate(x.date))+((x.also&&x.also.length)?" · ونفس الخبر عند: "+x.also.map(function(a){return a.src}).join("، "):"");
-    res.push({t:x.t,u:x.u,s:x.src,date:""});
-   });
-   digest+="\n\nدي الأخبار اللي متابعها، كل واحدة بمصدرها وتاريخها.";
-   return {digest:digest,res:res,stories:items,scan:null,note:"من ملف المتابعة جوه التطبيق ("+(j.totalCount||items.length)+" خبر).",today:todayAr(),generic:false,fromWatch:true};
+   const j=await r.json();
+   const dg=watchDigestOf(j,w);
+   return {digest:dg.digest,res:dg.res,stories:dg.stories,scan:null,note:"من ملف المتابعة جوه التطبيق ("+(j.totalCount||dg.stories.length)+" خبر).",today:todayAr(),generic:false,fromWatch:true};
   }catch(e){}
  }
  return null;
