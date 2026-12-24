@@ -1,12 +1,12 @@
 {
-  "at": "2026-12-23T23:41:46.453Z",
+  "at": "2026-12-24T09:48:43.185Z",
   "skipped": false,
   "failed": 0,
   "total": 10,
   "alert": false,
   "gate": {
-    "neurons": 556,
-    "pct": 5.6,
+    "neurons": 1120,
+    "pct": 11.2,
     "maxPct": 20,
     "skip": false
   },
@@ -30,7 +30,7 @@
       "dir": "ar2en",
       "ok": true,
       "problems": [],
-      "out": "The provisions shall apply to all establishments except in emergency situations."
+      "out": "The provisions shall apply to all establishments except in emergency cases."
     },
     {
       "case": "دون",
@@ -65,14 +65,14 @@
       "dir": "en2ar",
       "ok": true,
       "problems": [],
-      "out": "ينبغي أن يشمل الاستعراض لا يقل عن 623 انتهاكا في كل محافظة."
+      "out": "ينبغي أن تغطي المراجعة لا يقل عن 623 انتهاكا في كل محافظة."
     },
     {
       "case": "حد أعلى",
       "dir": "en2ar",
       "ok": true,
       "problems": [],
-      "out": "يجب ألا يتجاوز عدد العمال 1037 في كل مؤسسة."
+      "out": "يجب ألا يتجاوز عدد العمال 1037 في كل منشأة."
     },
     {
       "case": "اسم قانون ومادة (عكسي)",
