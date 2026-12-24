@@ -1,40 +1,29 @@
 diff --git a/app.js b/app.js
-index dd83f00..7c31069 100644
+index 855bde7..b97f8f4 100644
 --- a/app.js
 +++ b/app.js
-@@ -1277,6 +1277,39 @@ async function send(text,imgData,opts){
+@@ -1290,6 +1290,28 @@ async function send(text,imgData,opts){
     if(fixed!==outF&&fixed.indexOf(__n)>=0){outF=fixed}else{outF+="\n\n(ملاحظة: لون الصورة فعلاً "+__n+" — ده محسوب من الصورة نفسها مش تخمين.)"}
    }}}catch(e){}
    outF=fixSums(outF);
 +  // (d141) قواعد كانت برومبت بس → فحص في الكود بعد التوليد، ومحاولة تصحيح واحدة لو الفحص مسك حاجة
 +  try{
 +   if(mode==="msg"&&uq){
-+    const _reqW=new Set(String(uq).split(/[^\u0621-\u064Aa-zA-Z0-9]+/).filter(function(w){return w.length>2}));
-+    const _splitSent=function(t){const out=[];let cur="";for(const ch of String(t)){cur+=ch;if(/[.!؟\n]/.test(ch)){out.push(cur);cur=""}}if(cur)out.push(cur);return out};
-+    const _kept=_splitSent(outF).filter(function(sn){
-+     if(!/(عشان|علشان|لأن|لان|بسبب|وهما|لأنهم|مش هيقدر|مش هينفع)/.test(sn))return true;
-+     const _w=sn.split(/[^\u0621-\u064Aa-zA-Z0-9]+/).filter(function(w){return w.length>2});
-+     if(!_w.length)return true;
-+     return _w.some(function(w){return _reqW.has(w)});
-+    });
-+    const _clean=_kept.join("").replace(/[ \t]{2,}/g," ").replace(/\n{3,}/g,"\n\n").trim();
++    const _clean=postMsgFilter(outF,uq);
 +    if(_clean&&_clean!==String(outF).trim())outF=_clean;
 +   }
 +   if(mode==="sum"&&uq&&String(uq).length>200){
-+    const _nums=function(t){const n=String(t||"").replace(/[\u0660-\u0669]/g,function(d){return String(d.charCodeAt(0)-0x0660)});return (n.match(/\d{2,}/g)||[])};
-+    const _src=new Set(_nums(uq));
-+    const _bad=_nums(outF).filter(function(n){return !_src.has(n)});
++    const _bad=postSumBadNums(outF,uq);
 +    if(_bad.length){
 +     const _r=await askRetry([{role:"system",content:"أنت مصحح ملخصات. احذف أي رقم أو اسم مش موجود في النص الأصلي، ولو الجملة مش هتكمل من غيره احذف الجملة كلها. اكتب الملخص من غير أي إضافة."},{role:"user",content:"النص الأصلي:\n"+String(uq).slice(0,6000)+"\n\nالملخص:\n"+outF}],null);
-+     if(_r){const _r2=String(_r).trim();const _bad2=_nums(_r2).filter(function(n){return !_src.has(n)});if(_r2&&_bad2.length<_bad.length)outF=_r2}
++     if(_r){const _r2=String(_r).trim();const _bad2=postSumBadNums(_r2,uq);if(_r2&&_bad2.length<_bad.length)outF=_r2}
 +    }
 +   }
 +   if(mode==="study"){
-+    const _q=function(t){const b=String(t||"");const st=b.search(/أسئلة التدريب/);const body=st>=0?b.slice(st):"";return {has:st>=0,qs:(body.match(/^\s*\d+[.)]/gm)||[]).length,ans:(body.match(/الجواب\s*:/g)||[]).length}};
-+    const _c=_q(outF);
-+    if(!_c.has||_c.qs!==3||_c.ans!==3){
++    const _c=postStudyShape(outF);
++    if(!_c.ok){
 +     const _r=await askRetry([{role:"system",content:"أكمل الشرح: لازم قسم «أسئلة التدريب:» فيه ٣ أسئلة مرقّمة مختلفة، وتحت كل سؤال سطر «الجواب: ...» فورًا. سيب الشرح اللي فوق زي ما هو ومتغيّروش."},{role:"user",content:outF}],null);
-+     if(_r){const _r2=String(_r).trim();const _c2=_q(_r2);if(_c2.has&&_c2.qs===3&&_c2.ans===3)outF=_r2}
++     if(_r){const _r2=String(_r).trim();if(postStudyShape(_r2).ok)outF=_r2}
 +    }
 +   }
 +  }catch(e){}
@@ -42,3 +31,36 @@ index dd83f00..7c31069 100644
    outF=arSpace(outF);
    // ممنوع الرد يدّعي تعديل صورة في مسار المحادثة، لأن مسار المحادثة ما بيرسمش صور.
    if(!imgData&&/(تم تعديل الصورة|عدّلت الصورة|عدلت الصورة|اتعدلت الصورة|الصورة اتعدلت|تم تعديلها لتصبح)/.test(outF))outF=NOEDIT_CLAIM;
+@@ -1941,6 +1963,32 @@ function dedupeOpenPoints(txt){
+ }
+ // ==== نهاية d141 ====
+ 
++
++// ==== فحوصات ما بعد التوليد (d141) ====
++// قواعد كانت في البرومبت بس: ممنوع اختراع سبب في الرسالة · ممنوع رقم مش في النص في الملخص · الشرح لازم ٣ أسئلة و٣ أجوبة.
++function postMsgSentences(t){var out=[],cur="";for(var i=0;i<String(t||"").length;i++){var ch=String(t)[i];cur+=ch;if(/[.!؟\n]/.test(ch)){out.push(cur);cur=""}}if(cur)out.push(cur);return out}
++function postMsgFilter(txt,req){
++ var reqW=new Set(String(req||"").split(/[^\u0621-\u064Aa-zA-Z0-9]+/).filter(function(w){return w.length>2}));
++ var kept=postMsgSentences(txt).filter(function(sn){
++  if(!/(عشان|علشان|لأن|لان|بسبب|وهما|لأنهم|مش هيقدر|مش هينفع)/.test(sn))return true;
++  var w=sn.split(/[^\u0621-\u064Aa-zA-Z0-9]+/).filter(function(x){return x.length>2});
++  if(!w.length)return true;
++  return w.some(function(x){return reqW.has(x)});
++ });
++ return kept.join("").replace(/[ \t]{2,}/g," ").replace(/\n{3,}/g,"\n\n").trim();
++}
++function postSumNums(t){var n=String(t||"").replace(/[\u0660-\u0669]/g,function(d){return String(d.charCodeAt(0)-0x0660)});return (n.match(/\d{2,}/g)||[])}
++function postSumBadNums(txt,src){
++ var srcSet=new Set(postSumNums(src));
++ return postSumNums(txt).filter(function(n){return !srcSet.has(n)});
++}
++function postStudyShape(txt){
++ var b=String(txt||""),st=b.search(/أسئلة التدريب/),body=st>=0?b.slice(st):"";
++ var qs=(body.match(/^\s*\d+[.)]/gm)||[]).length,ans=(body.match(/الجواب\s*:/g)||[]).length;
++ return {has:st>=0,qs:qs,ans:ans,ok:(st>=0&&qs===3&&ans===3)};
++}
++// ==== نهاية post ====
++
+ async function meetingReport(text,c){
+  const d=bubble("a","بجهّز تقرير الاجتماع... ");const SY="أنت مساعد مصري بيكتب تقارير اجتماعات. اكتب بعربي مبسط وواضح، من غير أي كلمة أجنبية.\nقاعدة ثابتة: كل معلومة أو رقم أو اسم أو قرار أو مهمة في التقرير لازم يكون مذكور حرفياً في نص الاجتماع. ممنوع تكمل من عندك أو تخترع تفاصيل (زي «سيتم متابعة الأداء بشكل دوري» أو جهة أو فريق مش مذكور). لو حاجة مش مذكورة، اكتب: مش مذكور.\nممنوع أي تعليق أو تقييم من عندك على المعلومة (زي «وهو موعد حاسم»، «جزء أساسي من الاستراتيجية»، «بشكل فعال»، «لضمان التقدم»). انقل المعلومة زي ما هي من غير تزيين.\nممنوع تكتب سطر عن حاجة مش موجودة في النص (زي «لم يتم ذكر تفاصيل أخرى عن…»). كلمة «مش مذكور» للحاجات المطلوبة بس: القرارات والمهام.\nقاعدة الفصل: كل سطر يخص معلومة واحدة بس. لو جملتين ورا بعض بيتكلموا عن حاجات مختلفة، افصلهم في سطرين وماتدمجهمش. وممنوع تنسب مهمة أو مسؤولية لشخص أو فريق مش منسوبة له صريح في النص — لو النص ماقالش مين المسؤول، اكتب: مش مذكور.";
+  try{
