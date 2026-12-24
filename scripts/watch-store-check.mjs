@@ -43,5 +43,11 @@ const fnBody = src.slice(src.indexOf("async function watchFirst(q){"), src.index
 say(/watchDigestOf\(j,w\)/.test(fnBody), "watchFirst بيستخدم watchDigestOf");
 say(!/if\(!items\.length\)continue/.test(fnBody), "مفيش شرط «لو مفيش أخبار كمّل للشبكة»");
 
+// ٥) d152: في محادثة فيها تسجيل، سؤال أخبار من مواضيع المتابعة بيتجاوب من المخزن قبل الرفض
+const privBranch = src.slice(src.indexOf('cur().priv){'), src.indexOf('else if(mode==="web"&&uq&&!opts.noWeb&&!cur().priv)'));
+say(/isNews\(uq\)\) _wf=await watchFirst\(uq\)/.test(privBranch), "d152: بيروح للمخزن الأول في محادثة التسجيل");
+say(/_wf\.fromWatch&&_wf\.digest/.test(privBranch), "d152: بيجاوب من المخزن من غير موديل");
+say(/const pv="المحادثة دي فيها تسجيل صوتي خاص/.test(privBranch), "d152: الرفض لسه موجود لما مفيش مخزن");
+
 console.log(bad ? `\n${bad} فحص فشل` : "\nكل الفحوصات نجحت");
 process.exit(bad ? 1 : 0);
