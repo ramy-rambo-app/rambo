@@ -102,8 +102,8 @@ code{background:#0d1015;padding:1px 5px;border-radius:5px;font-size:12px}
   </div>
 </div>
 
-<script src="payroll-xlsx.js"></script>
-<script src="attendance-core.js"></script>
+<script src="payroll-xlsx.js?v=20261224c"></script>
+<script src="attendance-core.js?v=20261224c"></script>
 <script>
 (function(){
   "use strict";
@@ -363,10 +363,10 @@ code{background:#0d1015;padding:1px 5px;border-radius:5px;font-size:12px}
         html += '<tr><td colspan="12" class="hint">'+(e.flags||[]).map(f=>f.label).join(" · ")+'</td></tr>';
       }
     });
-    $("tbl").querySelector("tbody").innerHTML = html;
     (S.blocked||[]).forEach(b=>{
       html += '<tr><td>'+b.name+' <span class="bad">⚠ موقوف</span></td><td class="empty"></td><td class="empty"></td><td class="empty"></td><td class="empty"></td><td class="empty"></td><td class="hint">'+b.reason+'</td><td class="empty"></td><td class="empty"></td><td class="empty"></td><td class="empty"></td><td class="empty"></td></tr>';
     });
+    $("tbl").querySelector("tbody").innerHTML = html;
     const tot = S.results.reduce((a,e)=>({ded:a.ded+e.deduction, abs:a.abs+e.absenceUnits, pres:a.pres+e.present}),{ded:0,abs:0,pres:0});
     $("tbl").querySelector("tfoot").innerHTML = '<tr><th>الإجمالي ('+S.results.length+' موظف)</th><th>'+tot.pres+'</th><th></th><th></th><th>'+tot.abs+'</th><th>'+fmt(tot.ded)+'</th><th colspan="6" class="hint">الأعمدة الفاضية للمدير المالي</th></tr>';
     $("sumLine").textContent = S.results.length+' موظف محسوب · '+((S.blocked||[]).length)+' موقوف · إجمالي الخصومات '+fmt(tot.ded)+' ج.م · وحدات غياب '+tot.abs;
