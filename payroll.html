@@ -402,6 +402,12 @@ code{background:#0d1015;padding:1px 5px;border-radius:5px;font-size:12px}
       const reasons = [e.absent?e.absent+" غياب":"", e.missingPunchDays?e.missingPunchDays+" بصمة ناقصة":"", e.lateDays?e.lateDays+" تأخير":""].filter(Boolean).join(" · ");
       lines.push(((e.orig||[]).map(v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"').join(",")+",")+[e.present, (hours/60).toFixed(1), e.lateMinutes, e.absenceUnits, e.deduction, reasons, "","","","",""].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(","));
     });
+    (S.blocked||[]).forEach(b=>{
+      const o = new Array((S.origHeaders||[]).length).fill("");
+      const ni = S.rosterMap && S.rosterMap.name != null ? S.rosterMap.name : 0;
+      o[ni] = b.name;
+      lines.push(o.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(",")+',"","","","","","'+b.reason.replace(/"/g,'""')+'","","","","",""');
+    });
     window.__lastCsv = lines.join("\r\n");
     const blob = new Blob(["\ufeff"+lines.join("\r\n")], {type:"text/csv;charset=utf-8"});
     const a = document.createElement("a");
