@@ -21,16 +21,31 @@ try {
   const html0 = await page.content();
   if (/recaptcha|hcaptcha|g-recaptcha|cf-turnstile|تحقق أمني/i.test(html0)) die(3, "البوابة عرضت تحقق/كابتشا — وقفت ومش هحاول تاني.");
 
-  const userSel = 'input[name="Input.UserName"], input[name="UserName"], #Input_UserName, input[type="text"]';
+  const userSel = 'input[name="Input.UserName"], input[name="UserName"], #Input_UserName, input[type="text"], input[type="email"]';
   const passSel = 'input[name="Input.Password"], input[name="Password"], #Input_Password, input[type="password"]';
   await page.waitForSelector(passSel, { timeout: 30000 });
-  await page.click(userSel, { clickCount: 3 });
-  await page.type(userSel, U, { delay: 20 });
-  await page.click(passSel, { clickCount: 3 });
-  await page.type(passSel, P, { delay: 20 });
+  async function fill(sel, val, label) {
+    const ok = await page.evaluate((s, v) => {
+      const els = [...document.querySelectorAll(s)].filter(e => e.offsetParent !== null || e.type === "hidden" || e.type === "text" || e.type === "password");
+      const el = els[0];
+      if (!el) return false;
+      el.focus(); el.value = v;
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+      el.dispatchEvent(new Event("change", { bubbles: true }));
+      return true;
+    }, sel, val);
+    if (!ok) die(7, "مفيش خانة " + label + " في صفحة الدخول.");
+  }
+  await fill(userSel, U, "اسم المستخدم");
+  await fill(passSel, P, "كلمة المرور");
   await Promise.all([
     page.waitForNavigation({ waitUntil: "domcontentloaded", timeout: 60000 }).catch(() => {}),
-    page.click('button[type="submit"], input[type="submit"]')
+    page.evaluate(() => {
+      const f = document.querySelector("form");
+      const b = document.querySelector('button[type="submit"], input[type="submit"]');
+      if (b) { b.click(); return; }
+      if (f) f.submit();
+    })
   ]);
   await new Promise(r => setTimeout(r, 2500));
 
