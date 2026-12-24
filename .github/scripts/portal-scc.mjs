@@ -5,7 +5,7 @@ import puppeteer from "puppeteer";
 
 const BASE = "https://elpai.idsc.gov.eg";
 const LOGIN = BASE + "/Identity/Account/Login";
-const SEARCH = BASE + "/GeneralSearch/Result?searchText=" + encodeURIComponent("أحكام المحكمة الدستورية العليا");
+const SEARCH = BASE + "/GeneralSearch/SearchResultCategory?searchText=" + encodeURIComponent("أحكام المحكمة الدستورية العليا");
 const U = process.env.PORTAL_USER, P = process.env.PORTAL_PASS;
 
 const log = (...a) => console.log(...a);           /* ممنوع أي طباعة لبيانات الدخول */
@@ -58,14 +58,14 @@ try {
   }
   log("دخلت. الصفحة: " + url);
 
-  await page.goto(SEARCH, { waitUntil: "domcontentloaded", timeout: 60000 });
-  await new Promise(r => setTimeout(r, 3000));
+  await page.goto(SEARCH, { waitUntil: "networkidle2", timeout: 90000 }).catch(() => {});
+  await new Promise(r => setTimeout(r, 5000));
   const items = await page.evaluate(() => {
     const out = [];
     document.querySelectorAll("a[href]").forEach(a => {
       const t = (a.innerText || "").replace(/\s+/g, " ").trim();
       const h = a.getAttribute("href") || "";
-      if (t.length > 8 && /(Legislations|Library)\/(Item|Details)/i.test(h)) out.push({ title: t, url: new URL(h, location.origin).href });
+      if (t.length > 8 && /\/(Item|Details|Legislations|Library)\//i.test(h)) out.push({ title: t, url: new URL(h, location.origin).href });
     });
     return out;
   });
@@ -78,7 +78,8 @@ try {
     query: "أحكام المحكمة الدستورية العليا",
     total: scc.length,
     items: scc,
-    rawLinks: uniq.length
+    rawLinks: uniq.length,
+    rawSample: uniq.slice(0, 12)
   };
   fs.mkdirSync("data", { recursive: true });
   fs.writeFileSync("data/portal-scc.json", JSON.stringify(out, null, 1));
