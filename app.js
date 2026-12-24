@@ -616,12 +616,6 @@ async function researchContext(q,d){
  }
  d&&setA(d,"لقيت "+res.length+" نتايج، بتأكد من أهم ٣ صفحات... ");
  const cand=res.slice(0,3);
-/* d157: بعض المواقع (زي البوابة القانونية) بترجّع العربي ككيانّات HTML (&#x641;...) — لازم نفكها قبل الموديل */
-function decodeEnt(s){
- return String(s==null?"":s).replace(/&#x([0-9a-fA-F]+);/g,(m,h)=>{try{return String.fromCodePoint(parseInt(h,16))}catch(e){return m}})
-  .replace(/&#(\d+);/g,(m,d)=>{try{return String.fromCodePoint(parseInt(d,10))}catch(e){return m}})
-  .replace(/&nbsp;/g," ").replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&amp;/g,"&");
-}
  const readOne=async r=>{
   try{const t=decodeEnt(await jina(r.u,12000));const pg=readPage(t);if(pg.text)return pg}catch(e){}
   // مسار تاني مستقل: قراءة الصفحة من سيرفر رامبو بدل Jina
@@ -1018,6 +1012,12 @@ const PICTW=/(صورة|صوره|الصور|الرسمة|الرسمه|الرسم|
 const NOEDIT_ASK="مفيش صورة عندي في المحادثة دي أعدّلها. ابعت الصورة اللي عايز تعدّلها، أو قولي «ارسم …» وأنا أرسمها من الأول.";
 const NOEDIT_CLAIM="مش هقول إن الصورة اتعدلت وهي ما اتعدلتش. مقدرتش أعدّل صورة دلوقتي — ابعت الصورة اللي عايز تعدّلها، أو قولي «ارسم …» وأنا أرسمها من الأول.";
 const SEXUAL_REFUSE="مش هعمل صور أو فيديوهات جنسية صريحة، وده خط أحمر عندي. لو عايز حاجة تانية في الصور أو الفيديو، قولي وأنا جاهز.";
+/* d157: بعض المواقع (زي البوابة القانونية) بترجّع العربي ككيانّات HTML (&#x641;...) — لازم نفكها قبل الموديل */
+function decodeEnt(s){
+ return String(s==null?"":s).replace(/&#x([0-9a-fA-F]+);/g,(m,h)=>{try{return String.fromCodePoint(parseInt(h,16))}catch(e){return m}})
+  .replace(/&#(\d+);/g,(m,d)=>{try{return String.fromCodePoint(parseInt(d,10))}catch(e){return m}})
+  .replace(/&nbsp;/g," ").replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&amp;/g,"&");
+}
 async function send(text,imgData,opts){
  try{
   const _pend=S.remPend;
@@ -1270,6 +1270,7 @@ async function send(text,imgData,opts){
      outF=outF.split("\n").filter(function(l){
       const s2=String(l).trim();
       if(/^الميزانية\s*:?\s*$/.test(s2))return false;
+      if(/^الميزانية\s*[(（:]/.test(s2)&&!/[0-9\u0660-\u0669]/.test(s2))return false;
       if(/^اليوم\s*\d+\s*:?\s*$/.test(s2))return false;
       if(/^المجموع\s*:?\s*$/.test(s2))return false;
       return true;
