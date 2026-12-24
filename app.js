@@ -616,8 +616,14 @@ async function researchContext(q,d){
  }
  d&&setA(d,"لقيت "+res.length+" نتايج، بتأكد من أهم ٣ صفحات... ");
  const cand=res.slice(0,3);
+/* d157: بعض المواقع (زي البوابة القانونية) بترجّع العربي ككيانّات HTML (&#x641;...) — لازم نفكها قبل الموديل */
+function decodeEnt(s){
+ return String(s==null?"":s).replace(/&#x([0-9a-fA-F]+);/g,(m,h)=>{try{return String.fromCodePoint(parseInt(h,16))}catch(e){return m}})
+  .replace(/&#(\d+);/g,(m,d)=>{try{return String.fromCodePoint(parseInt(d,10))}catch(e){return m}})
+  .replace(/&nbsp;/g," ").replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&amp;/g,"&");
+}
  const readOne=async r=>{
-  try{const t=await jina(r.u,12000);const pg=readPage(t);if(pg.text)return pg}catch(e){}
+  try{const t=decodeEnt(await jina(r.u,12000));const pg=readPage(t);if(pg.text)return pg}catch(e){}
   // مسار تاني مستقل: قراءة الصفحة من سيرفر رامبو بدل Jina
   try{const rr=await post(CF+"/fetch",{url:r.u},null,9000);const j=await rr.json();
    if(j&&j.pdf&&j.b64){
@@ -628,7 +634,7 @@ async function researchContext(q,d){
      if(txt&&txt.length>200)return {text:pageSlice(txt,2600,1400),js:false};
     }catch(e){}
    }
-   if(j&&j.text&&String(j.text).length>200)return {text:pageSlice(String(j.text),2600,1400),js:false}}catch(e){}
+   if(j&&j.text&&String(j.text).length>200)return {text:pageSlice(decodeEnt(String(j.text)),2600,1400),js:false}}catch(e){}
   return {text:"",js:false}};
  // سقف زمني على المرحلة كلها: أي صفحة تعلّق، بنكمل بالباقي بدل ما المستخدم يستنى من غير نهاية
  const readAll=list=>Promise.all(list.map(readOne));
