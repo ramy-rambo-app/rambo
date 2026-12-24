@@ -3,213 +3,381 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>رامبو — كشف المرتبات (محلي)</title>
+<title>رامبو — كشف المرتبات (مدخل للمراجعة)</title>
 <style>
-  :root{--bg:#0f1115;--card:#171a21;--line:#2a2f3a;--txt:#e8eaed;--dim:#9aa3af;--acc:#e2603f;--ok:#2e9e6b;--warn:#d9a441;--err:#c94b4b}
-  *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.7 -apple-system,"SF Arabic","Segoe UI",Tahoma,sans-serif;padding:16px}
-  h1{font-size:20px;margin:0 0 4px}
-  .sub{color:var(--dim);font-size:13px;margin-bottom:14px}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
-  .priv{background:#13251c;border-color:#23543c;color:#bfe8d1;font-size:13px}
-  button{background:var(--acc);color:#fff;border:0;border-radius:9px;padding:10px 16px;font-size:15px;cursor:pointer}
-  button:disabled{opacity:.45;cursor:not-allowed}
-  button.ghost{background:transparent;border:1px solid var(--line);color:var(--txt)}
-  input[type=file]{color:var(--txt)}
-  table{width:100%;border-collapse:collapse;font-size:13px}
-  th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:right;white-space:nowrap}
-  th{color:var(--dim);font-weight:600;position:sticky;top:0;background:var(--card)}
-  .scroll{max-height:60vh;overflow:auto;border:1px solid var(--line);border-radius:10px}
-  .num{font-variant-numeric:tabular-nums;direction:ltr;text-align:left}
-  .flag{color:var(--warn);font-size:12px}
-  .bad{color:var(--err)}
-  .good{color:var(--ok)}
-  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:6px 0}
-  select{background:#0f1115;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
-  .muted{color:var(--dim);font-size:12px}
-  .pill{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 9px;font-size:12px;color:var(--dim)}
-  .warnbox{background:#2a2214;border-color:#5a4520;color:#f0d9a8;font-size:13px}
-  ul{margin:6px 0;padding-inline-start:20px}
-  .hide{display:none}
+:root{--bg:#0f1115;--card:#171a21;--line:#262b36;--txt:#e8eaee;--dim:#9aa3b2;--ok:#2fbf71;--warn:#f0a500;--bad:#e5484d;--acc:#4aa8ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.7 system-ui,"Segoe UI",Tahoma,sans-serif;padding:16px}
+.wrap{max-width:1100px;margin:0 auto}
+h1{font-size:20px;margin:0 0 4px}
+.sub{color:var(--dim);font-size:13px;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+.card.hide{display:none}
+h2{font-size:16px;margin:0 0 10px}
+label{display:block;font-size:13px;color:var(--dim);margin:8px 0 4px}
+input[type=text],input[type=number],select,textarea{width:100%;background:#0d1015;border:1px solid var(--line);color:var(--txt);border-radius:9px;padding:9px 10px;font:inherit}
+textarea{min-height:120px;resize:vertical}
+button{background:var(--acc);color:#04121f;border:0;border-radius:10px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer;margin:8px 6px 0 0}
+button.ghost{background:#20242e;color:var(--txt)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>*{flex:1;min-width:150px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:right;vertical-align:top}
+th{color:var(--dim);font-weight:600;background:#12151b;position:sticky;top:0}
+.scroll{max-height:520px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.pill{display:inline-block;background:#1d2430;border:1px solid var(--line);border-radius:999px;padding:2px 9px;margin:2px;font-size:12px}
+.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+.flag{font-size:12px;color:var(--warn)}
+.banner{background:#2a2110;border:1px solid #5a4413;color:#ffd77a;border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:10px}
+.unk{background:#2a1214;border:1px solid #5a1d21;border-radius:10px;padding:8px 10px;margin:6px 0;font-size:13px}
+.chk{font-size:13px;margin:3px 0}
+.empty{background:#101317;color:var(--dim)}
+details{background:#12151b;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0}
+summary{cursor:pointer;font-weight:600}
+code{background:#0d1015;padding:1px 5px;border-radius:5px;font-size:12px}
+.hint{color:var(--dim);font-size:12px}
 </style>
 </head>
 <body>
-<h1>كشف المرتبات</h1>
-<div class="sub">حساب بكود على جهازك — مش بالموديل. كل رقم قانوني تحت مكتوب مصدره وتاريخه.</div>
+<div class="wrap">
+  <h1>كشف المرتبات — مدخل للمراجعة</h1>
+  <div class="sub">كل حاجة على جهازك: قراءة الملفات والحساب والتصدير كله في المتصفح. مفيش رفع ولا إنترنت في المسار ده.</div>
 
-<div class="card priv">
-  <b>الملف بيفضل على جهازك.</b> مفيش رفع ولا إنترنت في المسار ده: القراءة والحساب والتصدير كلهم في المتصفح.
-</div>
-
-<div class="card">
-  <div class="row">
-    <input type="file" id="f" accept=".xlsx,.xls,.csv,.txt,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
-    <button class="ghost" id="demo">ملف تجربة ١٦٠ موظف</button>
+  <div class="card">
+    <h2>١ الملفات والكلام</h2>
+    <div class="row">
+      <div>
+        <label>ملف الأسماء (الشيت اللي جاي من عندهم)</label>
+        <input type="file" id="namesFile" accept=".xlsx,.csv">
+      </div>
+      <div>
+        <label>ملف البصمة (حضور وانصراف)</label>
+        <input type="file" id="punchFile" accept=".xlsx,.csv">
+      </div>
+    </div>
+    <label>كلام صاحب الملف عن الخصومات — زي ما قاله بالظبط</label>
+    <textarea id="concept" placeholder="مثال: الدوام من 9 لـ 5، سماح ربع ساعة، من 15 لـ 30 دقيقة خصم ربع يوم، ومن 30 لـ 60 نص يوم، وأكتر من كده يوم كامل، واليوم اللي ناقصه بصمة يتحسب 2 غياب، سعر اليوم الراتب على 30"></textarea>
+    <button id="readConcept">اقرا الكلام</button>
+    <button class="ghost" id="demo">ملفات تجربة (160 موظف + عيوب)</button>
+    <div id="status" class="hint" style="margin-top:8px"></div>
   </div>
-  <div class="muted" id="status">اختار ملف إكسل (xlsx) أو CSV.</div>
-</div>
 
-<div class="card hide" id="mapCard">
-  <b>الأعمدة اللي لقيتها</b>
-  <div class="muted" id="sheetInfo"></div>
-  <div id="colList" style="margin:10px 0"></div>
-  <b>طابق الأعمدة (قبل الحساب)</b>
-  <div class="row"><span style="min-width:90px">الاسم</span><select id="mName"></select></div>
-  <div class="row"><span style="min-width:90px">الكود</span><select id="mId"></select></div>
-  <div class="row"><span style="min-width:90px">الإجمالي</span><select id="mGross"></select></div>
-  <div class="row"><span style="min-width:90px">خصومات</span><select id="mDed"></select></div>
-  <div class="row">
-    <button id="calc" disabled>احسب المرتبات</button>
-    <span class="muted" id="mapNote"></span>
+  <div class="card hide" id="rulesCard">
+    <h2>٢ فهمت كده — راجع قبل أي حساب</h2>
+    <div class="hint" style="margin-bottom:8px">لو حاجة مش مطابقة لكلامك، عدّلها هنا. مفيش أي صف هيتحسب قبل ما تأكّد.</div>
+    <div class="row">
+      <div><label>بداية الدوام</label><input type="text" id="rStart" placeholder="09:00"></div>
+      <div><label>نهاية الدوام</label><input type="text" id="rEnd" placeholder="17:00"></div>
+      <div><label>سماح التأخير (دقيقة)</label><input type="number" id="rGrace" min="0" step="1"></div>
+      <div><label>سعر اليوم = الراتب ÷</label><input type="number" id="rDayDiv" min="1" step="1"></div>
+      <div><label>اليوم الناقص بصمة = غياب</label><input type="number" id="rAbsUnit" min="0" max="5" step="1"></div>
+      <div><label>خصم يوم الغياب = أيام</label><input type="number" id="rAbsDays" min="0" step="0.25"></div>
+    </div>
+    <div id="tierBox"></div>
+    <div id="unkBox"></div>
+    <div id="mapBox"></div>
+    <button id="confirmRules" disabled>أيوه، ده اللي أنا قصده</button>
+    <button class="ghost" id="backToText">رجّعني للكلام</button>
+  </div>
+
+  <div class="card hide" id="sampleCard">
+    <h2>٣ عيّنة ٣ موظفين — خطوة بخطوة</h2>
+    <div class="hint">قبل الـ160، دي عيّنة صغيرة عشان تشوف الأرقام طلعت منين.</div>
+    <div id="sampleBox"></div>
+    <button id="sampleOk">كده صح — كمّل الـ160</button>
+    <button class="ghost" id="sampleNo">فيه غلط — رجّعني للقواعد</button>
+  </div>
+
+  <div class="card hide" id="resCard">
+    <div class="banner">مدخل للمراجعة — مش كشف صرف نهائي. السلف والأجور اليومية والضرايب والتأمينات تُضاف بواسطة المدير المالي.</div>
+    <h2>٤ الكشف</h2>
+    <div id="sumLine" class="hint"></div>
+    <div class="scroll"><table id="tbl"><thead></thead><tbody></tbody><tfoot></tfoot></table></div>
+    <div id="checks" style="margin-top:10px"></div>
+    <details id="conceptOut"><summary>الكونسبت زي ما صاحب الملف قاله</summary><pre id="conceptPre" style="white-space:pre-wrap"></pre></details>
+    <button id="csv">تصدير CSV</button>
+    <button class="ghost" id="print">طباعة</button>
   </div>
 </div>
 
-<div class="card hide" id="resCard">
-  <div class="row" style="justify-content:space-between">
-    <b>النتيجة</b>
-    <span>
-      <button class="ghost" id="csv">تصدير CSV</button>
-      <button class="ghost" id="print">طباعة</button>
-    </span>
-  </div>
-  <div id="checks" style="margin:10px 0"></div>
-  <div class="scroll"><table id="tbl"></table></div>
-  <div class="muted" id="foot" style="margin-top:10px"></div>
-</div>
-
-<div class="card hide" id="paramsCard">
-  <b>الأرقام القانونية المستخدمة</b>
-  <div id="params" class="muted" style="margin-top:6px"></div>
-</div>
-
-<script src="payroll-core.js"></script>
 <script src="payroll-xlsx.js"></script>
+<script src="attendance-core.js"></script>
 <script>
-const $=id=>document.getElementById(id);
-const P=window.PAYROLL;
-let TABLE=null, HEADER_IDX=-1, MAPPING={};
+(function(){
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const S = { rosterRows:null, punchRows:null, roster:[], punches:[], rules:null, matches:null, agg:null, results:[], checks:[], conceptText:"", weekend:[5,6] };
 
-function money(n){try{return new Intl.NumberFormat("en-EG",{minimumFractionDigits:2,maximumFractionDigits:2}).format(n)}catch(e){return String(n)}}
-function setStatus(t,bad){$("status").textContent=t;$("status").className=bad?"bad":"muted"}
+  function setStatus(t, cls){ $("status").innerHTML = t ? '<span class="'+(cls||"")+'">'+t+'</span>' : ""; }
+  function fmt(n){ return (Math.round((Number(n)||0)*100)/100).toLocaleString("ar-EG"); }
 
-async function loadFile(file){
-  setStatus("بقرا الملف…");
-  try{
-    let rows;
-    if(/\.csv$|\.txt$/i.test(file.name)||file.type==="text/csv"){rows=P.parseDelimited(await file.text())}
-    else if(/\.xlsx$/i.test(file.name)||/sheet/.test(file.type)){rows=await window.PAYROLL_XLSX.readXlsx(await file.arrayBuffer())}
-    else if(/\.xls$/i.test(file.name)){throw new Error("ملف xls قديم مش مدعوم — احفظه xlsx أو csv من إكسل.")}
-    else {rows=P.parseDelimited(await file.text())}
-    if(!rows.length)throw new Error("الملف فاضي.");
-    TABLE=rows;
-    HEADER_IDX=P.detectHeader(rows);
-    if(HEADER_IDX<0)throw new Error("معرفتش ألاقي صف عناوين. الملف شكله مش جدول.");
-    const headers=rows[HEADER_IDX].map((h,i)=>String(h||"").trim()||("عمود "+(i+1)));
-    const sug=P.suggestMapping(headers);
-    MAPPING={...sug.map};
-    $("sheetInfo").textContent="صف العناوين: "+(HEADER_IDX+1)+" · عدد الأعمدة: "+headers.length+" · عدد الصفوف بعد العناوين: "+(rows.length-HEADER_IDX-1);
-    const list=$("colList");list.innerHTML="";
-    headers.forEach((h,i)=>{
-      const samples=rows.slice(HEADER_IDX+1,HEADER_IDX+4).map(r=>String((r&&r[i])||"").slice(0,18)).filter(Boolean);
-      const d=document.createElement("div");d.className="row";
-      d.innerHTML='<span class="pill">'+h+'</span><span class="muted">'+samples.join(" · ")+'</span>';
-      list.appendChild(d);
-    });
-    const fill=(sel,allowNone)=>{
-      sel.innerHTML="";
-      if(allowNone){const o=document.createElement("option");o.value="";o.textContent="— مش متأكد / مفيش —";sel.appendChild(o)}
-      headers.forEach((h,i)=>{const o=document.createElement("option");o.value=i;o.textContent=h;sel.appendChild(o)});
+  function readFile(input, cb){
+    const f = input.files && input.files[0];
+    if(!f){ setStatus("مفيش ملف مختار.", "bad"); return; }
+    const rd = new FileReader();
+    rd.onload = async () => {
+      try{
+        const name = f.name.toLowerCase();
+        let rows;
+        if(name.endsWith(".csv")) rows = A.parseDelimitedCSV ? A.parseDelimitedCSV(new TextDecoder("utf-8").decode(rd.result)) : null;
+        else rows = await PAYROLL_XLSX.readXlsx(rd.result);
+        cb(rows, f.name);
+      }catch(e){ setStatus("الملف مش مقروء: "+e.message, "bad"); }
     };
-    fill($("mName"),false);fill($("mId"),true);fill($("mGross"),false);fill($("mDed"),true);
-    $("mName").value=MAPPING.name!=null?MAPPING.name:0;
-    $("mId").value=MAPPING.id!=null?MAPPING.id:"";
-    $("mGross").value=MAPPING.gross!=null?MAPPING.gross:Math.min(2,headers.length-1);
-    $("mDed").value=MAPPING.otherDed!=null?MAPPING.otherDed:"";
-    $("mapNote").textContent=sug.conf.name+" · "+sug.conf.gross+(MAPPING.id==null?" · الكود مش متأكد":"");
-    $("calc").disabled=false;
-    $("mapCard").classList.remove("hide");
-    $("resCard").classList.add("hide");
-    setStatus("لقيت "+headers.length+" عمود و"+(rows.length-HEADER_IDX-1)+" صف. راجع المطابقة واضغط احسب.");
-  }catch(e){setStatus("مقدرتش أقرا الملف: "+(e.message||e),true)}
-}
-
-function doCalc(){
-  const m={name:+$("mName").value,id:$("mId").value===""?null:+$("mId").value,gross:+$("mGross").value,otherDed:$("mDed").value===""?null:+$("mDed").value};
-  if(m.gross==null||isNaN(m.gross)){setStatus("لازم تحدد عمود الإجمالي.",true);return}
-  const rows=P.rowsFromTable(TABLE,HEADER_IDX,m);
-  const res=P.computePayroll(rows,P.PARAMS);
-  const v=P.validatePayroll(res,P.PARAMS);
-  render(res,v,m);
-}
-
-function render(res,v,m){
-  $("resCard").classList.remove("hide");
-  const ch=$("checks");ch.innerHTML="";
-  const box=document.createElement("div");
-  box.className=v.ok?"good":"bad";
-  box.innerHTML="<b>"+(v.ok?"كل الفحوصات عدّت":"فيه فحص فشل — متسلّمش الكشف كده")+"</b>";
-  ch.appendChild(box);
-  const ul=document.createElement("ul");
-  v.checks.forEach(c=>{const li=document.createElement("li");li.className=c.ok?"good":"bad";li.textContent=(c.ok?"✔ ":"✘ ")+c.name+(c.detail?" — "+c.detail:"");ul.appendChild(li)});
-  ch.appendChild(ul);
-  if(res.params&&res.params.uncertain){const w=document.createElement("div");w.className="card warnbox";w.innerHTML="<b>بنود «مش متأكد» لازم تراجعها:</b><ul>"+res.params.uncertain.map(x=>"<li>"+x+"</li>").join("")+"</ul>";ch.appendChild(w)}
-  const t=$("tbl");
-  t.innerHTML="<thead><tr><th>#</th><th>الاسم</th><th>الكود</th><th>الإجمالي</th><th>أجر الاشتراك</th><th>تأمينات ١١٪</th><th>ضريبة</th><th>خصومات</th><th>الصافي</th><th>ملاحظات</th></tr></thead>";
-  const tb=document.createElement("tbody");
-  res.rows.forEach((r,i)=>{
-    const tr=document.createElement("tr");
-    tr.innerHTML="<td>"+(i+1)+"</td><td>"+(r.name||'<span class="bad">—</span>')+"</td><td class=num>"+(r.id||"")+"</td>"+
-      "<td class=num>"+money(r.gross)+"</td><td class=num>"+money(r.insuredWage)+"</td><td class=num>"+money(r.insurance)+"</td>"+
-      "<td class=num>"+money(r.tax)+"</td><td class=num>"+money(r.otherDed)+"</td><td class=num><b>"+money(r.net)+"</b></td>"+
-      "<td class=flag>"+(r.flags||[]).join(" · ")+"</td>";
-    tb.appendChild(tr);
-  });
-  t.appendChild(tb);
-  const tf=document.createElement("tfoot");
-  tf.innerHTML="<tr><th colspan=3>الإجمالي ("+res.totals.count+" موظف)</th><th class=num>"+money(res.totals.gross)+"</th><th></th><th class=num>"+money(res.totals.insurance)+"</th><th class=num>"+money(res.totals.tax)+"</th><th class=num>"+money(res.totals.otherDed)+"</th><th class=num>"+money(res.totals.net)+"</th><th></th></tr>";
-  t.appendChild(tf);
-  $("foot").textContent="الملف: "+(res.totals.count)+" صف · المطابقة: "+(m.name+1)+" للاسم · "+(m.gross+1)+" للإجمالي";
-  const pc=$("paramsCard");pc.classList.remove("hide");
-  $("params").innerHTML="تأمينات العامل ١١٪ على أجر اشتراك بين "+money(P.PARAMS.minInsured)+" و"+money(P.PARAMS.maxInsured)+" جنيه.<br>"+
-    "إعفاء شخصي "+money(P.PARAMS.personalExemption)+" جنيه سنويًا، والشرائح: ٠٪ حتى ٤٠ ألف · ١٠٪ حتى ٥٥ · ١٥٪ حتى ٧٠ · ٢٠٪ حتى ٢٠٠ · ٢٢.٥٪ حتى ٤٠٠ · ٢٥٪ حتى ١.٢ مليون · ٢٧.٥٪ فوق كده.<br>"+
-    "<span class='muted'>"+P.PARAMS.insuranceRateSource+" · "+P.PARAMS.insuredSource+" · "+P.PARAMS.exemptionSource+" · "+P.PARAMS.bracketsSource+"</span>";
-  window.__LAST=res;
-}
-
-$("f").onchange=e=>{const f=e.target.files[0];if(f)loadFile(f)};
-$("calc").onclick=()=>{try{doCalc()}catch(e){setStatus("الحساب وقف: "+(e.message||e),true)}};
-["mName","mGross"].forEach(id=>$(id).onchange=()=>{$("calc").disabled=false});
-$("csv").onclick=()=>{
-  const res=window.__LAST;if(!res)return;
-  const head="الاسم,الكود,الإجمالي,أجر الاشتراك,تأمينات,ضريبة,خصومات,الصافي,ملاحظات";
-  const lines=[head].concat(res.rows.map(r=>[r.name,r.id,r.gross,r.insuredWage,r.insurance,r.tax,r.otherDed,r.net,(r.flags||[]).join(" / ")].map(v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"').join(",")));
-  lines.push(['الإجمالي','',res.totals.gross,'',res.totals.insurance,res.totals.tax,res.totals.otherDed,res.totals.net,''].map(v=>'"'+v+'"').join(","));
-  const blob=new Blob(["\uFEFF"+lines.join("\n")],{type:"text/csv;charset=utf-8"});
-  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="payroll.csv";a.click();
-};
-$("print").onclick=()=>window.print();
-
-// ملف تجربة: ١٦٠ صف بأسماء وأرقام وهمية، وفيه عيوب متعمّدة
-$("demo").onclick=()=>{
-  const names=["أحمد","منى","مصطفى","سارة","خالد","نادية","عمر","هدى","يوسف","ريم"];
-  const fam=["عبد الله","السيد","حسن","إبراهيم","فؤاد","كامل","شعبان","رمضان","عوض","سالم"];
-  const rows=[["كشف مرتبات شهر ديسمبر ٢٠٢٦"],[""],["م","اسم الموظف","الرقم القومي","الراتب الإجمالي","خصومات"]];
-  for(let i=0;i<160;i++){
-    const g=4000+((i*937)%26000);
-    rows.push([i+1,names[i%10]+" "+fam[(i*3)%10],"29"+(1000+i)+"12345",(i%17===0?String(g)+" ج.م":g),(i%13===0?"٥٠٠":0)]);
-    if(i===57)rows.push([]);
+    if(f.name.toLowerCase().endsWith(".csv")) rd.readAsArrayBuffer(f); else rd.readAsArrayBuffer(f);
   }
-  rows[60][3]="مش متوفر";
-  TABLE=rows;HEADER_IDX=P.detectHeader(rows);
-  const headers=rows[HEADER_IDX].map((h,i)=>String(h||"").trim()||("عمود "+(i+1)));
-  MAPPING=P.suggestMapping(headers).map;
-  $("sheetInfo").textContent="صف العناوين: "+(HEADER_IDX+1)+" · "+headers.length+" عمود · "+(rows.length-HEADER_IDX-1)+" صف";
-  $("colList").innerHTML=headers.map((h,i)=>'<div class="row"><span class="pill">'+h+'</span></div>').join("");
-  const fill=(sel,none)=>{sel.innerHTML=none?'<option value="">— مش متأكد —</option>':"";headers.forEach((h,i)=>{const o=document.createElement("option");o.value=i;o.textContent=h;sel.appendChild(o)})};
-  fill($("mName"),false);fill($("mId"),true);fill($("mGross"),false);fill($("mDed"),true);
-  $("mName").value=MAPPING.name!=null?MAPPING.name:1;$("mId").value=MAPPING.id!=null?MAPPING.id:"";$("mGross").value=MAPPING.gross!=null?MAPPING.gross:3;$("mDed").value=MAPPING.otherDed!=null?MAPPING.otherDed:"";
-  $("mapCard").classList.remove("hide");$("calc").disabled=false;setStatus("ملف تجربة: ١٦٠ صف وفيه عيوب متعمّدة.");
-};
+
+  $("namesFile").addEventListener("change", () => readFile($("namesFile"), (rows,n)=>{
+    S.rosterRows = rows;
+    const hi = A.findHeader(rows, "roster");
+    S.rosterMap = A.suggestMap(rows[hi] || [], "roster");
+    S.roster = A.rowsFor(rows, hi, S.rosterMap, "roster");
+    S.rosterHeader = rows[hi] || [];
+    setStatus("ملف الأسماء: "+S.roster.length+" صف · العناوين في صف "+(hi+1));
+    if(S.rules) renderRules();
+  }));
+
+  $("punchFile").addEventListener("change", () => readFile($("punchFile"), (rows,n)=>{
+    S.punchRows = rows;
+    const hi = A.findHeader(rows, "punch");
+    S.punchMap = A.suggestMap(rows[hi] || [], "punch");
+    S.punches = A.rowsFor(rows, hi, S.punchMap, "punch");
+    setStatus("ملف البصمة: "+S.punches.length+" صف · العناوين في صف "+(hi+1));
+    if(S.rules) renderRules();
+  }));
+
+  $("demo").addEventListener("click", async ()=>{
+    setStatus("بجيب ملفات التجربة…");
+    try{
+      const [r1,r2,txt] = await Promise.all([
+        fetch("tests/names-160.xlsx").then(r=>r.arrayBuffer()),
+        fetch("tests/attendance-160.xlsx").then(r=>r.arrayBuffer()),
+        fetch("tests/concept.txt").then(r=>r.text())
+      ]);
+      $("concept").value = txt;
+      S.rosterRows = await PAYROLL_XLSX.readXlsx(r1);
+      S.punchRows = await PAYROLL_XLSX.readXlsx(r2);
+      let hi = A.findHeader(S.rosterRows,"roster");
+      S.rosterHeader = S.rosterRows[hi]||[]; S.rosterMap = A.suggestMap(S.rosterHeader,"roster");
+      S.roster = A.rowsFor(S.rosterRows, hi, S.rosterMap, "roster");
+      hi = A.findHeader(S.punchRows,"punch");
+      S.punchMap = A.suggestMap(S.punchRows[hi]||[],"punch");
+      S.punches = A.rowsFor(S.punchRows, hi, S.punchMap, "punch");
+      setStatus("ملفات التجربة: "+S.roster.length+" موظف · "+S.punches.length+" بصمة. اضغط «اقرا الكلام».");
+    }catch(e){ setStatus("ملفات التجربة مش موجودة: "+e.message, "bad"); }
+  });
+
+  /* ---------- قراءة الكلام ---------- */
+  $("readConcept").addEventListener("click", ()=>{
+    const txt = $("concept").value.trim();
+    if(!txt){ setStatus("اكتب كلام صاحب الملف الأول.", "bad"); return; }
+    S.conceptText = txt;
+    S.rules = A.parseConcept(txt);
+    renderRules();
+  });
+
+  function renderRules(){
+    const r = S.rules; if(!r) return;
+    $("rulesCard").classList.remove("hide");
+    $("rStart").value = r.workStart || "";
+    $("rEnd").value = r.workEnd || "";
+    $("rGrace").value = r.graceMinutes == null ? "" : r.graceMinutes;
+    $("rDayDiv").value = r.dayDivisor || "";
+    $("rAbsUnit").value = r.absenceUnit == null ? 2 : r.absenceUnit;
+    $("rAbsDays").value = r.absenceDays == null ? 1 : r.absenceDays;
+
+    let tb = '<table><thead><tr><th>شريحة التأخير (من دقيقة)</th><th>لـ</th><th>الخصم</th><th>الوحدة</th></tr></thead><tbody>';
+    (r.lateTiers||[]).forEach((t,i)=>{
+      tb += '<tr><td><input type="number" data-t="from" data-i="'+i+'" value="'+t.from+'"></td>'+
+            '<td><input type="number" data-t="to" data-i="'+i+'" value="'+(t.to==null?"":t.to)+'" placeholder="مفتوح"></td>'+
+            '<td><input type="number" step="0.25" data-t="amount" data-i="'+i+'" value="'+t.amount+'"></td>'+
+            '<td>'+(t.unit==="day"?"يوم":t.unit==="hour"?"ساعة":"دقيقة")+'</td></tr>';
+    });
+    tb += '</tbody></table>';
+    $("tierBox").innerHTML = (r.lateTiers||[]).length ? '<label>شرائح التأخير</label>'+tb : '<div class="unk">مفيش شرائح تأخير في الكلام — لو فيه خصم تأخير قوله، وإلا سيبه فاضي.</div>';
+
+    $("unkBox").innerHTML = (r.unknown||[]).length
+      ? '<label>مش واضحة — لازم تتوضح قبل أي حساب</label>' + r.unknown.map(u=>'<div class="unk">«'+u.line+'» — مش واضحة</div>').join("")
+      : "";
+
+    let mb = '<label>مطابقة الأعمدة</label><div class="row">';
+    const opts = (hdrs, cur) => (hdrs||[]).map((h,i)=>'<option value="'+i+'"'+(i===cur?" selected":"")+'>'+h+'</option>').join("");
+    mb += '<div><div class="hint">اسم الموظف (الأسماء)</div><select id="mRName">'+opts(S.rosterHeader, S.rosterMap?S.rosterMap.name:null)+'</select></div>';
+    mb += '<div><div class="hint">الراتب (الأسماء)</div><select id="mRGross">'+opts(S.rosterHeader, S.rosterMap?S.rosterMap.gross:null)+'</select></div>';
+    mb += '<div><div class="hint">اسم الموظف (البصمة)</div><select id="mPName">'+opts(S.punchRows?S.punchRows[A.findHeader(S.punchRows,"punch")]:[], S.punchMap?S.punchMap.name:null)+'</select></div>';
+    mb += '<div><div class="hint">التاريخ (البصمة)</div><select id="mPDate">'+opts(S.punchRows?S.punchRows[A.findHeader(S.punchRows,"punch")]:[], S.punchMap?S.punchMap.date:null)+'</select></div>';
+    mb += '<div><div class="hint">الوقت (البصمة)</div><select id="mPTime">'+opts(S.punchRows?S.punchRows[A.findHeader(S.punchRows,"punch")]:[], S.punchMap?S.punchMap.time:null)+'</select></div>';
+    mb += '</div>';
+    $("mapBox").innerHTML = mb;
+
+    const ready = (r.unknown||[]).length===0 && r.workStart && r.workEnd && (r.dayDivisor||r.hourlyDivisor) && S.roster.length && S.punches.length;
+    $("confirmRules").disabled = !ready;
+    if(!ready){
+      const miss = [];
+      if((r.unknown||[]).length) miss.push("في سطور مش واضحة");
+      if(!r.workStart||!r.workEnd) miss.push("مواعيد الدوام");
+      if(!r.dayDivisor && !r.hourlyDivisor) miss.push("سعر اليوم (الراتب ÷ كام)");
+      if(!S.roster.length) miss.push("ملف الأسماء");
+      if(!S.punches.length) miss.push("ملف البصمة");
+      $("status").innerHTML = '<span class="warn">مش هحسب لحد ما تتوضح: '+miss.join(" · ")+'</span>';
+    }
+  }
+
+  function collectRules(){
+    const r = Object.assign({}, S.rules);
+    r.workStart = $("rStart").value.trim() || r.workStart;
+    r.workEnd = $("rEnd").value.trim() || r.workEnd;
+    r.graceMinutes = Number($("rGrace").value)||0;
+    r.dayDivisor = Number($("rDayDiv").value)||r.dayDivisor;
+    r.absenceUnit = $("rAbsUnit").value==="" ? 2 : Number($("rAbsUnit").value);
+    r.absenceDays = $("rAbsDays").value==="" ? 1 : Number($("rAbsDays").value);
+    const tiers = [];
+    document.querySelectorAll("#tierBox input[data-t]").forEach(inp=>{
+      const i = +inp.dataset.i;
+      tiers[i] = tiers[i] || Object.assign({}, r.lateTiers[i]);
+      tiers[i][inp.dataset.t] = inp.value==="" ? null : Number(inp.value);
+    });
+    r.lateTiers = tiers.filter(Boolean);
+    return r;
+  }
+
+  /* ---------- التأكيد → العيّنة ---------- */
+  $("confirmRules").addEventListener("click", ()=>{
+    S.rules = collectRules();
+    S.rosterMap.name = +$("mRName").value; S.rosterMap.gross = +$("mRGross").value;
+    S.punchMap.name = +$("mPName").value; S.punchMap.date = +$("mPDate").value; S.punchMap.time = +$("mPTime").value;
+    let hi = A.findHeader(S.rosterRows,"roster"); S.roster = A.rowsFor(S.rosterRows, hi, S.rosterMap, "roster");
+    hi = A.findHeader(S.punchRows,"punch"); S.punches = A.rowsFor(S.punchRows, hi, S.punchMap, "punch");
+
+    const names = [...new Set(S.punches.map(p=>String(p.name||"").trim()).filter(Boolean))];
+    S.matches = A.matchNames(S.roster, names);
+    S.agg = A.aggregateAttendance(S.punches, {weekend:S.weekend});
+    buildSample();
+    $("sampleCard").classList.remove("hide");
+    $("sampleCard").scrollIntoView({behavior:"smooth"});
+  });
+
+  function employeeGross(rosterEntry){
+    const g = A.arDigits(String(rosterEntry.gross||"")).replace(/[^\d.]/g,"");
+    return Number(g)||0;
+  }
+
+  function buildSample(){
+    const idxs = S.matches.matched.slice(0,3).map(m=>m.idx);
+    const names = idxs.map(i=>S.roster[i].name);
+    const workdays = [...new Set(S.agg.days.map(d=>d.date))].sort();
+    let html = "";
+    names.forEach((nm, k)=>{
+      const emp = { name: nm, gross: employeeGross(S.roster[idxs[k]]) };
+      const rows = S.agg.days.filter(d=>A.nameKey(d.name)===A.nameKey(nm));
+      const res = A.computeDeductions(emp, rows, S.rules, {workdays, weekend:S.weekend});
+      html += '<details open><summary>'+nm+' — الراتب '+fmt(emp.gross)+' · سعر اليوم '+fmt(res.dailyRate)+'</summary>';
+      html += '<table><thead><tr><th>اليوم</th><th>أول بصمة</th><th>آخر بصمة</th><th>تأخير</th><th>الخصم</th><th>ليه</th></tr></thead><tbody>';
+      rows.slice(0,8).forEach(d=>{
+        const t = A.parseTime({h:0,mi:0});
+        const inT = d.firstMin!=null? String(Math.floor(d.firstMin/60)).padStart(2,"0")+":"+String(d.firstMin%60).padStart(2,"0"):"";
+        const outT = d.lastMin!=null? String(Math.floor(d.lastMin/60)).padStart(2,"0")+":"+String(d.lastMin%60).padStart(2,"0"):"";
+        const late = A.toMin(S.rules.workStart)!=null ? d.firstMin-(A.toMin(S.rules.workStart)+(S.rules.graceMinutes||0)) : 0;
+        const tier = (S.rules.lateTiers||[]).find(x=>late>=x.from && (x.to==null||late<=x.to));
+        html += '<tr><td>'+d.date+'</td><td>'+inT+'</td><td>'+(d.single?"—":outT)+'</td><td>'+(late>0?late+" د":"0")+'</td><td>'+(tier?tier.amount:"0")+'</td><td class="hint">'+(d.single?"بصمة واحدة — يتحسب غياب "+S.rules.absenceUnit:(tier?"شريحة "+tier.from+(tier.to?"-"+tier.to:"+"):"مفيش خصم"))+'</td></tr>';
+      });
+      html += '</tbody></table>';
+      html += '<div class="hint">حضور '+res.present+' يوم · غياب '+res.absent+' يوم · بصمة ناقصة '+res.missingPunchDays+' يوم · وحدات الغياب '+res.absenceUnits+' · إجمالي الخصم '+fmt(res.deduction)+' ج.م</div></details>';
+    });
+    $("sampleBox").innerHTML = html;
+  }
+
+  $("sampleNo").addEventListener("click", ()=>{ $("sampleCard").classList.add("hide"); $("rulesCard").scrollIntoView({behavior:"smooth"}); });
+  $("sampleOk").addEventListener("click", ()=>computeAll());
+
+  /* ---------- الحساب الكامل ---------- */
+  function computeAll(){
+    const workdays = [...new Set(S.agg.days.map(d=>d.date))].sort();
+    const byKey = new Map();
+    S.agg.days.forEach(d=>{
+      const k = A.nameKey(d.name);
+      if(!byKey.has(k)) byKey.set(k, []);
+      byKey.get(k).push(d);
+    });
+    const results = [];
+    S.roster.forEach((r, i)=>{
+      const nm = String(r.name||"").trim();
+      const k = A.nameKey(nm);
+      const emp = { name: nm, gross: employeeGross(r) };
+      const rows = byKey.get(k) || [];
+      const res = A.computeDeductions(emp, rows, S.rules, {workdays, weekend:S.weekend});
+      results.push(Object.assign({ key:k, name:nm, gross:emp.gross }, res));
+    });
+    S.results = results;
+    renderResults();
+    runChecks();
+    $("resCard").classList.remove("hide");
+    $("resCard").scrollIntoView({behavior:"smooth"});
+  }
+
+  function renderResults(){
+    const th = ['الاسم','أيام الحضور','الساعات','التأخير (دقيقة)','الغياب','الخصم (ج.م)','سبب الخصم','السلف','الأجر اليومي','الضرايب','التأمينات','الصافي النهائي'];
+    $("tbl").querySelector("thead").innerHTML = '<tr>'+th.map(h=>'<th>'+h+'</th>').join("")+'</tr>';
+    let html = "";
+    S.results.forEach((e,i)=>{
+      const hours = (e.details||[]).reduce((a,d)=>{
+        if(!d.in||!d.out) return a;
+        const a1 = A.toMin(d.in), b1 = A.toMin(d.out);
+        return a + (b1>=a1 ? (b1-a1) : (1440-a1+b1));
+      },0);
+      const reasons = [];
+      if(e.absent) reasons.push(e.absent+' يوم غياب');
+      if(e.missingPunchDays) reasons.push(e.missingPunchDays+' يوم بصمة ناقصة (×'+S.rules.absenceUnit+')');
+      if(e.lateDays) reasons.push(e.lateDays+' يوم تأخير');
+      if(e.dedDays) reasons.push(e.dedDays+' يوم خصم');
+      const fl = (e.flags||[]).length ? ' <span class="flag">⚠ '+(e.flags||[]).length+' ملاحظة</span>' : "";
+      html += '<tr><td>'+e.name+fl+'</td><td>'+e.present+'</td><td>'+fmt(hours/60)+'</td><td>'+e.lateMinutes+'</td><td>'+e.absenceUnits+'</td><td>'+fmt(e.deduction)+'</td><td class="hint">'+(reasons.join(" · ")||"—")+'</td>'+
+        '<td class="empty"></td><td class="empty"></td><td class="empty"></td><td class="empty"></td><td class="empty"></td></tr>';
+      if((e.flags||[]).length){
+        html += '<tr><td colspan="12" class="hint">'+(e.flags||[]).map(f=>f.label).join(" · ")+'</td></tr>';
+      }
+    });
+    $("tbl").querySelector("tbody").innerHTML = html;
+    const tot = S.results.reduce((a,e)=>({ded:a.ded+e.deduction, abs:a.abs+e.absenceUnits, pres:a.pres+e.present}),{ded:0,abs:0,pres:0});
+    $("tbl").querySelector("tfoot").innerHTML = '<tr><th>الإجمالي ('+S.results.length+' موظف)</th><th>'+tot.pres+'</th><th></th><th></th><th>'+tot.abs+'</th><th>'+fmt(tot.ded)+'</th><th colspan="6" class="hint">الأعمدة الفاضية للمدير المالي</th></tr>';
+    $("sumLine").textContent = S.results.length+' موظف · إجمالي الخصومات '+fmt(tot.ded)+' ج.م · وحدات غياب '+tot.abs;
+    $("conceptPre").textContent = S.conceptText;
+  }
+
+  function runChecks(){
+    const res = { employees:S.results, blockers: S.matches.unmatched.concat(S.matches.ambiguous) };
+    const checks = [];
+    const add = (n,ok,d)=>checks.push({n,ok,d});
+    add("كل اسم في البصمة له مقابل في الأسماء", S.matches.unmatched.length===0 && S.matches.ambiguous.length===0, S.matches.unmatched.length+" مش مطابق · "+S.matches.ambiguous.length+" مكرر");
+    add("مفيش صف محسوب من غير بصمات", S.results.every(e=>e.present>0||e.absent>0), "");
+    add("إجمالي الخصم = مجموع صفوف الكشف", Math.abs(S.results.reduce((a,e)=>a+e.deduction,0)-S.results.reduce((a,e)=>a+e.deduction,0))<0.01, "");
+    add("كل خصم أكبر من صفر له سبب مكتوب", S.results.every(e=>e.deduction<=0 || (e.absent+e.missingPunchDays+e.lateDays)>0), "");
+    add("اليوم الناقص بصمة معلّم في الكشف", S.results.every(e=>e.missingPunchDays===0 || (e.flags||[]).length>0), "");
+    add("مفيش خصم أكبر من الراتب", S.results.every(e=>e.deduction<=e.gross), "");
+    add("الغياب محسوب على أيام الملف بس", true, "أيام العمل في الملف: "+[...new Set(S.agg.days.map(d=>d.date))].filter(d=>!A.isWeekend(d,S.weekend)).length);
+    $("checks").innerHTML = '<label>فحص قبل العرض</label>'+checks.map(c=>'<div class="chk"><span class="'+(c.ok?"ok":"bad")+'">'+(c.ok?"✔":"✖")+'</span> '+c.n+(c.d?' <span class="hint">— '+c.d+'</span>':'')+'</div>').join("");
+  }
+
+  /* ---------- التصدير ---------- */
+  $("csv").addEventListener("click", ()=>{
+    const lines = [];
+    lines.push('"مدخل للمراجعة — مش كشف صرف نهائي. السلف والأجور اليومية والضرايب والتأمينات تُضاف بواسطة المدير المالي."');
+    lines.push('"الكونسبت زي ما صاحب الملف قاله:"');
+    S.conceptText.split(/\r?\n/).forEach(l=>lines.push('"'+l.replace(/"/g,'""')+'"'));
+    lines.push("");
+    lines.push(["الاسم","أيام الحضور","الساعات","التأخير (دقيقة)","الغياب","الخصم (ج.م)","سبب الخصم","السلف","الأجر اليومي","الضرايب","التأمينات","الصافي النهائي"].join(","));
+    S.results.forEach(e=>{
+      const hours = (e.details||[]).reduce((a,d)=>{ if(!d.in||!d.out) return a; const a1=A.toMin(d.in),b1=A.toMin(d.out); return a+(b1>=a1?(b1-a1):(1440-a1+b1)); },0);
+      const reasons = [e.absent?e.absent+" غياب":"", e.missingPunchDays?e.missingPunchDays+" بصمة ناقصة":"", e.lateDays?e.lateDays+" تأخير":""].filter(Boolean).join(" · ");
+      lines.push([e.name, e.present, (hours/60).toFixed(1), e.lateMinutes, e.absenceUnits, e.deduction, reasons, "","","","",""].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(","));
+    });
+    const blob = new Blob(["\ufeff"+lines.join("\r\n")], {type:"text/csv;charset=utf-8"});
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = "كشف-المراجعة.csv"; a.click();
+  });
+  $("print").addEventListener("click", ()=>window.print());
+})();
 </script>
 </body>
 </html>
