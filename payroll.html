@@ -330,9 +330,11 @@ code{background:#0d1015;padding:1px 5px;border-radius:5px;font-size:12px}
       const emp = { name: nm, gross: employeeGross(r) };
       const rows = byKey.get(k) || [];
       const res = A.computeDeductions(emp, rows, S.rules, {workdays, weekend:S.weekend});
-      results.push(Object.assign({ key:k, name:nm, gross:emp.gross }, res));
+      results.push(Object.assign({ key:k, name:nm, gross:emp.gross, orig:(S.rosterRows[A.findHeader(S.rosterRows,'roster')+1+i]||[]).slice() }, res));
     });
     S.results = results;
+    const hi2 = A.findHeader(S.rosterRows,'roster');
+    S.origHeaders = (S.rosterRows[hi2]||[]).slice();
     S.blocked = S.matches.unmatched.map(u=>({name:u.punch, reason:"مش مطابق — الاسم مش موجود في ملف الأسماء"}))
       .concat(S.matches.ambiguous.map(u=>({name:u.punch, reason:"اسم متكرر في ملف الأسماء — مش هدمجهم"})));
     renderResults();
@@ -394,12 +396,13 @@ code{background:#0d1015;padding:1px 5px;border-radius:5px;font-size:12px}
     lines.push('"الكونسبت زي ما صاحب الملف قاله:"');
     S.conceptText.split(/\r?\n/).forEach(l=>lines.push('"'+l.replace(/"/g,'""')+'"'));
     lines.push("");
-    lines.push(["الاسم","أيام الحضور","الساعات","التأخير (دقيقة)","الغياب","الخصم (ج.م)","سبب الخصم","السلف","الأجر اليومي","الضرايب","التأمينات","الصافي النهائي"].join(","));
+    lines.push((S.origHeaders||[]).map(h=>'"'+String(h).replace(/"/g,'""')+'"').join(",")+',"أيام الحضور","الساعات","التأخير (دقيقة)","الغياب","الخصم (ج.م)","سبب الخصم","السلف","الأجر اليومي","الضرايب","التأمينات","الصافي النهائي"');
     S.results.forEach(e=>{
       const hours = (e.details||[]).reduce((a,d)=>{ if(!d.in||!d.out) return a; const a1=A.toMin(d.in),b1=A.toMin(d.out); return a+(b1>=a1?(b1-a1):(1440-a1+b1)); },0);
       const reasons = [e.absent?e.absent+" غياب":"", e.missingPunchDays?e.missingPunchDays+" بصمة ناقصة":"", e.lateDays?e.lateDays+" تأخير":""].filter(Boolean).join(" · ");
-      lines.push([e.name, e.present, (hours/60).toFixed(1), e.lateMinutes, e.absenceUnits, e.deduction, reasons, "","","","",""].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(","));
+      lines.push(((e.orig||[]).map(v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"').join(",")+",")+[e.present, (hours/60).toFixed(1), e.lateMinutes, e.absenceUnits, e.deduction, reasons, "","","","",""].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(","));
     });
+    window.__lastCsv = lines.join("\r\n");
     const blob = new Blob(["\ufeff"+lines.join("\r\n")], {type:"text/csv;charset=utf-8"});
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob); a.download = "كشف-المراجعة.csv"; a.click();
