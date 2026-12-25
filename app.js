@@ -1035,7 +1035,36 @@ function fbBlock(asked, answer){
   var q=String(asked||""), a=String(answer||"");
   return FB_DOMAINS.test(q) || FB_CITES.test(a);
 }
+/* d161: كورpus محلي مُتحقَّق للأرقام القانونية اللي بتتسأل كل يوم.
+   الرد بييجي من الملف بمصدره — مش من ذاكرة الموديل، ومش من غير مصدر. */
+var LC=null;
+function lcNorm(s){return String(s||"").replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/[\u064B-\u0652]/g,"").replace(/\s+/g," ").trim()}
+async function lcLoad(){
+  if(LC) return LC;
+  try{const r=await fetch("data/legal-corpus.json?v=1",{cache:"no-store"}); if(r.ok) LC=await r.json()}catch(e){}
+  return LC;
+}
+function lcLookup(q){
+  if(!LC||!LC.entries) return null;
+  const n=lcNorm(q); let best=null;
+  for(const e of LC.entries){ for(const k of (e.keys||[])){ const kk=lcNorm(k); if(n.indexOf(kk)>=0){ if(!best||kk.length>best.len) best={e,len:kk.length}; } } }
+  return best?best.e:null;
+}
 async function send(text,imgData,opts){
+  /* d161: الأرقام القانونية بتيجي من الكورpus المحلي بمصدرها — قبل أي نداء موديل */
+  try{
+   await lcLoad();
+   var __le=lcLookup(text);
+   if(__le){
+     var c1=cur(); c1.m.push({r:"user",c:String(text||"")});
+     if(__le.status==="verified"){
+       c1.m.push({r:"assistant",c:__le.answer+"\n\nالمصدر: "+__le.source+"\n(آخر تحقق: "+__le.verified+")"});
+     }else{
+       c1.m.push({r:"assistant",c:"عندي البند ده في القائمة، بس **لسه مش متحقق من نص رسمي** — ومش هقولك رقم قانون من غير مصدر.\n\nاللي محتاجه: النص الرسمي (جريدة رسمية أو موقع الوزارة) عشان أتأكد من الرقم والسنة، وبعدها يتكتب هنا ويتقال."});
+     }
+     render(); return;
+   }
+  }catch(e){}
   /* d159: لو الحصة خلصت (المسار البديل شغال) والسؤال قانوني/مالي → نرفض قبل أي نداء */
   try{
    var __qDown = window.__cfDown && window.__cfDownMs && (Date.now()-window.__cfDown) < window.__cfDownMs;
