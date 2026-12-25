@@ -273,7 +273,16 @@ const COLOR_WORDS=/أحمر|حمراء|أزرق|زرقاء|أصفر|صفراء|�
 const FEMC={أحمر:"حمراء",أزرق:"زرقاء",أصفر:"صفراء",أخضر:"خضراء",أسود:"سوداء",أبيض:"بيضاء",رمادي:"رمادية",برتقالي:"برتقالية",بنفسجي:"بنفسجية",سماوي:"سماوية",وردي:"وردية"};
 function imgFacts(img){try{const c=document.createElement("canvas"),s=32;c.width=s;c.height=s;const x=c.getContext("2d");x.drawImage(img,0,0,s,s);const d=x.getImageData(0,0,s,s).data;let r=0,g=0,b=0,n=0;const lum=[];for(let i=0;i<d.length;i+=4){r+=d[i];g+=d[i+1];b+=d[i+2];lum.push((d[i]+d[i+1]+d[i+2])/3);n++}r=Math.round(r/n);g=Math.round(g/n);b=Math.round(b/n);const mean=lum.reduce((a,v)=>a+v,0)/lum.length;const varr=lum.reduce((a,v)=>a+(v-mean)*(v-mean),0)/lum.length;return {w:img.width,h:img.height,rgb:[r,g,b],name:colorName(r,g,b),uniform:varr<25}}catch(e){return null}}
 // الأرقام المرشحة لتخطيط الميزانية، مش مدخلات لعملية حسابية.
-function _amounts(txt){const _t=String(txt||"").replace(/--- حساب آلي[\s\S]*$/,"");return [...new Set((_t.match(/(?<![0-9\u0660-\u0669\-\/:])([0-9\u0660-\u0669]{4,})(?![0-9\u0660-\u0669\-\/:])/g)||[]).map(_numA).filter(v=>v!=null&&v>=1000&&!(v>=1900&&v<=2100)))]}
+function _amounts(txt){
+ const _t=String(txt||"").replace(/--- حساب آلي[\s\S]*$/,"");
+ const big=(_t.match(/(?<![0-9\u0660-\u0669\-\/:])([0-9\u0660-\u0669]{4,})(?![0-9\u0660-\u0669\-\/:])/g)||[]);
+ /* d160: مبلغ ٣ أرقام (٩٠٠ جنيه) كان بيتجاهل تمامًا — بنقبله بس لما يبقى جنب كلمة فلوس صريحة */
+ const small=(_t.match(/(?:ميزاني[ةه]|بميزاني[ةه]|مبلغ|بمبلغ)\s*[:=]?\s*([0-9\u0660-\u0669]{3,4})(?![0-9\u0660-\u0669])/g)||[])
+   .map(x=>(x.match(/([0-9\u0660-\u0669]{3,4})(?![0-9\u0660-\u0669])/)||[])[1])
+   .concat((_t.match(/(?<![0-9\u0660-\u0669])([0-9\u0660-\u0669]{3,4})\s*(?:جنيه|جنيها|جنيهًا|ج\.م)/g)||[])
+     .map(x=>(x.match(/([0-9\u0660-\u0669]{3,4})/)||[])[1]));
+ return [...new Set(big.concat(small).map(_numA).filter(v=>v!=null&&v>=100&&!(v>=1900&&v<=2100)))]
+}
 // احسب بس قائمة واضحة فيها علامة جمع؛ ما تحوّلش رقم طلب أو تاريخ لمبلغ.
 function calcAsk(q){
  const t=String(q||"");
