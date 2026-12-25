@@ -40,6 +40,21 @@
     ]
   };
 
+
+  /* d162: المعدلات مرتبطة بالشهر — ممنوع تطبيق حدود سنة على شهر سنة تانية.
+     الجدول ده متحقق لكل فترة؛ أي شهر برّه الفترات بيرجع «مش متأكد» بدل ما ياخد آخر رقم. */
+  const RATE_PERIODS = [
+    { from: "2026-01", to: "2026-12", minInsured: 2700, maxInsured: 16700,
+      source: "nosi.gov.eg — حدود أجر الاشتراك من ١ يناير ٢٠٢٦ (٢٧٠٠ / ١٦٧٠٠)", verified: "2026-12-24" }
+  ];
+  function ratesFor(month) {
+    const m = String(month || "").slice(0, 7);
+    if (!/^\d{4}-\d{2}$/.test(m)) return { uncertain: true, reason: "مفيش شهر محدد للمرتب، فمش هطبق حدود تأمينات." };
+    const hit = RATE_PERIODS.find(p => m >= p.from && m <= p.to);
+    if (!hit) return { uncertain: true, reason: "مفيش حدود تأمينات متحققة للشهر " + m + " — الحدود بتتغير كل يناير ومحتاجة مصدر رسمي قبل الحساب.", month: m };
+    return { month: m, minInsured: hit.minInsured, maxInsured: hit.maxInsured, insuranceRate: PARAMS.insuranceRate, source: hit.source, verified: hit.verified };
+  }
+
   // ===== تطبيع الأرقام العربية والنص =====
   function arDigits(s) {
     return String(s == null ? "" : s)
@@ -250,7 +265,7 @@
   }
 
   return {
-    PARAMS, arDigits, normNum, normText, round2, annualTax, computeRow, computePayroll,
+    PARAMS, ratesFor, RATE_PERIODS, arDigits, normNum, normText, round2, annualTax, computeRow, computePayroll,
     validatePayroll, parseDelimited, detectHeader, suggestMapping, rowsFromTable
   };
 });

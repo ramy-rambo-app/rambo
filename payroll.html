@@ -94,6 +94,7 @@ code{background:#0d1015;padding:1px 5px;border-radius:5px;font-size:12px}
     <div class="banner">مدخل للمراجعة — مش كشف صرف نهائي. السلف والأجور اليومية والضرايب والتأمينات تُضاف بواسطة المدير المالي.</div>
     <h2>٤ الكشف</h2>
     <div id="sumLine" class="hint"></div>
+    <div id="monthLine" class="hint" style="margin-bottom:6px"></div>
     <div class="scroll"><table id="tbl"><thead></thead><tbody></tbody><tfoot></tfoot></table></div>
     <div id="checks" style="margin-top:10px"></div>
     <details id="conceptOut"><summary>الكونسبت زي ما صاحب الملف قاله</summary><pre id="conceptPre" style="white-space:pre-wrap"></pre></details>
@@ -379,6 +380,13 @@ code{background:#0d1015;padding:1px 5px;border-radius:5px;font-size:12px}
     $("tbl").querySelector("tbody").innerHTML = html;
     const tot = S.results.reduce((a,e)=>({ded:a.ded+e.deduction, abs:a.abs+e.absenceUnits, pres:a.pres+e.present}),{ded:0,abs:0,pres:0});
     $("tbl").querySelector("tfoot").innerHTML = '<tr><th>الإجمالي ('+S.results.length+' موظف)</th><th>'+tot.pres+'</th><th></th><th></th><th>'+tot.abs+'</th><th>'+fmt(tot.ded)+'</th><th colspan="6" class="hint">الأعمدة الفاضية للمدير المالي</th></tr>';
+    try{
+      const days=[...new Set(S.agg.days.map(d=>d.date))].sort();
+      const m0=days[0]?days[0].slice(0,7):"", m1=days[days.length-1]?days[days.length-1].slice(0,7):"";
+      const monAr={"01":"يناير","02":"فبراير","03":"مارس","04":"أبريل","05":"مايو","06":"يونيو","07":"يوليو","08":"أغسطس","09":"سبتمبر","10":"أكتوبر","11":"نوفمبر","12":"ديسمبر"};
+      const label=(m)=>m?monAr[m.slice(5,7)]+" "+m.slice(0,4):"—";
+      $("monthLine").innerHTML = "شهر المرتب: <b>"+(m0===m1?label(m0):label(m0)+" → "+label(m1))+"</b> · الضرايب والتأمينات مش محسوبة هنا — المدير المالي بيحسبها بمعدلات الشهر ده نفسه (حدود التأمينات بتتغير كل يناير).";
+    }catch(e){}
     $("sumLine").textContent = S.results.length+' موظف محسوب · '+((S.blocked||[]).length)+' موقوف · إجمالي الخصومات '+fmt(tot.ded)+' ج.م · وحدات غياب '+tot.abs;
     $("conceptPre").textContent = S.conceptText;
   }
