@@ -1054,7 +1054,10 @@ async function send(text,imgData,opts){
   /* d161: الأرقام القانونية بتيجي من الكورpus المحلي بمصدرها — قبل أي نداء موديل */
   try{
    await lcLoad();
-   var __le=lcLookup(text);
+   var __q=String(text||"");
+   /* d163: الكورpus يجاوب على «سؤال عن الرقم»، مش يعترض على مهمة فيها نص طويل (تلخيص/مراجعة/ترجمة) */
+   var __isTask=__q.length>280 || /(لخص|تلخيص|اقرا|أقرا|راجع|مراجعه|مراجعة|ترجم|فرّغ|فرغ|استخرج)/.test(__q);
+   var __le=__isTask?null:lcLookup(text);
    if(__le){
      var c1=cur(); c1.m.push({r:"user",c:String(text||"")});
      if(__le.status==="verified"){
