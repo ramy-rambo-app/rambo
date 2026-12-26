@@ -1048,7 +1048,13 @@ var LC=null;
 function lcNorm(s){return String(s||"").replace(/[أإآ]/g,"ا").replace(/لل(?=[ا])/g,"ل").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/[\u064B-\u0652]/g,"").replace(/\s+/g," ").trim()}
 async function lcLoad(){
   if(LC) return LC;
-  try{const r=await fetch("data/legal-corpus.json?v=1",{cache:"no-store"}); if(r.ok) LC=await r.json()}catch(e){}
+  try{
+   /* الكاش: نربط رقم الملف بنسخة التطبيق عشان تحديث الكورpus مايتخدمناش من نسخة قديمة */
+   var __cv="1";
+   try{var __m=document.querySelector('meta[name=rambo-ver]'); if(__m&&__m.content) __cv=__m.content}catch(e){}
+   const r=await fetch("data/legal-corpus.json?v="+encodeURIComponent(__cv),{cache:"no-store"});
+   if(r.ok) LC=await r.json()
+  }catch(e){}
   return LC;
 }
 function lcLookup(q){
