@@ -1,12 +1,12 @@
 {
-  "at": "2026-12-25T09:16:15.719Z",
+  "at": "2026-12-26T08:44:53.134Z",
   "skipped": false,
   "failed": 0,
   "total": 10,
   "alert": false,
   "gate": {
-    "neurons": 1489,
-    "pct": 14.9,
+    "neurons": 0,
+    "pct": 0,
     "maxPct": 20,
     "skip": false
   },
@@ -23,14 +23,14 @@
       "dir": "ar2en",
       "ok": true,
       "problems": [],
-      "out": "The minister may not issue the decision except after the approval of the committee."
+      "out": "The minister shall not issue the decision except after the approval of the committee."
     },
     {
       "case": "باستثناء",
       "dir": "ar2en",
       "ok": true,
       "problems": [],
-      "out": "The provisions shall apply to all establishments except in emergency situations."
+      "out": "The provisions shall apply to all establishments except in emergency cases."
     },
     {
       "case": "دون",
@@ -72,14 +72,14 @@
       "dir": "en2ar",
       "ok": true,
       "problems": [],
-      "out": "يجب ألا يتجاوز عدد العمال 1037 في كل منشأة."
+      "out": "يجب ألا يتجاوز عدد العمال 1037 في كل مؤسسة."
     },
     {
       "case": "اسم قانون ومادة (عكسي)",
       "dir": "en2ar",
       "ok": true,
       "problems": [],
-      "out": "المادة 12 من القانون رقم 187 لسنة 2023 تنطبق."
+      "out": "المادة 12 من القانون رقم 187 لسنة 2023 سوف يتم تطبيقها."
     }
   ]
 }
