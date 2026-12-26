@@ -1,9 +1,9 @@
 {
  "topic": "parliament-eg",
  "label": "مجلس النواب المصري",
- "updatedAt": "2026-12-26T12:44:32.209Z",
- "checkedAt": "2026-12-26T12:44:32.209Z",
- "newCount": 5,
+ "updatedAt": "2026-12-26T18:28:44.549Z",
+ "checkedAt": "2026-12-26T18:28:44.549Z",
+ "newCount": 4,
  "totalCount": 18,
  "items": [
   {
@@ -22,6 +22,14 @@
     {
      "src": "youlyou.com",
      "u": "https://www.youlyou.com/129397"
+    },
+    {
+     "src": "الشرق الأوسط",
+     "u": "https://aawsat.com/%D8%A7%D9%84%D8%B9%D8%A7%D9%84%D9%85-%D8%A7%D9%84%D8%B9%D8%B1%D8%A8%D9%8A/%D8%B4%D9%85%D8%A7%D9%84-%D8%A7%D9%81%D8%B1%D9%8A%D9%82%D9%8A%D8%A7/5357134-%D9%85%D8%B5%D8%B1-%D8%B1%D9%81%D8%B6-%D9%82%D8%A7%D9%86%D9%88%D9%86-%D8%A7%D9%84%D9%85%D9%86%D8%B4%D8%A2%D8%AA-%D8%A7%D9%84%D8%B7%D8%A8%D9%8A%D8%A9-%D9%8A%D9%8F%D9%86%D8%B0%D8%B1-%D8%A8%D9%85%D9%88%D8%A7%D8%AC%D9%87%D8%A9-%D9%86%D9%82%D8%A7%D8%A8%D9%8A%D8%A9-%D9%85%D8%B9-%D8%A7%D9%84%D8%AD%D9%83%D9%88%D9%85%D8%A9"
+    },
+    {
+     "src": "بوابة الدولة الاخبارية",
+     "u": "https://www.aldawlanews.com/1401533"
     }
    ]
   },
@@ -33,7 +41,16 @@
    "date": "2026-12-26",
    "firstSeen": "2026-12-26T12:44:32.209Z",
    "priority": 2,
-   "also": []
+   "also": [
+    {
+     "src": "جريدة البورصة",
+     "u": "https://alborsaanews.com/2026/12/26/2016210"
+    },
+    {
+     "src": "المصري اليوم",
+     "u": "https://www.almasryalyoum.com/news/details/4448958"
+    }
+   ]
   },
   {
    "k": "قانون المنشات الطبيه الخاصه 2026 تسهيلات للتراخيص وتوحيد الرقابه و6 مطالب للاطباء",
