@@ -1045,7 +1045,7 @@ function fbBlock(asked, answer){
 /* d161: كورpus محلي مُتحقَّق للأرقام القانونية اللي بتتسأل كل يوم.
    الرد بييجي من الملف بمصدره — مش من ذاكرة الموديل، ومش من غير مصدر. */
 var LC=null;
-function lcNorm(s){return String(s||"").replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/[\u064B-\u0652]/g,"").replace(/\s+/g," ").trim()}
+function lcNorm(s){return String(s||"").replace(/[أإآ]/g,"ا").replace(/لل(?=[ا])/g,"ل").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/[\u064B-\u0652]/g,"").replace(/\s+/g," ").trim()}
 async function lcLoad(){
   if(LC) return LC;
   try{const r=await fetch("data/legal-corpus.json?v=1",{cache:"no-store"}); if(r.ok) LC=await r.json()}catch(e){}
@@ -1054,8 +1054,11 @@ async function lcLoad(){
 function lcLookup(q){
   if(!LC||!LC.entries) return null;
   const n=lcNorm(q); let best=null;
-  for(const e of LC.entries){ for(const k of (e.keys||[])){ const kk=lcNorm(k); if(n.indexOf(kk)>=0){ if(!best||kk.length>best.len) best={e,len:kk.length}; } } }
-  return best?best.e:null;
+  for(const e of LC.entries){ for(const k of (e.keys||[])){ const kk=lcNorm(k); if(kk&&n.indexOf(kk)>=0){ if(!best||kk.length>best.len) best={e,len:kk.length}; } } }
+  if(best) return best.e;
+  /* d167: نفس السؤال بصيغة تانية (لأجور/للأجور/رواتب) كان بيسيب الموديل يقول رقم قديم — دلوقتي الموضوع بيمسك البند */
+  for(const e of LC.entries){ for(const t of (e.topics||[])){ try{ if(new RegExp(t).test(n)) return e }catch(err){} } }
+  return null;
 }
 async function send(text,imgData,opts){
   /* d161: الأرقام القانونية بتيجي من الكورpus المحلي بمصدرها — قبل أي نداء موديل */
