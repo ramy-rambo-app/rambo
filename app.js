@@ -160,7 +160,7 @@ function remRel(r){try{const t=r.at?new Date(r.at).getTime():0;if(!t)return"";co
  if(m<60)return (d<0?"فات ":"بعد ")+m+" دقيقة";
  const h=Math.round(m/60); if(h<24)return (d<0?"فات ":"بعد ")+h+" ساعة";
  const dd=Math.round(h/24); return (d<0?"فات ":"بعد ")+dd+" يوم"}catch(e){return""}}
-function remBadge(){const n=remAr().overdue.length;const b=document.getElementById("remBtn");if(!b)return;b.textContent="🔔 التنبيهات"+(n?(" ("+n+")"):"");b.style.background=n?"#b3261e":""
+function remBadge(){const n=remAr().overdue.length;const b=document.getElementById("remBtn");if(!b)return;b.textContent="⚑ التنبيهات"+(n?(" ("+n+")"):"");b.style.background=n?"#b3261e":""
 }
 function remRender(){
  const box=document.getElementById("remBody");if(!box)return;box.innerHTML="";
@@ -198,7 +198,7 @@ function remOpen(){
 }
 function remInit(){
  if(document.getElementById("remBtn"))return;
- const b=document.createElement("button");b.id="remBtn";b.textContent="🔔 التنبيهات";
+ const b=document.createElement("button");b.id="remBtn";b.textContent="⚑ التنبيهات";
  b.style.cssText="position:fixed;bottom:12px;left:12px;z-index:9997;background:#123;color:#fff;border:0;border-radius:20px;padding:10px 14px;font:14px system-ui;box-shadow:0 2px 8px #0004";
  b.onclick=remOpen;document.body.appendChild(b);remBadge();
  // كل دقيقة: تحديث الشارة، ولو فيه مستحق جديد نبه
@@ -1298,8 +1298,8 @@ async function send(text,imgData,opts){
     const bud=_amounts(text);
     const need=wantDays(text);
     const f=function(n){try{return new Intl.NumberFormat("ar-EG",{maximumFractionDigits:2}).format(n)}catch(e){return String(n)}};
-    const dayRe=/^\s*(?:[-*•]\s*)?(?:اليوم|يوم)\s*[٠-٩0-9]+\s*[:：]/;
-    const dayTask=function(l){return String(l||"").replace(/^\s*(?:[-*•]\s*)?(?:اليوم|يوم)\s*[٠-٩0-9]+\s*[:：]\s*/,"").replace(/\s+/g," ").trim()};
+    const dayRe=/^\s*(?:[-*•]\s*)?(?:اليوم|يوم)\s*[٠-٩0-9]+\s*[:\uFF1A]/;
+    const dayTask=function(l){return String(l||"").replace(/^\s*(?:[-*•]\s*)?(?:اليوم|يوم)\s*[٠-٩0-9]+\s*[:\uFF1A]\s*/,"").replace(/\s+/g," ").trim()};
     const tasksOf=function(txt){return txt.split("\n").filter(function(l){return dayRe.test(l)}).map(dayTask).filter(function(t){return t.length>12})};
     // (١) منع تكرار نفس اليوم: محاولة إصلاح واحدة بس
     try{
@@ -1332,7 +1332,7 @@ async function send(text,imgData,opts){
      outF=outF.split("\n").filter(function(l){
       const s2=String(l).trim();
       if(/^الميزانية\s*:?\s*$/.test(s2))return false;
-      if(/^الميزانية\s*[(（:]/.test(s2)&&!/[0-9\u0660-\u0669]/.test(s2))return false;
+      if(/^الميزانية\s*[(\uFF08:]/.test(s2)&&!/[0-9\u0660-\u0669]/.test(s2))return false;
       if(/^اليوم\s*\d+\s*:?\s*$/.test(s2))return false;
       if(/^المجموع\s*:?\s*$/.test(s2))return false;
       return true;
@@ -2010,7 +2010,7 @@ function meetTaskSection(act,transcript){
 // بقى ليها فحص في الكود: أي سطر في النقاط المفتوحة بيشبه قرار بنسبة ≥ 0.6 بيتشال.
 var OPEN_HEADS=["ملخص تنفيذي","الملخص التنفيذي","المواضيع","القرارات","المهام","الأرقام","النقاط المفتوحة","الحاضرون","التوصيات"];
 function openHeadOf(line){
- var t=String(line||"").trim().replace(/^#+\s*/,"").replace(/^[-*•]\s*/,"").replace(/[:：]\s*$/,"").trim();
+ var t=String(line||"").trim().replace(/^#+\s*/,"").replace(/^[-*•]\s*/,"").replace(/[:\uFF1A]\s*$/,"").trim();
  for(var i=0;i<OPEN_HEADS.length;i++){var h=OPEN_HEADS[i];if(t===h||(t.indexOf(h)===0&&t.length<=h.length+6))return h}
  return "";
 }
@@ -2050,7 +2050,7 @@ function dedupeOpenPoints(txt){
 // ==== فحوصات نص الاجتماع على نص مكتوب (d141) ====
 // سطور التوقيعات مش مهام، وقايمة الحاضرين بترجع من نص المحضر. دوال نقيّة عشان تتجرّب على نص حقيقي
 // (محضر رويدة) من غير تسجيل صوتي.
-function meetSigLine(line){return /^[-•]?\s*(إعداد|اعداد|مراجعة|موافقة|اعتماد)\s*[:：]/.test(String(line||"").trim())}
+function meetSigLine(line){return /^[-•]?\s*(إعداد|اعداد|مراجعة|موافقة|اعتماد)\s*[:\uFF1A]/.test(String(line||"").trim())}
 function meetDropSigLines(txt){return String(txt||"").split("\n").filter(function(l){return !meetSigLine(l)}).join("\n").trim()}
 function meetAttendees(text){
  var sl=String(text||"").split("\n");
