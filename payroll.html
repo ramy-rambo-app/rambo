@@ -49,11 +49,11 @@ code{background:#0d1015;padding:1px 5px;border-radius:5px;font-size:12px}
     <div class="row">
       <div>
         <label>ملف الأسماء (الشيت اللي جاي من عندهم)</label>
-        <input type="file" id="namesFile" accept=".xlsx,.csv">
+        <input type="file" id="namesFile" accept=".xlsx,.xls,.csv">
       </div>
       <div>
         <label>ملف البصمة (حضور وانصراف)</label>
-        <input type="file" id="punchFile" accept=".xlsx,.csv">
+        <input type="file" id="punchFile" accept=".xlsx,.xls,.csv">
       </div>
     </div>
     <label>كلام صاحب الملف عن الخصومات — زي ما قاله بالظبط</label>
@@ -103,8 +103,9 @@ code{background:#0d1015;padding:1px 5px;border-radius:5px;font-size:12px}
   </div>
 </div>
 
-<script src="payroll-xlsx.js?v=20261224c"></script>
-<script src="attendance-core.js?v=20261224c"></script>
+<script src="payroll-xlsx.js?v=20261226a"></script>
+<script src="payroll-xls.js?v=20261226a"></script>
+<script src="attendance-core.js?v=20261226a"></script>
 <script>
 (function(){
   "use strict";
@@ -115,20 +116,47 @@ code{background:#0d1015;padding:1px 5px;border-radius:5px;font-size:12px}
   function setStatus(t, cls){ $("status").innerHTML = t ? '<span class="'+(cls||"")+'">'+t+'</span>' : ""; }
   function fmt(n){ return (Math.round((Number(n)||0)*100)/100).toLocaleString("ar-EG"); }
 
+  /* ---------- نوع الملف وأسباب الرفض: في payroll-xls.js عشان تتفحص ---------- */
+  const kindOf = PAYROLL_XLS.kindOf;
+  const whyNotReadable = PAYROLL_XLS.whyNotReadable;
+  const decodeCsv = PAYROLL_XLS.decodeCsv;
+
+  async function rowsFromFile(buf, name){
+    const ext = (String(name).match(/\.([A-Za-z0-9]+)$/) || [])[1];
+    const lower = (ext || "").toLowerCase();
+    const kind = kindOf(buf);
+
+    if(kind === "xlsx"){
+      if(lower && lower !== "xlsx" && lower !== "xlsm") setStatus("الامتداد ."+lower+" بس المحتوى xlsx — بقراه كـExcel.");
+      return await PAYROLL_XLSX.readXlsx(buf);
+    }
+    if(kind === "ole"){
+      return PAYROLL_XLS.readXls(buf);
+    }
+    if(lower === "csv" || lower === "txt" || kind === "text"){
+      const txt = decodeCsv(buf);
+      const rows = A.parseDelimitedCSV ? A.parseDelimitedCSV(txt) : null;
+      if(!rows || !rows.length) throw new Error("الملف نص مقروء بس مفيش صفوف — يمكن الأعمدة مفصولة بحاجة غير الفاصلة/التاب.");
+      return rows;
+    }
+    throw new Error(whyNotReadable(kind, name, buf));
+  }
+
   function readFile(input, cb){
     const f = input.files && input.files[0];
     if(!f){ setStatus("مفيش ملف مختار.", "bad"); return; }
+    if(f.size === 0){ setStatus("الملف «"+f.name+"» فاضي (٠ بايت).", "bad"); return; }
     const rd = new FileReader();
     rd.onload = async () => {
       try{
-        const name = f.name.toLowerCase();
-        let rows;
-        if(name.endsWith(".csv")) rows = A.parseDelimitedCSV ? A.parseDelimitedCSV(new TextDecoder("utf-8").decode(rd.result)) : null;
-        else rows = await PAYROLL_XLSX.readXlsx(rd.result);
+        const rows = await rowsFromFile(rd.result, f.name);
         cb(rows, f.name);
-      }catch(e){ setStatus("الملف مش مقروء: "+e.message, "bad"); }
+      }catch(e){
+        setStatus("مش قادر أقرا «"+f.name+"» — "+e.message, "bad");
+      }
     };
-    if(f.name.toLowerCase().endsWith(".csv")) rd.readAsArrayBuffer(f); else rd.readAsArrayBuffer(f);
+    rd.onerror = () => setStatus("الملف «"+f.name+"» مقروءش من الجهاز — جرّب تختاره تاني.", "bad");
+    rd.readAsArrayBuffer(f);
   }
 
   $("namesFile").addEventListener("change", () => readFile($("namesFile"), (rows,n)=>{
