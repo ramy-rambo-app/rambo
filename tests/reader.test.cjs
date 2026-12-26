@@ -33,10 +33,9 @@ const cases=[
  ['partial warning','اقرا https://fixture.invalid/js https://fixture.invalid/rate',{js:shell,rate:good},/^تنبيه:/,1],
  ['private link not fetched','اقرا https://fixture.invalid/js',{js:shell,priv:true},/محتواها لمزوّد تالت/,0],
 ];
-// d165 (عيب مفتوح، مسجّل في CLOSED.md): مسار readOne بيرجّع js:false دايمًا، فالحالة اللي الصفحة
-// فيها هيكل جافاسكريبت بس بتوصل برسالة عامة بدل «الصفحة بتطلب تشغيل الجافاسكريبت». مش متجاهلة:
-// بتتعدّى وتظهر في الإجمالي كـSKIP لحد ما تتصلح.
-const OPEN_DEFECTS = {'search finds only shell':'d165'};
+// حالات معروفة ومفتوحة (CLOSED.md «لسه مفتوح») بتتعدّى وتظهر في الإجمالي كـSKIP مش كنجاح.
+// d165 اتقفل في 5.98، فمفيش حاجة متوقفة دلوقتي.
+const OPEN_DEFECTS = {};
 let passN=0, failN=0, skipN=0;
 (async()=>{
  for(const [name,query,pages,expected,wantsModel] of cases){

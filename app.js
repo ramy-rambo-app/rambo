@@ -538,10 +538,13 @@ function pageClean(md){
 }
 // بدل ما نقص أول الصفحة بس: نحتفظ بالبداية والنهاية، لأن الجداول والأرقام بتيجي في الآخر
 function pageSlice(txt,head,tail){txt=String(txt||"");head=head||2600;tail=tail||1400;if(txt.length<=head+tail)return txt;return txt.slice(0,head)+"\n…\n"+txt.slice(-tail)}
+function jsShellText(body){
+ return String(body||"").split("\n").some(l=>/^(?:(?:please )?enable javascript(?: to (?:continue|run this app|view (?:this (?:page|site)|the site)))?|javascript is (?:disabled|not available)|you need to enable javascript to run this app)[.!]?$/i.test(l));
+}
 function readPage(md,head=3000,tail=1500){
  const content=String(md||"").replace(/\r/g,"").split(/^Markdown Content:\s*$/m).at(-1);
  const body=pageClean(content).replace(/!?\[([^\]]*)\]\([^)]*\)/g,"$1");
- const js=body.split("\n").some(l=>/^(?:(?:please )?enable javascript(?: to (?:continue|run this app|view (?:this (?:page|site)|the site)))?|javascript is (?:disabled|not available)|you need to enable javascript to run this app)[.!]?$/i.test(l));
+ const js=jsShellText(body);
  const wall=body.split("\n").some(l=>/^(?:log in to (?:continue|see (?:more|this (?:page|content)))|sign in to (?:continue|view this (?:page|content))|access denied|verify you are human)[.!]?$/i.test(l));
  const hasTable=/^\s*\|.+\|\s*\n\s*\|(?:\s*:?-+:?\s*\|)+\s*\n\s*\|.+\|/m.test(body);
  const prose=body.split("\n").filter(l=>!/^\s*(?:[-*•#]|(?:Title|URL Source|Final URL|Published Time|Warning):)/i.test(l));
@@ -626,7 +629,8 @@ async function researchContext(q,d){
  d&&setA(d,"لقيت "+res.length+" نتايج، بتأكد من أهم ٣ صفحات... ");
  const cand=res.slice(0,3);
  const readOne=async r=>{
-  try{const t=decodeEnt(await jina(r.u,12000));const pg=readPage(t);if(pg.text)return pg}catch(e){}
+  let jsSeen=false;
+  try{const t=decodeEnt(await jina(r.u,12000));const pg=readPage(t);if(pg.text)return pg;if(pg.js)jsSeen=true}catch(e){}
   // مسار تاني مستقل: قراءة الصفحة من سيرفر رامبو بدل Jina
   try{const rr=await post(CF+"/fetch",{url:r.u},null,9000);const j=await rr.json();
    if(j&&j.pdf&&j.b64){
@@ -637,8 +641,11 @@ async function researchContext(q,d){
      if(txt&&txt.length>200)return {text:pageSlice(txt,2600,1400),js:false};
     }catch(e){}
    }
-   if(j&&j.text&&String(j.text).length>200)return {text:pageSlice(decodeEnt(String(j.text)),2600,1400),js:false}}catch(e){}
-  return {text:"",js:false}};
+   if(j&&j.text&&String(j.text).length>200){
+    const txt=decodeEnt(String(j.text));
+    if(jsShellText(pageClean(txt)))return {text:"",js:true};
+    return {text:pageSlice(txt,2600,1400),js:false}}}catch(e){}
+  return {text:"",js:jsSeen}};
  // سقف زمني على المرحلة كلها: أي صفحة تعلّق، بنكمل بالباقي بدل ما المستخدم يستنى من غير نهاية
  const readAll=list=>Promise.all(list.map(readOne));
  const raceMs=(pr,ms,fb)=>Promise.race([pr,new Promise(res=>setTimeout(()=>res(fb),ms))]);
