@@ -59,6 +59,6 @@ const na = rows.filter(r=>r.status==="مش متاح").length;
 const md = ["| # | الاختبار | النتيجة | السبب | الأرقام |","|---|---|---|---|---|",
   ...rows.map(r=>`| ${r.id} | ${r.name} | ${r.status} | ${r.reason} | ${r.numbers} |`),
   "", `**المجموع: ${pass} نجح · ${fail} فشل · ${na} مش متاح** (${new Date().toISOString().slice(0,16)}Z)`].join("\n");
-fs.writeFileSync("tests/scorecard/last-scorecard.md", md + "\n");
+fs.writeFileSync("tests/scorecard/last-local.md", md + "\n");
 console.log(md);
 if (fail) process.exitCode = 1;
