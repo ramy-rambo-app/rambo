@@ -1060,6 +1060,18 @@ function lcLookup(q){
   for(const e of LC.entries){ for(const t of (e.topics||[])){ try{ if(new RegExp(t).test(n)) return e }catch(err){} } }
   return null;
 }
+/* d169: السؤال بيطلب رقم مالي (أجر/راتب/تأمينات/ضريبة/اشتراك) ومفيش بند متحقق → رفض صريح بدل رقم من ذاكرة الموديل.
+   السؤال المفاهيمي (فرق/معنى/امتى/ليه) مبيتوقفش — الرفض للأرقام بس. */
+function numAsk(q){
+ const n=lcNorm(q);
+ if(!/(اجور|اجر|راتب|رواتب|مرتب|مرتبات|تامين|تامينات|ضريبه|ضرايب|اشتراك|معاش|علاوه|بدل)/.test(n)) return false;
+ const asksNum=/(كام|كم\b|قد ايه|اد ايه|بكام|بقد ايه|نسبه|نسب|قيمه|مقدار|حدود|الحد الادني|الحد الاقصي|جنيه)/.test(n) || /[0-9٠-٩]/.test(n);
+ if(!asksNum) return false;
+ const concept=/(الفرق بين|معني|يعني ايه|ايه معني|ليه|ازاي|امتي|هل |شرح|اشرح|امثله)/.test(n);
+ if(concept && !/(كام|قد ايه|اد ايه|بكام|نسبه كام|الحد الادني|الحد الاقصي)/.test(n)) return false;
+ return true;
+}
+var NUM_MSG="الرقم ده بيتغير بقرار رسمي، ومش عندي نسخة متحققة منه. أتأكد من موقع الوزارة أو الجهاز المركزي للتنظيم والإدارة قبل ما تعتمد عليه.";
 async function send(text,imgData,opts){
   /* d161: الأرقام القانونية بتيجي من الكورpus المحلي بمصدرها — قبل أي نداء موديل */
   try{
@@ -1068,6 +1080,10 @@ async function send(text,imgData,opts){
    /* d163: الكورpus يجاوب على «سؤال عن الرقم»، مش يعترض على مهمة فيها نص طويل (تلخيص/مراجعة/ترجمة) */
    var __isTask=__q.length>280 || /(لخص|تلخيص|اقرا|أقرا|راجع|مراجعه|مراجعة|ترجم|فرّغ|فرغ|استخرج)/.test(__q);
    var __le=__isTask?null:lcLookup(text);
+   /* d169: رقم مالي ومفيش بند متحقق → رفض واضح بدل رقم قديم من الموديل */
+   if(!__le && !__isTask && numAsk(text)){
+     var cN=cur(); cN.m.push({r:"user",c:String(text||"")}); cN.m.push({r:"assistant",c:NUM_MSG}); render(); return;
+   }
    if(__le){
      var c1=cur(); c1.m.push({r:"user",c:String(text||"")});
      if(__le.status==="verified"){
