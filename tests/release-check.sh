@@ -23,6 +23,9 @@ run() { # run <الاسم> <الأمر...>
 echo "── بوابة الخطوط ──"
 run "glyph gate (fonts)" python3 tests/ui-glyphs.py
 
+echo "── الكورpus (أرقام وتواريخ × ٥ صيغ) ──"
+run "corpus sweep" node scripts/corpus-sweep.mjs
+
 echo "── الاختبارات ──"
 for test in tests/*.test.cjs; do
   run "$test" node "$test"
