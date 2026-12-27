@@ -26,6 +26,9 @@ run "glyph gate (fonts)" python3 tests/ui-glyphs.py
 echo "── الكورpus (أرقام وتواريخ × ٥ صيغ) ──"
 run "corpus sweep" node scripts/corpus-sweep.mjs
 
+echo "── مسار الپايرول (٣ ملفات) ──"
+run "pipeline check" node tests/pipeline-check.mjs
+
 echo "── الاختبارات ──"
 for test in tests/*.test.cjs; do
   run "$test" node "$test"

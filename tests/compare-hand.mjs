@@ -29,3 +29,4 @@ for (const k of Object.keys(hand)) {
   else console.log("MATCH #" + k, h.name, "خصم", r.deduction, "· حضور", r.present, "· غياب", r.absenceUnits, "· بصمة ناقصة", r.missingPunchDays);
 }
 console.log(bad === 0 ? "ALL MATCH — الحساب مطابق للحساب اليدوي" : bad + " صف مش مطابق");
+if (bad !== 0) process.exit(1);

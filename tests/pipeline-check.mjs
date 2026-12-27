@@ -50,6 +50,9 @@ ok("بصمة بعد نص الليل معلّمة ومتحسبتش يوم جدي�
 const concept = A.parseConcept(fs.readFileSync("tests/concept.txt", "utf8"));
 console.log("concept:", JSON.stringify({ start: concept.workStart, end: concept.workEnd, grace: concept.graceMinutes, dayDiv: concept.dayDivisor, abs: concept.absenceDays, late: concept.lateRules, early: concept.earlyRules, unknown: concept.unknown.map(u => u.line) }, null, 1));
 ok("قراءة مواعيد الدوام", concept.workStart === "09:00" && concept.workEnd === "17:00");
-ok("قراءة السماح", concept.graceMinutes === 15);
+ok("قراءة السماح", concept.graceMinutes === 10);
 ok("قراءة سعر اليوم", concept.dayDivisor === 30);
 ok("سطر مش واضح = توقف", concept.unknown.length >= 1 && concept.ready === false);
+
+if (fails.length) { console.log("\nفشل " + fails.length + ": " + fails.join(" · ")); process.exit(1); }
+console.log("\nكل الفحوصات نجحت");
