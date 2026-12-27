@@ -14,6 +14,20 @@ function keyOK(req, env) {
   const got = String(req.headers.get("x-rambo-key") || "");
   return got === need;
 }
+/* d174: حد ١٠ طلبات/دقيقة لكل IP على مسارات Workers AI.
+   workers.dev مالوش zone، فقواعد WAF مش بتنطبق عليه — العدّ محلي على KV (تقريبي وكافي ضد البوتات). */
+async function rateOK(env, req, route) {
+  try {
+    if (!env || !env.PUSH) return true;
+    const ip = req.headers.get("cf-connecting-ip") || "x";
+    const win = Math.floor(Date.now() / 60000);
+    const key = "rl:" + route + ":" + ip + ":" + win;
+    const n = Number(await env.PUSH.get(key)) || 0;
+    if (n >= 10) return false;
+    await env.PUSH.put(key, String(n + 1), { expirationTtl: 120 });
+    return true;
+  } catch (e) { return true; }
+}
 function cors(req, extra) {
   const o = req.headers.get("Origin") || "";
   const ok = ALLOW.some(a => o === a || o.startsWith(a + ":"));
@@ -364,6 +378,7 @@ export default {
 
       if (url.pathname === "/image" || url.pathname === "/chat" || url.pathname === "/vision" || url.pathname === "/stt") {
         if (!keyOK(req, env)) return json(req, { error: "unauthorized", hint: "x-rambo-key مطلوب" }, 401);
+        if (!(await rateOK(env, req, url.pathname))) return json(req, { error: "rate_limited", hint: "١٠ طلبات في الدقيقة لكل IP — استنى شوية" }, 429);
       }
       if (url.pathname === "/image") {
         let prompt = String(body.prompt || "").slice(0, 1500);
