@@ -1,9 +1,9 @@
 {
  "topic": "gold-dollar-eg",
  "label": "أسعار الذهب والدولار في مصر",
- "updatedAt": "2026-12-26T18:28:44.549Z",
- "checkedAt": "2026-12-26T18:28:44.549Z",
- "newCount": 7,
+ "updatedAt": "2026-12-27T00:37:26.641Z",
+ "checkedAt": "2026-12-27T00:37:26.641Z",
+ "newCount": 6,
  "totalCount": 13,
  "items": [
   {
@@ -53,6 +53,10 @@
     {
      "src": "العين الإخبارية",
      "u": "https://al-ain.com/article/dollar-price-egypt-today-saturday-26-december-2026"
+    },
+    {
+     "src": "المصري اليوم",
+     "u": "https://www.almasryalyoum.com/news/details/4449382"
     }
    ]
   },
