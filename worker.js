@@ -377,6 +377,16 @@ export default {
         return json(req, { error: "unknown push route" }, 404);
       }
 
+      if (url.pathname === "/rldbg") {
+        const ip = req.headers.get("cf-connecting-ip") || "x";
+        const win = Math.floor(Date.now() / 60000);
+        const key = "rl:dbg:" + ip + ":" + win;
+        const before = await env.PUSH.get(key);
+        let putErr = "";
+        try { await env.PUSH.put(key, String((Number(before) || 0) + 1), { expirationTtl: 120 }); } catch (e) { putErr = String(e && e.message || e); }
+        const after = await env.PUSH.get(key);
+        return json(req, { before: before, after: after, putErr: putErr, hasPush: !!env.PUSH, key: key });
+      }
       if (url.pathname === "/image" || url.pathname === "/chat" || url.pathname === "/vision" || url.pathname === "/stt") {
         if (!keyOK(req, env)) return json(req, { error: "unauthorized", hint: "x-rambo-key مطلوب" }, 401);
         { const __rl = await rateOK(env, req, url.pathname); if (__rl !== true) return json(req, { error: "rate_limited", hint: "١٠ طلبات في الدقيقة لكل IP — استنى شوية", dbg: __rl }, 429); }
