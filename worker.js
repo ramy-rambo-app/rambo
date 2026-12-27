@@ -386,7 +386,7 @@ export default {
 
       if (url.pathname === "/image" || url.pathname === "/chat" || url.pathname === "/vision" || url.pathname === "/stt") {
         if (!keyOK(req, env)) return json(req, { error: "unauthorized", hint: "x-rambo-key مطلوب" }, 401);
-        { const __rl = await rateOK(env, req, url.pathname); if (__rl !== true) return json(req, { error: "rate_limited", hint: "١٠ طلبات في الدقيقة لكل IP — استنى شوية", dbg: __rl }, 429); }
+        { const __rl = await rateOK(env, req, url.pathname); if (__rl !== true) return json(req, { error: "rate_limited", hint: "١٠ طلبات في الدقيقة لكل IP — استنى شوية" }, 429); }
       }
       if (url.pathname === "/image") {
         let prompt = String(body.prompt || "").slice(0, 1500);
