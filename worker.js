@@ -380,12 +380,16 @@ export default {
       if (url.pathname === "/rldbg") {
         const ip = req.headers.get("cf-connecting-ip") || "x";
         const win = Math.floor(Date.now() / 60000);
+        const k2 = "rl:/stt:" + ip + ":" + win;
+        let e2 = "", a2 = null;
+        try { const b2 = await env.PUSH.get(k2); await env.PUSH.put(k2, String((Number(b2) || 0) + 1), { expirationTtl: 120 }); a2 = await env.PUSH.get(k2); } catch (e) { e2 = String(e && e.message || e); }
+        const rl = await rateOK(env, req, "/stt");
         const key = "rl:dbg:" + ip + ":" + win;
         const before = await env.PUSH.get(key);
         let putErr = "";
         try { await env.PUSH.put(key, String((Number(before) || 0) + 1), { expirationTtl: 120 }); } catch (e) { putErr = String(e && e.message || e); }
         const after = await env.PUSH.get(key);
-        return json(req, { before: before, after: after, putErr: putErr, hasPush: !!env.PUSH, key: key });
+        return json(req, { before: before, after: after, putErr: putErr, hasPush: !!env.PUSH, slashKey: k2, slashAfter: a2, slashErr: e2, rateOK: rl });
       }
       if (url.pathname === "/image" || url.pathname === "/chat" || url.pathname === "/vision" || url.pathname === "/stt") {
         if (!keyOK(req, env)) return json(req, { error: "unauthorized", hint: "x-rambo-key مطلوب" }, 401);
