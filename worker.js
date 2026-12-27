@@ -22,8 +22,9 @@ async function rateOK(env, req, route) {
     const ip = req.headers.get("cf-connecting-ip") || "x";
     const win = Math.floor(Date.now() / 60000);
     const key = "rl:" + route + ":" + ip + ":" + win;
-    const n = Number(await env.PUSH.get(key)) || 0;
-    if (n >= 10) return false;
+    const raw = await env.PUSH.get(key);
+    const n = Number(raw) || 0;
+    if (n >= 10) return { n: n, raw: String(raw).slice(0, 40), key: key };
     await env.PUSH.put(key, String(n + 1), { expirationTtl: 120 });
     return true;
   } catch (e) { return true; }
@@ -378,7 +379,7 @@ export default {
 
       if (url.pathname === "/image" || url.pathname === "/chat" || url.pathname === "/vision" || url.pathname === "/stt") {
         if (!keyOK(req, env)) return json(req, { error: "unauthorized", hint: "x-rambo-key مطلوب" }, 401);
-        if (!(await rateOK(env, req, url.pathname))) return json(req, { error: "rate_limited", hint: "١٠ طلبات في الدقيقة لكل IP — استنى شوية" }, 429);
+        { const __rl = await rateOK(env, req, url.pathname); if (__rl !== true) return json(req, { error: "rate_limited", hint: "١٠ طلبات في الدقيقة لكل IP — استنى شوية", dbg: __rl }, 429); }
       }
       if (url.pathname === "/image") {
         let prompt = String(body.prompt || "").slice(0, 1500);
