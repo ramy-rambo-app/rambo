@@ -15,19 +15,26 @@ function keyOK(req, env) {
   return got === need;
 }
 /* d174: حد ١٠ طلبات/دقيقة لكل IP على مسارات Workers AI.
-   workers.dev مالوش zone، فقواعد WAF مش بتنطبق عليه — العدّ محلي على KV (تقريبي وكافي ضد البوتات). */
+   KV لوحده مش كفاية: كلاود فلير بتسمح بكتابة واحدة في الثانية لنفس المفتاح، فالرشقات بتعدّي.
+   فبنعدّ في ذاكرة الـisolate الأول (فوري وبيقطع الرشقة)، والـKV طبقة تانية عبر الـisolates. */
+const RL_MEM = new Map();
 async function rateOK(env, req, route) {
+  const ip = req.headers.get("cf-connecting-ip") || "x";
+  const win = Math.floor(Date.now() / 60000);
+  const mk = route + "|" + ip + "|" + win;
+  const m = RL_MEM.get(mk) || 0;
+  if (m >= 10) return { n: m, src: "mem" };
+  if (RL_MEM.size > 2000) RL_MEM.clear();
+  RL_MEM.set(mk, m + 1);
   try {
-    if (!env || !env.PUSH) return true;
-    const ip = req.headers.get("cf-connecting-ip") || "x";
-    const win = Math.floor(Date.now() / 60000);
-    const key = "rl:" + route + ":" + ip + ":" + win;
-    const raw = await env.PUSH.get(key);
-    const n = Number(raw) || 0;
-    if (n >= 10) return { n: n, raw: String(raw).slice(0, 40), key: key };
-    await env.PUSH.put(key, String(n + 1), { expirationTtl: 120 });
-    return true;
-  } catch (e) { return true; }
+    if (env && env.PUSH) {
+      const key = "rl:" + route + ":" + ip + ":" + win;
+      const n = Number(await env.PUSH.get(key)) || 0;
+      if (n >= 10) return { n: n, src: "kv" };
+      await env.PUSH.put(key, String(n + 1), { expirationTtl: 120 });
+    }
+  } catch (e) {}
+  return true;
 }
 function cors(req, extra) {
   const o = req.headers.get("Origin") || "";
@@ -377,20 +384,6 @@ export default {
         return json(req, { error: "unknown push route" }, 404);
       }
 
-      if (url.pathname === "/rldbg") {
-        const ip = req.headers.get("cf-connecting-ip") || "x";
-        const win = Math.floor(Date.now() / 60000);
-        const k2 = "rl:/stt:" + ip + ":" + win;
-        let e2 = "", a2 = null;
-        try { const b2 = await env.PUSH.get(k2); await env.PUSH.put(k2, String((Number(b2) || 0) + 1), { expirationTtl: 120 }); a2 = await env.PUSH.get(k2); } catch (e) { e2 = String(e && e.message || e); }
-        const rl = await rateOK(env, req, "/stt");
-        const key = "rl:dbg:" + ip + ":" + win;
-        const before = await env.PUSH.get(key);
-        let putErr = "";
-        try { await env.PUSH.put(key, String((Number(before) || 0) + 1), { expirationTtl: 120 }); } catch (e) { putErr = String(e && e.message || e); }
-        const after = await env.PUSH.get(key);
-        return json(req, { before: before, after: after, putErr: putErr, hasPush: !!env.PUSH, slashKey: k2, slashAfter: a2, slashErr: e2, rateOK: rl });
-      }
       if (url.pathname === "/image" || url.pathname === "/chat" || url.pathname === "/vision" || url.pathname === "/stt") {
         if (!keyOK(req, env)) return json(req, { error: "unauthorized", hint: "x-rambo-key مطلوب" }, 401);
         { const __rl = await rateOK(env, req, url.pathname); if (__rl !== true) return json(req, { error: "rate_limited", hint: "١٠ طلبات في الدقيقة لكل IP — استنى شوية", dbg: __rl }, 429); }
