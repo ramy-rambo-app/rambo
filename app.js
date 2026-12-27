@@ -2,6 +2,8 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const CF="https://rambo-ai2.ramy-1986-2030.workers.dev";
+/* مفتاح التطبيق لمسارات Workers AI (شات/صور/رؤية/تفريغ). مكانه علني لأنه في ملف عام — وظيفته إن أي ماسح ياخد 401 بدل ما يحرق الحصة. */
+const RKEY="rk_9c406dc200d42121e137c0701bc51a9b";
 const OVH="https://oai.endpoints.kepler.ai.cloud.ovh.net/v1";
 const POL="https://text.pollinations.ai/openai";
 const VSPACE="https://lightricks-ltx-2-5.hf.space/gradio_api";
@@ -259,7 +261,8 @@ async function post(url,body,signal,ms){
  // مهلة على أي نداء POST: من غيرها قراءة صفحة في وضع البحث كانت تقدر تعلّق المستخدم من غير نهاية (١٨ ديسمبر)
  let ctl2=signal,t2=null;
  if(!signal&&ms){ctl2=new AbortController();t2=setTimeout(()=>{try{ctl2.abort()}catch(e){}},ms)}
- try{const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:ctl2});if(r.ok)return r;throw new Error("HTTP "+r.status+" "+(await r.text()).slice(0,160))}
+ const hd={"Content-Type":"application/json"};if(String(url).indexOf(CF)===0)hd["x-rambo-key"]=RKEY;
+ try{const r=await fetch(url,{method:"POST",headers:hd,body:JSON.stringify(body),signal:ctl2});if(r.ok)return r;throw new Error("HTTP "+r.status+" "+(await r.text()).slice(0,160))}
  finally{if(t2)clearTimeout(t2)}}
 function fixLatinNum(s){try{return String(s||"").replace(/\b(Article|Section|Paragraph|Clause|Law|No\.|Resolution|Recommendation|Ordinance|Decree)(\d)/g,"$1 $2").replace(/\b(of|in|year|No)(\d)/g,"$1 $2")}catch(e){return s}}
 function clean(t){return (t||"").replace(/<think>[\s\S]*?<\/think>/g,"").replace(/\((رامبو ولّد|ملاحظة داخلية)[^)]*\)?/g,"").trim()}
@@ -1618,8 +1621,8 @@ const TOOLS=[
  {id:"ovh",name:"OVH AI Endpoints",kind:"chat",what:"نماذج كبيرة (Qwen / DeepSeek / Gemma) للتفكير والتحليل",limit:"مجاني بدون مفتاح، بس بيرجع ٤٢٩ وقت الزحمة",verified:true,pri:2},
  {id:"freeai",name:"Free.ai (Qwen3)",kind:"chat",what:"مسار مجاني إضافي بدون مفتاح — احتياطي مستقل عن التلاتة التانيين",limit:"مجاني بدون مفتاح، من غير كارت، وحصته مستقلة",verified:true,pri:4},
  {id:"pol-text",name:"Pollinations (شات)",kind:"chat",what:"احتياطي لو اللي فوق وقعوا",limit:"مجاني بدون مفتاح، أبطأ وبيرجع ٤٢٩ لو الزحمة عالية",verified:true,pri:3},
- {id:"cf-image",name:"Cloudflare FLUX schnell (صور)",kind:"image",what:"رسم الصور — أسرع وأحسن مصدر عندك",limit:"نفس حصة Cloudflare اليومية المجانية",verified:true,pri:1},
- {id:"flux",name:"FLUX.1 schnell (Hugging Face)",kind:"image",what:"رسم صور بجودة عالية لما الأول يكون مشغول",limit:"مجاني بدون مفتاح، طابور على جهاز مشترك وممكن ياخد دقيقة",verified:true,pri:2},
+ {id:"cf-image",name:"Cloudflare FLUX schnell (صور)",kind:"image",what:"رسم الصور من كلاود فلير",limit:"نفس حصة Cloudflare اليومية — مؤجّل لآخر مسار لحد ما الحصة ترتاح (قرار ٢٧ ديسمبر)",verified:true,pri:5},
+ {id:"flux",name:"FLUX.1 schnell (Hugging Face)",kind:"image",what:"رسم الصور — أول مسار دلوقتي",limit:"مجاني بدون مفتاح، طابور على جهاز مشترك وممكن ياخد دقيقة",verified:true,pri:1},
  {id:"horde",name:"Stable Horde (صور)",kind:"image",what:"شبكة تطوعية مجانية لرسم الصور — احتياطي بعيد",limit:"مجاني بدون مفتاح، الطابور ممكن يوصل دقيقتين",verified:true,pri:3},
  {id:"ovh-img",name:"OVH SDXL (صور)",kind:"image",what:"احتياطي للصور على OVH",limit:"مجاني بدون مفتاح مع حد للطلبات",verified:true,pri:4},
  {id:"pol-img",name:"Pollinations (صور)",kind:"image",what:"آخر احتياطي للصور",limit:"مجاني بدون مفتاح، جودة أقل",verified:true,pri:5},

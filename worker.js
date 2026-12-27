@@ -6,13 +6,21 @@ const TEXT_MODELS = {
   think: "@cf/openai/gpt-oss-120b",
   qwen: "@cf/qwen/qwen3-30b-a3b-fp8"
 };
+/* مفتاح التطبيق: مسارات Workers AI بتاعة رامبو بقت محتاجة هيدر x-rambo-key.
+   المفتاح بيتبعت من app.js، فمكانه العلني معروف — الفايدة إن أي ماسح/بوت بيلاقي 401 بدل ما يحرق الحصة. */
+function keyOK(req, env) {
+  const need = String((env && env.RAMBO_KEY) || "");
+  if (!need) return true; /* السر لسه مش متظبط: اسمح — وبعد ما يتظبط كل حاجة بتتقفل */
+  const got = String(req.headers.get("x-rambo-key") || "");
+  return got === need;
+}
 function cors(req, extra) {
   const o = req.headers.get("Origin") || "";
   const ok = ALLOW.some(a => o === a || o.startsWith(a + ":"));
   return Object.assign({
     "Access-Control-Allow-Origin": ok ? o : "https://ramy-rambo-app.github.io",
     "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
-    "Access-Control-Allow-Headers": "content-type",
+    "Access-Control-Allow-Headers": "content-type, x-rambo-key",
     "Vary": "Origin"
   }, extra || {});
 }
@@ -354,6 +362,9 @@ export default {
         return json(req, { error: "unknown push route" }, 404);
       }
 
+      if (url.pathname === "/image" || url.pathname === "/chat" || url.pathname === "/vision" || url.pathname === "/stt") {
+        if (!keyOK(req, env)) return json(req, { error: "unauthorized", hint: "x-rambo-key مطلوب" }, 401);
+      }
       if (url.pathname === "/image") {
         let prompt = String(body.prompt || "").slice(0, 1500);
         if (/[\u0600-\u06FF]/.test(prompt)) {
