@@ -1621,7 +1621,7 @@ const TOOLS=[
  {id:"ovh",name:"OVH AI Endpoints",kind:"chat",what:"نماذج كبيرة (Qwen / DeepSeek / Gemma) للتفكير والتحليل",limit:"مجاني بدون مفتاح، بس بيرجع ٤٢٩ وقت الزحمة",verified:true,pri:2},
  {id:"freeai",name:"Free.ai (Qwen3)",kind:"chat",what:"مسار مجاني إضافي بدون مفتاح — احتياطي مستقل عن التلاتة التانيين",limit:"مجاني بدون مفتاح، من غير كارت، وحصته مستقلة",verified:true,pri:4},
  {id:"pol-text",name:"Pollinations (شات)",kind:"chat",what:"احتياطي لو اللي فوق وقعوا",limit:"مجاني بدون مفتاح، أبطأ وبيرجع ٤٢٩ لو الزحمة عالية",verified:true,pri:3},
- {id:"cf-image",name:"Cloudflare FLUX schnell (صور)",kind:"image",what:"رسم الصور من كلاود فلير",limit:"نفس حصة Cloudflare اليومية — مؤجّل لآخر مسار لحد ما الحصة ترتاح (قرار ٢٧ ديسمبر)",verified:true,pri:5},
+ {id:"cf-image",name:"Cloudflare FLUX schnell (صور)",kind:"image",what:"رسم الصور من كلاود فلير",limit:"نفس حصة Cloudflare اليومية — مؤجّل لآخر مسار لحد ما الحصة ترتاح (قرار ٢٧ ديسمبر)",verified:true,pri:6},
  {id:"flux",name:"FLUX.1 schnell (Hugging Face)",kind:"image",what:"رسم الصور — أول مسار دلوقتي",limit:"مجاني بدون مفتاح، طابور على جهاز مشترك وممكن ياخد دقيقة",verified:true,pri:1},
  {id:"horde",name:"Stable Horde (صور)",kind:"image",what:"شبكة تطوعية مجانية لرسم الصور — احتياطي بعيد",limit:"مجاني بدون مفتاح، الطابور ممكن يوصل دقيقتين",verified:true,pri:3},
  {id:"ovh-img",name:"OVH SDXL (صور)",kind:"image",what:"احتياطي للصور على OVH",limit:"مجاني بدون مفتاح مع حد للطلبات",verified:true,pri:4},
