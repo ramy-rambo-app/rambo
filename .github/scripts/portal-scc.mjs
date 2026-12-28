@@ -110,47 +110,59 @@ try {
     return out;
   };
 
-  /* d178: الصفحة بتحمّل ٢٠ نتيجة بس، والباقي بييجي بفلتر «سنة الإصدار» (كل سنة ≤ ٨).
-     فبندور على فلترات السنين ونقرا كل سنة لوحدها — مفيش «load more» في الشكل اللي بيشتغل هنا. */
-  const years = await page.evaluate(() => [...document.querySelectorAll('input[id^="DostoriaIssueYear_"]')]
-    .map(i => ({ id: i.id, on: i.getAttribute("onclick") || "" }))
-    .map(x => ({ id: x.id, year: (x.on.match(/'([0-9]+)'\s*,\s*1/) || [])[1] }))
-    .filter(x => x.year));
-  log("سنين متاحة للفلترة: " + years.length);
+  /* d178: الصفحة بتحمّل ٢٠ في المرة، والباقي بييجي بالتمرير لآخر #DOST-TAM.
+     scrollTop لوحده مش بيحرّك الهاندلر في هيدلس، فبنجرّب عجلة الماوس الحقيقية جوه الحاوية. */
+  const box = await page.evaluate(() => {
+    const el = document.getElementById("DOST-TAM");
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    return { x: r.x + r.width / 2, y: r.y + Math.min(r.height / 2, 300) };
+  });
+  if (box) { try { await page.mouse.move(box.x, box.y); } catch (e) {} }
 
-  let items = [];
-  if (years.length) {
-    for (const y of years) {
-      await page.evaluate((id) => { const el = document.getElementById(id); if (el && !el.checked) el.click(); }, y.id);
-      await new Promise(r => setTimeout(r, 3000));
-      const part = await page.evaluate(EXTRACT);
-      log("سنة " + y.year + ": " + part.length + " نتيجة");
-      items = items.concat(part);
-      await page.evaluate((id) => { const el = document.getElementById(id); if (el && el.checked) el.click(); }, y.id);
-      await new Promise(r => setTimeout(r, 1200));
-    }
-  } else {
-    items = await page.evaluate(EXTRACT);
-    log("مفيش فلترات سنين — قريت اللي على الصفحة: " + items.length);
+  let prevCount = -1, rounds = 0;
+  while (rounds < 10) {
+    const n = await page.evaluate(() => document.querySelectorAll("#DOST-TAM div.card.item").length);
+    if (n === prevCount) break;
+    prevCount = n;
+    rounds++;
+    try { await page.mouse.wheel({ deltaY: 15000 }); } catch (e) {}
+    await new Promise(r => setTimeout(r, 2500));
   }
+  const loadedCards = await page.evaluate(() => document.querySelectorAll("#DOST-TAM div.card.item").length);
+  log("كروت محمّلة: " + loadedCards + " (" + rounds + " جولة عجلة)");
+
+  const items = await page.evaluate(EXTRACT);
 
   const seen = new Set(), uniq = [];
   for (const it of items) { const k = it.url || (it.year + "|" + it.number + "|" + it.title); if (!seen.has(k)) { seen.add(k); uniq.push(it); } }
   const scc = uniq.filter(x => /دستوري|الدستورية|SCC/i.test(x.title));
+  const actual = scc.length;
   const out = {
     source: "elpai.idsc.gov.eg",
     fetchedAt: new Date().toISOString(),
     query: "أحكام المحكمة الدستورية العليا",
-    total: total,
-    collected: scc.length,
+    actual_count: actual,
+    badge_count: total,
     items: scc,
     rawLinks: uniq.length,
     rawSample: uniq.slice(0, 12)
   };
-  log("عدد الأحكام: " + scc.length + " · لينكات مختلفة: " + uniq.length + " · الموقع بيقول: " + (total == null ? "مش معروف" : total));
-  /* d177/d178: النجاح الفاضي أخطر من الفشل. لو الموقع بيقول رقم وأنا جبت أقل منه، ده فشل مش نجاح. */
-  if (total == null) die(5, "مفيش رقم إجمالي على الصفحة — مش عارف الموقع فيه كام حكم، فمش هكتب ملف وأقول عليه كامل.");
-  if (scc.length < total) die(5, "جبت " + scc.length + " حكم والموقع بيقول " + total + " — النتيجة ناقصة، مش هكتب ملف وأقول عليه كامل.");
+  log("فعلي: " + actual + " · لينكات مختلفة: " + uniq.length + " · لافتة الموقع: " + (total == null ? "مش معروف" : total));
+
+  /* d178 (قرار Main ٢٨ ديسمبر): الرقم الرسمي هو عدد الـIDs الفريدة اللي اتحمّلت فعلاً،
+     مش رقم اللافتة (ممكن يكون قديم). فالحراسة على الفعلي:
+     - صفر = فشل.
+     - أقل من آخر مجموعة كاملة = نقص = فشل بصوت عالي (ده اللي بيمنع «٢٠ من ٥٣» يبان نجاح).
+     - اللافتة أقل أو أكبر = ملاحظة في اللوج بس. */
+  let prevActual = null;
+  try {
+    const prev = JSON.parse(fs.readFileSync("data/portal-scc.json", "utf8"));
+    prevActual = prev.actual_count != null ? prev.actual_count : (prev.total != null ? prev.total : null);
+  } catch (e) {}
+  if (!actual) die(5, "صفر أحكام — مش هكتب ملف فاضي وأقول عليه نجاح.");
+  if (prevActual != null && actual < prevActual) die(5, "جبت " + actual + " حكم وآخر مجموعة كاملة كانت " + prevActual + " — نقص، مش هكتب ملف.");
+  if (total != null && total !== actual) log("ملاحظة: لافتة الموقع " + total + " والفعلي " + actual + " — الفرق مش فشل.");
   fs.mkdirSync("data", { recursive: true });
   fs.writeFileSync("data/portal-scc.json", JSON.stringify(out, null, 1));
 } catch (e) {
