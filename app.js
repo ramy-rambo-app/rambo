@@ -971,7 +971,7 @@ function watchFreshOf(checkedAt){
   d=("0"+dt.getDate()).slice(-2)+"-"+("0"+(dt.getMonth()+1)).slice(-2)+"-"+dt.getFullYear();
  }}catch(e){}
  var text=d?("آخر فحص: "+d+(hm?" · "+hm:"")):"آخر فحص: مش معروف";
- return {text:text,date:d,time:hm,hours:hours,stale:(hours!==null&&hours>3)};
+ return {text:text,date:d,time:hm,hours:hours,stale:(hours!==null&&hours>4)};
 }
 function watchDigestOf(j,w){
  j=j||{};var items=(j.items||[]).slice(0,5);
@@ -993,12 +993,24 @@ function watchDigestOf(j,w){
 }
 // ==== نهاية d150 ====
 
+/* d182: «آخر فحص» لازم يكون وقت الفحص الحقيقي، مش وقت آخر كوميت خبر.
+   الملفات watch-*.json بتتكتب بس لما فيه جديد، فكان الإنذار بيصرخ وإحنا لسه فاحصين. */
+var WH=null;
+async function watchHealth(){
+ if(WH!==null) return WH;
+ try{
+  var r=await fetch("data/watch-health.json?ts="+Date.now(),{cache:"no-store"});
+  WH=r.ok?await r.json():false;
+ }catch(e){ WH=false; }
+ return WH;
+}
 async function watchFirst(q){
  for(const w of WATCH_TOPICS){
   if(!w.re.test(q||""))continue;
   try{
    const r=await fetch("data/watch-"+w.id+".json?ts="+Date.now(),{cache:"no-store"});if(!r.ok)continue;
    const j=await r.json();
+   try{var h=await watchHealth(); if(h&&h.checkedAt&&(!j.checkedAt||Date.parse(h.checkedAt)>Date.parse(j.checkedAt))) j.checkedAt=h.checkedAt;}catch(e){}
    const dg=watchDigestOf(j,w);
    return {digest:dg.digest,res:dg.res,stories:dg.stories,scan:null,note:"من ملف المتابعة جوه التطبيق ("+(j.totalCount||dg.stories.length)+" خبر).",today:todayAr(),generic:false,fromWatch:true};
   }catch(e){}
@@ -2323,6 +2335,7 @@ async function loadWatch(){try{
  const r=await fetch("data/watch-beit-elwatan.json?ts="+Date.now(),{cache:"no-store"});if(!r.ok)return;
  const j=await r.json();const items=(j.items||[]).slice(0,10);if(!items.length)return;
  const latest=latestWatchDate(j.items||[]);
+ try{var __h=await watchHealth(); if(__h&&__h.checkedAt&&(!j.checkedAt||Date.parse(__h.checkedAt)>Date.parse(j.checkedAt))) j.checkedAt=__h.checkedAt;}catch(e){}
  const bar=document.createElement("div");bar.className="watchbar";
  // «جديد» = الأخبار اللي اتضافت بعد آخر مرة رامي فتح المتابعة، مش رقم ثابت من الملف
  const SK="rambo.watch.seen."+(j.topic||"beit-elwatan");let seen=0;try{seen=Number(localStorage.getItem(SK)||0)||0}catch(e){}

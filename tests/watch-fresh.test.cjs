@@ -30,14 +30,16 @@ ok('فحص من ساعتين مش متأخر',twoHours.stale===false,JSON.string
 ok('الساعة ظاهرة جنب التاريخ',/\d{1,2}:\d{2}/.test(twoHours.text)&&/\d{2}-\d{2}-\d{4}/.test(twoHours.text),twoHours.text);
 ok('النص مبيقولش «آخر تحديث»',!/آخر تحديث/.test(twoHours.text),twoHours.text);
 
-const fourHours=fresh('2026-12-28T02:00:00Z');
-ok('فحص من ٤ ساعات = متأخر',fourHours.stale===true,JSON.stringify({hours:fourHours.hours,text:fourHours.text}));
+const fourHours=fresh('2026-12-28T01:00:00Z');
+ok('فحص من ٥ ساعات = متأخر',fourHours.stale===true,JSON.stringify({hours:fourHours.hours,text:fourHours.text}));
 
-const staleDigest=digest({checkedAt:'2026-12-28T02:00:00Z',items:[item]},topic);
+const staleDigest=digest({checkedAt:'2026-12-28T01:00:00Z',items:[item]},topic);
 ok('التقرير بيقول «الأخبار متأخرة»',staleDigest.stale===true&&/الأخبار متأخرة/.test(staleDigest.digest));
-const freshDigest=digest({checkedAt:'2026-12-28T05:00:00Z',items:[item]},topic);
+const freshDigest=digest({checkedAt:'2026-12-28T03:00:00Z',items:[item]},topic);
 ok('التقرير الطازة مبيقولش متأخرة',freshDigest.stale===false&&!/الأخبار متأخرة/.test(freshDigest.digest));
 
+const justUnder=fresh('2026-12-28T02:30:00Z');
+ok('فحص من ٣ ساعات ونص مش متأخر (العتبة ٤)',justUnder.stale===false,JSON.stringify({hours:justUnder.hours}));
 const unknown=fresh('');
 ok('مفيش وقت: مش متأخر و«مش معروف»',unknown.stale===false&&/مش معروف/.test(unknown.text),unknown.text);
 

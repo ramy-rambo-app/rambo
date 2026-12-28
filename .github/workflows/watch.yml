@@ -1,7 +1,7 @@
 name: rambo-watch
 
 on:
-  # كل نص ساعة. القرار جوه الشغل نفسه: الخانة (كل ٦ ساعات) اتعملت ولا لأ.
+  # كل نص ساعة. القرار جوه الشغل نفسه: الخانة (كل ٣ ساعات) اتعملت ولا لأ.
   # كده أي تأخير من GitHub بيلحق الخانة في أول تشغيل بعدها، ومفيش تكرار ومفيش شغل على الفاضي.
   schedule:
     - cron: '*/30 * * * *'
@@ -36,7 +36,7 @@ jobs:
           OUT=$(python3 - <<'PY'
           import json, os, urllib.request, datetime
           now = datetime.datetime.now(datetime.timezone.utc)
-          slot = now.replace(hour=(now.hour // 6) * 6, minute=0, second=0, microsecond=0)
+          slot = now.replace(hour=(now.hour // 3) * 3, minute=0, second=0, microsecond=0)
           run_id = os.environ.get("RUN_ID", "")
           repo = os.environ.get("REPO", "")
           tok = os.environ.get("GH_TOKEN", "")
@@ -88,6 +88,27 @@ jobs:
         if: steps.slot.outputs.skip != 'true'
         run: |
           node scripts/watch.mjs || echo "::warning::watch script reported an error (ignored)"
+
+      - name: Heartbeat (آخر فحص فعلي — بيتكتب في كل تشغيل ناجح)
+        if: steps.slot.outputs.skip != 'true'
+        run: |
+          set +e
+          python3 - <<'PY'
+          import json, glob, datetime, os
+          files = sorted(glob.glob("data/watch-*.json"))
+          topics = []
+          for f in files:
+              if f.endswith("watch-health.json"):
+                  continue
+              try:
+                  j = json.load(open(f, encoding="utf-8"))
+                  topics.append({"id": j.get("topic") or os.path.basename(f)[6:-5], "total": j.get("totalCount"), "new": j.get("newCount")})
+              except Exception:
+                  pass
+          out = {"checkedAt": datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z"), "topics": topics}
+          json.dump(out, open("data/watch-health.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+          print("health:", out["checkedAt"], "topics:", len(topics))
+          PY
 
       - name: Commit results
         if: steps.slot.outputs.skip != 'true'
