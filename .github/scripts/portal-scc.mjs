@@ -61,31 +61,38 @@ try {
   await page.goto(SEARCH, { waitUntil: "networkidle2", timeout: 90000 }).catch(() => {});
   await new Promise(r => setTimeout(r, 5000));
   const items = await page.evaluate(() => {
-    /* كل حكم = div.card.item فيه عنوان .line-h.blue-text + حقول .row.line-h (سنة الاصدار / الرقم / درجة التشريع / المصدر) */
+    /* بنية صفحة النتائج الحقيقية (اتقرأت من البوابة ٢٨ ديسمبر):
+       كل نتيجة = div.card.item، العنوان في .line-h.blue-text.fw-bold،
+       والحقول جوه .row.line-h في خلايا .col-6 / .col-5 بالشكل «الاسم: القيمة»،
+       واللينك مش href — هو onclick على .btn-more-details فيه '/Legislations/Item/<id>'. */
     const out = [];
     document.querySelectorAll("div.card.item").forEach(card => {
-      const titleEl = card.querySelector(".line-h.blue-text, .blue-text.fw-bold");
+      const titleEl = card.querySelector(".line-h.blue-text.fw-bold, .line-h.blue-text");
       const title = (titleEl ? titleEl.innerText : card.innerText || "").replace(/\s+/g, " ").trim();
       const f = {};
       card.querySelectorAll(".row.line-h").forEach(r => {
-        const lbl = (r.querySelector("label") || {}).innerText || "";
-        const val = (r.querySelector("span") || {}).innerText || "";
-        if (lbl && val) f[lbl.replace(/\s+/g, " ").trim().replace(":", "")] = val.trim();
+        r.querySelectorAll(".col-6, .col-5").forEach(c => {
+          const t = (c.innerText || "").replace(/\s+/g, " ").trim();
+          const i = t.indexOf(":");
+          if (i > 0) f[t.slice(0, i).trim()] = t.slice(i + 1).trim();
+        });
       });
-      const more = card.querySelector("a[href]");
+      const btn = card.querySelector(".btn-more-details");
+      const on = btn ? (btn.getAttribute("onclick") || "") : "";
+      const m = on.match(/'([^']+)'/);
       out.push({
         title: title.slice(0, 300),
         year: f["سنة الاصدار"] || "",
         number: f["الرقم"] || "",
         kind: f["درجة التشريع"] || "",
         source: f["المصدر"] || "",
-        url: more ? new URL(more.getAttribute("href"), location.origin).href : ""
+        url: m ? new URL(m[1], location.origin).href : ""
       });
     });
     return out;
   });
   const seen = new Set(), uniq = [];
-  for (const it of items) { if (!seen.has(it.url)) { seen.add(it.url); uniq.push(it); } }
+  for (const it of items) { const k = it.url || (it.year + "|" + it.number + "|" + it.title); if (!seen.has(k)) { seen.add(k); uniq.push(it); } }
   const scc = uniq.filter(x => /دستوري|الدستورية|SCC/i.test(x.title));
   const out = {
     source: "elpai.idsc.gov.eg",
