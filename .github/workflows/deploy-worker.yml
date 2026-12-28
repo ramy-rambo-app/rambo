@@ -1,0 +1,23 @@
+name: deploy-worker
+
+# نشر الـWorker يدوي فقط (مش على كل push) — عشان النشر يبقى بعد مراجعة، ومحدش يرفع كود بالغلط.
+# محتاج سر CF_API_TOKEN على المستودع (صلاحية Workers Scripts:Edit). الأسرار على الـWorker (RAMBO_KEY / GH_TOKEN) مش بتتلمس.
+on:
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: نشر rambo-ai2
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: cf56ea366a8fa362fd218cb62bfda50e
+        run: |
+          set -e
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::error::مفيش CF_API_TOKEN على المستودع"; exit 1; fi
+          npx --yes wrangler@3 deploy

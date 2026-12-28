@@ -634,6 +634,14 @@ export default {
     }
   },
   async scheduled(event, env) {
+    /* قفل بسيط: لو آخر نداء نجح في آخر ٢٠ دقيقة، مانناديش تاني —
+       عشان لو الـcron اتنادى مرتين ورا بعض مايبقاش فيه run‑ات متداخلة على نفس الكوميت. */
+    let last = null;
+    try { if (env.PUSH) last = await env.PUSH.get("cron:watch:last", "json"); } catch (e) {}
+    if (last && last.ok && last.at && (Date.now() - Date.parse(last.at)) < 20 * 60 * 1000) {
+      try { if (env.PUSH) await env.PUSH.put("cron:watch:skipped", JSON.stringify({ at: new Date().toISOString(), because: last.at })); } catch (e) {}
+      return;
+    }
     const r = await dispatchWatch(env);
     try { if (env.PUSH) await env.PUSH.put("cron:watch:last", JSON.stringify({ at: new Date().toISOString(), cron: (event && event.cron) || "", ...r })); } catch (e) {}
   }
