@@ -1,4 +1,4 @@
-const VER = "4.19";
+const VER = "4.20";
 const ALLOW = ["https://ramy-rambo-app.github.io", "http://localhost", "null"];
 const TEXT_MODELS = {
   fast: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
@@ -267,6 +267,9 @@ const W_TOPICS = [
     match: /عقار|عقارات|شقق|ايجار|الاسكان|تمليك|متر\s*مربع/,
     drop: /السعودي|الاماراتي|الكويتي|دبي|الرياض/,
     places: /بيت\s*(?:ال)?وطن|التجمع|مدينه?\s*نصر|الغربيه|العاصمه\s*الاداريه|العين\s*السخنه/,
+    /* d188: لو مفيش مكان بالاسم، الخبر سوق مصري عام (أسعار/إيجار في مصر) — يتفضل بأولوية أقل
+       بدل ما يترمي. شرط Main: لو الفلتر طلّع صفر، يتوسّع مش يتشال. */
+    general: /في\s*مصر|المصري|سوق\s*العقارات|سوق\s*الاسكان/,
     themes: [/ايجار/, /اسعار|أسعار/, /الاسكان/, /شقق/, /اراضي/, /قانون/],
     queries: ['اسعار العقارات في مصر اليوم', 'ايجار الشقق في مصر', 'الاسكان مصر وحدات'] }
 ];
@@ -355,8 +358,13 @@ async function wTopic(env, topic, now) {
       /* فلتر المكان */
       let pri = 2;
       if (topic.place) { pri = wPlace(it.t, it.s); if (!pri) { filteredOut++; continue; } }
-      /* فلتر الأماكن بالاسم (العقارات) */
-      if (topic.places && !topic.places.test(wNorm(it.t + " " + (it.s || "")))) { filteredOut++; continue; }
+      /* فلتر الأماكن بالاسم (العقارات) — ومكانش؟ يبقى سوق مصري عام بأولوية أقل */
+      if (topic.places) {
+        const h2 = wNorm(it.t + " " + (it.s || ""));
+        if (topic.places.test(h2)) pri = 2;
+        else if (topic.general && topic.general.test(h2)) pri = 1;
+        else { filteredOut++; continue; }
+      }
       /* فلتر الجهات (البرلمان): لازم يكون فيه لجنة أو نائب أو وزارة أو قانون أو اقتراح أو استجواب */
       if (topic.entity && !topic.entity.test(wNorm(it.t + " " + (it.s || "")))) { filteredOut++; continue; }
       /* فلتر الثيمات */
