@@ -25,7 +25,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Slot check (has this 6-hour slot already run?)
+      - name: Slot check (has this 3-hour slot already run?)
         id: slot
         env:
           GH_TOKEN: ${{ github.token }}
