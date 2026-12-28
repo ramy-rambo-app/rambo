@@ -1,7 +1,13 @@
 name: portal-scc
+# ملاحظة ظاهرة (d178 · ٢٨ ديسمبر ٢٠٢٦):
+# الـschedule متوقف مؤقتًا عن قصد. صفحة نتائج البوابة بتحمّل ٢٠ حكم بس في أول صفحة،
+# والـload-more بتاعها (loadmore_Dost / التمرير) مش بيشتغل في هيدلس (Chromium في Actions)،
+# فالتشغيل بيجيب ٢٠ من ٢٠٩ — والحارِس بيرفض يكتب ملف ناقص (exit 5) عشان مايبانش نجاح كاذب.
+# البيانات الكاملة (٢٠٩ حكم) اتلمّت من المتصفح وموجودة في data/portal-scc.json.
+# نرجّع الـschedule لما نلاقي طريقة ترقيم بتشتغل في هيدلس. الـworkflow_dispatch شغّال للتجارب.
 on:
-  schedule:
-    - cron: "20 3 * * *"
+  # schedule:
+  #   - cron: "20 3 * * *"
   workflow_dispatch:
 permissions:
   contents: write
