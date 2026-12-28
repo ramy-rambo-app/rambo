@@ -1,24 +1,17 @@
 {
- "updatedAt": "2026-12-28T06:05:53.509Z",
+ "updatedAt": "2026-12-28T08:21:38.229Z",
  "workflow": "watch.yml",
  "cron": "*/30 * * * *",
  "count": 40,
- "maxGapMin": 233,
- "over60Min": 6,
+ "maxGapMin": 409,
+ "over60Min": 7,
  "runs": [
-  {
-   "n": 376,
-   "at": "2026-12-26T14:58:24Z",
-   "status": "completed",
-   "conclusion": "success",
-   "gapMin": null
-  },
   {
    "n": 377,
    "at": "2026-12-26T15:29:40Z",
    "status": "completed",
    "conclusion": "success",
-   "gapMin": 31
+   "gapMin": null
   },
   {
    "n": 378,
@@ -285,6 +278,13 @@
    "status": "completed",
    "conclusion": "success",
    "gapMin": 233
+  },
+  {
+   "n": 416,
+   "at": "2026-12-28T07:42:11Z",
+   "status": "completed",
+   "conclusion": "success",
+   "gapMin": 409
   }
  ]
 }
