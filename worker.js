@@ -1,4 +1,4 @@
-const VER = "4.17";
+const VER = "4.18";
 const ALLOW = ["https://ramy-rambo-app.github.io", "http://localhost", "null"];
 const TEXT_MODELS = {
   fast: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
@@ -249,17 +249,21 @@ async function dispatchWatch(env) {
    دلوقتي الفحص بيحصل هنا كل نص ساعة (موضوع واحد كل دورة بالتناوب)، والنتيجة في KV،
    والواجهة بتقرا من `/watch/health` و`/watch/topic`. */
 const W_TOPICS = [
-  { id: "beit-elwatan", label: "بيت الوطن بالقاهرة الجديدة", match: /بيت\s*(?:ال)?وطن/,
+  { id: "beit-elwatan", label: "بيت الوطن بالقاهرة الجديدة", match: /بيت\s*(?:ال)?وطن/, place: true,
+    themes: [/مرافق/, /تسليم/, /تخصيص/, /اعتماد/, /اشتراط/, /اسعار|أسعار/, /كهرباء/, /مياه/, /صرف/, /طرق/, /تقنين/],
     queries: ['"بيت الوطن" التجمع الرابع', '"بيت الوطن" مرافق', 'بيت الوطن القاهرة الجديدة تخصيص'] },
   { id: "parliament-eg", label: "مجلس النواب المصري",
     match: /مجلس\s*النواب|مشروع\s*قانون|جلسه\s*النواب/,
     drop: /مجلس\s*النواب\s*(ال)?(لبناني|العراقي|الكويتي|السعودي)/,
+    themes: [/قانون/, /لجنه/, /جلسه/, /موازنه|ميزانيه/, /اسكان|عقار/, /تعليم|صحه/],
     queries: ['"مجلس النواب" مصر', '"مجلس النواب" مشروع قانون', '"مجلس النواب" لجنة'] },
   { id: "gold-dollar-eg", label: "أسعار الذهب والدولار في مصر",
     match: /ذهب|دهب|دولار|عيار/, drop: /السعودي|الاماراتي|الكويتي|قطر/,
+    themes: [/ذهب|دهب/, /دولار/, /جنيه|تعويم/, /عيار/, /بورصه/],
     queries: ['سعر الذهب اليوم في مصر', 'سعر الدولار اليوم مقابل الجنيه المصري', 'اسعار الذهب عيار 21 اليوم'] },
   { id: "realestate-eg", label: "العقارات والإيجارات في مصر",
     match: /عقار|عقارات|شقق|ايجار|الاسكان|تمليك|متر\s*مربع/, drop: /السعودي|الاماراتي|الكويتي|دبي|الرياض/,
+    themes: [/ايجار/, /اسعار|أسعار/, /الاسكان/, /شقق/, /اراضي/, /قانون/],
     queries: ['اسعار العقارات في مصر اليوم', 'ايجار الشقق في مصر', 'الاسكان مصر وحدات'] }
 ];
 const W_DAYS = 21;
@@ -269,6 +273,22 @@ function wNorm(s) {
     .replace(/[ًٌٍَُِّْـ]/g, "").replace(/[^\w\u0600-\u06FF]+/g, " ").trim();
 }
 function wKey(s) { return wNorm(s).slice(0, 60); }
+/* فلتر المكان: خبر «بيت الوطن» من غير مكان محدد بيترمي (d186) */
+function wPlace(title, summary) {
+  const text = wNorm(String(title || "") + " " + String(summary || ""));
+  if (!/بيت\s*(?:ال)?وطن/.test(text) || /التجمع\s*(?:الثالث|التالت|3|٣)(?=\s|$)/.test(text)) return 0;
+  const elsewhere = /حدائق\s*العاصمه?|العاشر\s*من\s*رمضان|مدينه?\s*بدر/;
+  if (elsewhere.test(wNorm(title)) || (elsewhere.test(text) && !/القاهره\s*الجديده|التجمع\s*الرابع/.test(text))) return 0;
+  if (/(?:حرف|قسم|منطقه|قطاع)\s*g(?=\s|$)/i.test(text)) return 4;
+  if (/الحي\s*(?:الثالث|التالت|3|٣)(?=\s|$)/.test(text)) return 3;
+  if (/التجمع\s*(?:الرابع|4|٤)(?=\s|$)/.test(text)) return 2;
+  return /القاهره\s*الجديده/.test(text) ? 1 : 0;
+}
+function wTheme(topic, text) {
+  const n = wNorm(text);
+  const hit = (topic.themes || []).find((re) => re.test(n));
+  return hit ? hit.source : null;
+}
 function wStrip(s) {
   return String(s || "").replace(/<!\[CDATA\[|\]\]>/g, "").replace(/<[^>]+>/g, " ")
     .replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'")
@@ -316,7 +336,7 @@ async function wTopic(env, topic, now) {
   }
   const items = (prev && Array.isArray(prev.items)) ? prev.items.slice() : [];
   const seen = new Set(items.map(x => x.k));
-  let added = 0;
+  let scanned = 0, filteredOut = 0, kept = 0, added = 0, grouped = 0;
   for (const q of topic.queries) {
     let found = [];
     try { found = await wFeed(q); } catch (e) { continue; }
@@ -327,21 +347,42 @@ async function wTopic(env, topic, now) {
       if (it.ts && now - it.ts > W_DAYS * 86400000) continue;
       const k = wKey(it.t);
       if (!k || seen.has(k)) continue;
+      scanned++;
+      /* فلتر المكان */
+      let pri = 2;
+      if (topic.place) { pri = wPlace(it.t, it.s); if (!pri) { filteredOut++; continue; } }
+      /* فلتر الثيمات */
+      const th = wTheme(topic, it.t + " " + (it.s || ""));
+      if (topic.themes && !th) { filteredOut++; continue; }
+      /* نفس الخبر من موقع تاني = بند واحد بمصدر بديل، مش سطر جديد */
+      const date = it.ts ? new Date(it.ts).toISOString().slice(0, 10) : "";
+      const gk = date + "|" + th;
+      const same = items.find(x => x.date === date && (x.themeKey || "") === gk);
+      if (same) {
+        const dup = (same.also || []).some(z => z.u === it.u) || same.u === it.u;
+        if (!dup && (same.also || []).length < 4) {
+          let h = ""; try { h = new URL(it.u).hostname.replace(/^www\./, ""); } catch (e) {}
+          (same.also = same.also || []).push({ src: h || it.src, u: it.u });
+          grouped++;
+        }
+        continue;
+      }
       seen.add(k);
       const fin = await wResolve(it.u);
-      if (!fin) continue;
+      if (!fin) { filteredOut++; continue; }
       let host = "";
       try { host = new URL(fin).hostname.replace(/^www\./, ""); } catch (e) {}
-      items.push({ k, t: it.t.slice(0, 220), u: fin, src: host || it.src, date: it.ts ? new Date(it.ts).toISOString().slice(0, 10) : "", firstSeen: new Date(now).toISOString(), priority: 2 });
-      added++;
+      items.push({ k, t: it.t.slice(0, 220), u: fin, src: host || it.src, date, firstSeen: new Date(now).toISOString(), priority: pri, themeKey: gk });
+      kept++; added++;
     }
   }
-  items.sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+  items.sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")) || (b.priority || 0) - (a.priority || 0));
   const out = {
     topic: topic.id, label: topic.label,
     updatedAt: added ? new Date(now).toISOString() : ((prev && prev.updatedAt) || null),
     checkedAt: new Date(now).toISOString(),
-    newCount: added, totalCount: items.length, items: items.slice(0, 60), source: "worker"
+    newCount: added, totalCount: items.length, items: items.slice(0, 60), source: "worker",
+    stats: { scanned, filteredOut, kept, grouped }
   };
   try { if (env.PUSH) await env.PUSH.put("watch:topic:" + topic.id, JSON.stringify(out)); } catch (e) {}
   return out;
@@ -782,6 +823,7 @@ export default {
         at, cron: (event && event.cron) || "", ok: !err,
         checkedAt: out && out.checkedAt || null,
         topic: out && out.last ? out.last.id : null,
+        stats: out && out.stats || null,
         added: out && out.last ? out.last.added : null,
         err: err || (out && out.last && out.last.err) || null
       }));
