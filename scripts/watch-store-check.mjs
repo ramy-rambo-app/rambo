@@ -23,7 +23,7 @@ const now = new Date().toISOString();
 // ١) ملف فيه أخبار + وقت فحص حديث
 const full = { topic: "beit-elwatan", checkedAt: now, totalCount: 1, items: [{ t: "خبر عن بيت الوطن", src: "بوابة الوفد", u: "https://www.alwafd.news/1", date: "2026-12-20" }] };
 const d1 = F.watchDigestOf(full, w);
-say(/آخر تحديث:/.test(d1.digest), "الملف فيه أخبار → بيعرض «آخر تحديث»");
+say(/آخر فحص:/.test(d1.digest) && /\d{1,2}:\d{2}/.test(d1.digest), "الملف فيه أخبار → بيعرض «آخر فحص» بالساعة (d176)");
 say(/خبر عن بيت الوطن/.test(d1.digest), "الخبر نفسه ظاهر");
 say(d1.empty === false && d1.res.length === 1, "بيرجّع نتيجة (مش null) فيها الخبر");
 
@@ -31,12 +31,14 @@ say(d1.empty === false && d1.res.length === 1, "بيرجّع نتيجة (مش nu
 const empty = { topic: "beit-elwatan", checkedAt: now, totalCount: 0, items: [] };
 const d2 = F.watchDigestOf(empty, w);
 say(d2.empty === true && /مفيش أخبار/.test(d2.digest), "الملف فاضي → «مفيش أخبار»");
-say(/آخر تحديث:/.test(d2.digest), "الملف فاضي برضه بيعرض آخر تحديث");
+say(/آخر فحص:/.test(d2.digest), "الملف فاضي برضه بيعرض آخر فحص");
 
-// ٣) فحص قديم (أكتر من يوم) → تنبيه قدم البيانات
+// ٣) فحص قديم (٥٠ ساعة) → «الأخبار متأخرة» (العتبة ٣ ساعات من d176)
 const old = new Date(Date.now() - 50 * 3600 * 1000).toISOString();
 const d3 = F.watchDigestOf({ ...full, checkedAt: old }, w);
-say(d3.stale === true && /آخر فحص للمتابعة بقاله/.test(d3.digest), "فحص قديم → تنبيه إن البيانات مش لحظية");
+say(d3.stale === true && /الأخبار متأخرة/.test(d3.digest), "فحص قديم → «الأخبار متأخرة»");
+const d4 = F.watchDigestOf({ ...full, checkedAt: new Date(Date.now() - 3600 * 1000).toISOString() }, w);
+say(d4.stale === false && !/الأخبار متأخرة/.test(d4.digest), "فحص من ساعة → مش متأخر (العتبة ٣ ساعات)");
 
 // ٤) التوصيل: watchFirst بيرجّع النتيجة حتى لو مفيش أخبار (مافيش fallback للشبكة)
 const fnBody = src.slice(src.indexOf("async function watchFirst(q){"), src.indexOf("// ---------- send"));
