@@ -1,9 +1,9 @@
 {
  "topic": "realestate-eg",
  "label": "العقارات والإيجارات في مصر",
- "updatedAt": "2026-12-28T15:41:09.523Z",
- "checkedAt": "2026-12-28T15:41:09.523Z",
- "newCount": 6,
+ "updatedAt": "2026-12-28T18:49:05.806Z",
+ "checkedAt": "2026-12-28T18:49:05.806Z",
+ "newCount": 3,
  "totalCount": 23,
  "items": [
   {
@@ -28,6 +28,10 @@
     {
      "src": "cnewsarab",
      "u": "https://www.cnewsarab.com/%D9%85%D8%AD%D9%85%D8%AF-%D9%85%D9%85%D8%AF%D9%88%D8%AD-%D8%A7%D9%84%D8%B3%D9%88%D9%82-%D8%A7%D9%84%D8%B9%D9%82%D8%A7%D8%B1%D9%8A-2027/"
+    },
+    {
+     "src": "المصري اليوم",
+     "u": "https://www.almasryalyoum.com/news/details/4450980"
     }
    ]
   },
