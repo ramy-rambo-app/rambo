@@ -1,0 +1,30 @@
+{
+ "checkedAt": "2026-12-28T11:03:07.402334Z",
+ "topics": [
+  {
+   "id": "beit-elwatan",
+   "total": 3,
+   "new": 0
+  },
+  {
+   "id": "gold-dollar-eg",
+   "total": 18,
+   "new": 5
+  },
+  {
+   "id": "parliament-eg",
+   "total": 27,
+   "new": 5
+  },
+  {
+   "id": "realestate-eg",
+   "total": 20,
+   "new": 3
+  },
+  {
+   "id": "runs",
+   "total": null,
+   "new": null
+  }
+ ]
+}
