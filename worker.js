@@ -226,6 +226,22 @@ async function fetchFeed(url, ms) {
   } finally { clearTimeout(t); }
 }
 
+/* d180: مجدول جيت‌هَب بيوقّع مواعيد الـwatch (اتقاس ٣ مرات: ٢٣٣ · ٤٠٩ · ١٨٣+ دقيقة فاضية).
+   كلاود فلير cron بيشتغل في ميعاده، فبيدفع الـworkflow يدوي (workflow_dispatch) — نفس اللوجيك اللي في الريبو،
+   مش نسخة تانية منه. محتاج سر GH_TOKEN (صلاحية Actions: write على المستودع) — من غيره بيرجع {ok:false} ومش بيكسر حاجة. */
+async function dispatchWatch(env) {
+  const tok = String((env && env.GH_TOKEN) || "");
+  if (!tok) return { ok: false, err: "no_gh_token" };
+  try {
+    const r = await fetch("https://api.github.com/repos/ramy-rambo-app/rambo/actions/workflows/watch.yml/dispatches", {
+      method: "POST",
+      headers: { authorization: "Bearer " + tok, accept: "application/vnd.github+json", "content-type": "application/json", "user-agent": "rambo-cron" },
+      body: JSON.stringify({ ref: "main" })
+    });
+    return { ok: r.status === 204, status: r.status };
+  } catch (e) { return { ok: false, err: String((e && e.message) || e).slice(0, 80) }; }
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
@@ -233,6 +249,11 @@ export default {
     const o = req.headers.get("Origin") || "";
     if (o && !ALLOW.some(a => o === a || o.startsWith(a + ":"))) return json(req, { error: "forbidden" }, 403);
     if (url.pathname === "/" || url.pathname === "/ping") return json(req, { ok: true, name: "rambo-ai", v: VER });
+    if (url.pathname === "/cronstate" && req.method === "GET") {
+      let st = null;
+      try { if (env.PUSH) st = await env.PUSH.get("cron:watch:last", "json"); } catch (e) {}
+      return json(req, { has_token: !!String((env && env.GH_TOKEN) || ""), last: st });
+    }
     if (url.pathname === "/stats" && req.method === "GET") {
       const d = String(url.searchParams.get("day") || new Date(Date.now() + 2 * 3600 * 1000).toISOString().slice(0, 10));
       if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return json(req, { error: "bad day" }, 400);
@@ -251,7 +272,9 @@ export default {
           }
         }
       } catch (e) { out.error = String(e && e.message || e).slice(0, 120); }
-      if (!Object.keys(out.routes).length) out.note = "مفيش عدّاد لليوم ده";
+      /* d181: «مفيش عدّاد» بتوحي إن اليوم فاضي. الصح: التسجيل ممكن يكون لسه ما اتكتبش (KV بيتأخر). */
+      if (!Object.keys(out.routes).length) { out.note = "العدّاد مش مسجل لليوم ده (ممكن يكون لسه ما اتكتبش — KV بيتأخر شوية)"; out.counter_state = "not_recorded"; }
+      else out.counter_state = "ok";
       return json(req, out);
     }
     if (req.method !== "POST") return json(req, { error: "post only" }, 405);
@@ -609,5 +632,9 @@ export default {
     } catch (e) {
       return json(req, { error: String(e && e.message || e).slice(0, 300) }, 500);
     }
+  },
+  async scheduled(event, env) {
+    const r = await dispatchWatch(env);
+    try { if (env.PUSH) await env.PUSH.put("cron:watch:last", JSON.stringify({ at: new Date().toISOString(), cron: (event && event.cron) || "", ...r })); } catch (e) {}
   }
 };

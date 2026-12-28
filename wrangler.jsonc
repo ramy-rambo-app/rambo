@@ -4,5 +4,6 @@
   "compatibility_date": "2025-01-01",
   "ai": { "binding": "AI" },
   "observability": { "enabled": false },
+  "triggers": { "crons": ["*/30 * * * *"] },
   "kv_namespaces": [ { "binding": "PUSH", "id": "77fe96e28d4b419d9b1fff830a220925" } ]
 }
