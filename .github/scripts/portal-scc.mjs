@@ -60,13 +60,44 @@ try {
 
   await page.goto(SEARCH, { waitUntil: "networkidle2", timeout: 90000 }).catch(() => {});
   await new Promise(r => setTimeout(r, 5000));
+  /* d178: صفحة النتائج بتحمّل ٢٠ نتيجة في المرة، والباقي بييجي لما تنزل لآخر #DOST-TAM.
+     الرقم الحقيقي بيقوله الموقع نفسه: dostoriaCount في بياناته (ولافتة التاب «احكام الدستورية العليا (43)»). */
+  const total = await page.evaluate(() => {
+    const t = document.documentElement.innerHTML;
+    const m = t.match(/"dostoriaCount":(\d+)/);
+    if (m) return +m[1];
+    const tab = [...document.querySelectorAll(".nav-link")].map(e => e.innerText || "")
+      .find(x => /الدستورية العليا\s*\((\d+)\)/.test(x));
+    const mm = tab && tab.match(/\((\d+)\)/);
+    return mm ? +mm[1] : null;
+  });
+  log("الموقع بيقول عدد الأحكام: " + (total == null ? "مش معروف" : total));
+
+  let prevCount = -1, rounds = 0;
+  while (rounds < 12) {
+    const n = await page.evaluate(async () => {
+      const el = document.getElementById("DOST-TAM");
+      if (!el) return -1;
+      el.scrollTop = el.scrollHeight;
+      el.dispatchEvent(new Event("scroll"));
+      await new Promise(r => setTimeout(r, 2500));
+      return el.querySelectorAll("div.card.item").length;
+    });
+    rounds++;
+    if (n === -1) break;
+    if (n === prevCount) break;
+    prevCount = n;
+  }
+  log("بعد التحميل الكامل: " + (prevCount < 0 ? 0 : prevCount) + " كارت (" + rounds + " جولة تمرير)");
+
   const items = await page.evaluate(() => {
     /* بنية صفحة النتائج الحقيقية (اتقرأت من البوابة ٢٨ ديسمبر):
        كل نتيجة = div.card.item، العنوان في .line-h.blue-text.fw-bold،
        والحقول جوه .row.line-h في خلايا .col-6 / .col-5 بالشكل «الاسم: القيمة»،
        واللينك مش href — هو onclick على .btn-more-details فيه '/Legislations/Item/<id>'. */
     const out = [];
-    document.querySelectorAll("div.card.item").forEach(card => {
+    const root = document.getElementById("DOST-TAM") || document;
+    root.querySelectorAll("div.card.item").forEach(card => {
       const titleEl = card.querySelector(".line-h.blue-text.fw-bold, .line-h.blue-text");
       const title = (titleEl ? titleEl.innerText : card.innerText || "").replace(/\s+/g, " ").trim();
       const f = {};
@@ -98,15 +129,16 @@ try {
     source: "elpai.idsc.gov.eg",
     fetchedAt: new Date().toISOString(),
     query: "أحكام المحكمة الدستورية العليا",
-    total: scc.length,
+    total: total,
+    collected: scc.length,
     items: scc,
     rawLinks: uniq.length,
     rawSample: uniq.slice(0, 12)
   };
-  log("عدد الأحكام: " + scc.length + " من " + uniq.length + " لينك في نتيجة البحث.");
-  /* d177: النجاح الفاضي أخطر من الفشل — قراءة حكم واحد من ٤٣ وكتابة الملف بنجاح بتبان شغل سليم.
-     فلو العدد أقل من ١٠ (القسم فيه ٤٣) بنفشل بصوت عالي ومش بنكتب أي ملف. */
-  if (scc.length < 10) die(5, "عدد الأحكام اللي اتقرت " + scc.length + " بس (المتوقع ٤٠+) — الصفحة اتغيّرت أو النتيجة مش كاملة. مش هكتب ملف ناقص وأقول عليه نجاح.");
+  log("عدد الأحكام: " + scc.length + " · لينكات مختلفة: " + uniq.length + " · الموقع بيقول: " + (total == null ? "مش معروف" : total));
+  /* d177/d178: النجاح الفاضي أخطر من الفشل. لو الموقع بيقول رقم وأنا جبت أقل منه، ده فشل مش نجاح. */
+  if (total == null) die(5, "مفيش رقم إجمالي على الصفحة — مش عارف الموقع فيه كام حكم، فمش هكتب ملف وأقول عليه كامل.");
+  if (scc.length < total) die(5, "جبت " + scc.length + " حكم والموقع بيقول " + total + " — النتيجة ناقصة، مش هكتب ملف وأقول عليه كامل.");
   fs.mkdirSync("data", { recursive: true });
   fs.writeFileSync("data/portal-scc.json", JSON.stringify(out, null, 1));
 } catch (e) {
