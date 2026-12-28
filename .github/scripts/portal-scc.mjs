@@ -110,27 +110,36 @@ try {
     return out;
   };
 
-  /* d178: الصفحة بتحمّل ٢٠ في المرة، والباقي بييجي بالتمرير لآخر #DOST-TAM.
-     scrollTop لوحده مش بيحرّك الهاندلر في هيدلس، فبنجرّب عجلة الماوس الحقيقية جوه الحاوية. */
-  const box = await page.evaluate(() => {
-    const el = document.getElementById("DOST-TAM");
-    if (!el) return null;
-    const r = el.getBoundingClientRect();
-    return { x: r.x + r.width / 2, y: r.y + Math.min(r.height / 2, 300) };
-  });
-  if (box) { try { await page.mouse.move(box.x, box.y); } catch (e) {} }
-
+  /* d178: الصفحة بتحمّل ٢٠ في المرة. التمرير (scrollTop أو عجلة الماوس) مش بيوقّظ
+     الهاندلر في هيدلس، فبنادي دالة الموقع نفسها loadmore_Dost(3, cb) — نفس اللي الصفحة بتعمله. */
   let prevCount = -1, rounds = 0;
-  while (rounds < 10) {
-    const n = await page.evaluate(() => document.querySelectorAll("#DOST-TAM div.card.item").length);
+  while (rounds < 16) {
+    const n = await page.evaluate(async () => {
+      const el = document.getElementById("DOST-TAM");
+      if (!el) return -1;
+      if (typeof window.loadmore_Dost !== "function") return -2;
+      if (window.skip_Dost === -1) return -3; /* الموقع بيقول خلص */
+      await new Promise((resolve) => {
+        let done = false;
+        const finish = () => { if (!done) { done = true; resolve(); } };
+        const t = setTimeout(finish, 8000);
+        try {
+          window.loadmore_Dost(3, function () {
+            try { if (window.more_Dost) el.insertAdjacentHTML("beforeend", window.more_Dost); } catch (e) {}
+            clearTimeout(t); finish();
+          });
+        } catch (e) { clearTimeout(t); finish(); }
+      });
+      await new Promise((r) => setTimeout(r, 600));
+      return el.querySelectorAll("div.card.item").length;
+    });
+    rounds++;
+    if (n < 0) { log("وقف التحميل: " + (n === -1 ? "مفيش حاوية" : n === -2 ? "مفيش دالة الموقع" : "الموقع بيقول خلص")); break; }
     if (n === prevCount) break;
     prevCount = n;
-    rounds++;
-    try { await page.mouse.wheel({ deltaY: 15000 }); } catch (e) {}
-    await new Promise(r => setTimeout(r, 2500));
   }
   const loadedCards = await page.evaluate(() => document.querySelectorAll("#DOST-TAM div.card.item").length);
-  log("كروت محمّلة: " + loadedCards + " (" + rounds + " جولة عجلة)");
+  log("كروت محمّلة: " + loadedCards + " (" + rounds + " جولة)");
 
   const items = await page.evaluate(EXTRACT);
 
