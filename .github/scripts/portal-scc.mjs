@@ -74,24 +74,7 @@ try {
   });
   log("الموقع بيقول عدد الأحكام: " + (total == null ? "مش معروف" : total));
 
-  let prevCount = -1, rounds = 0;
-  while (rounds < 12) {
-    const n = await page.evaluate(async () => {
-      const el = document.getElementById("DOST-TAM");
-      if (!el) return -1;
-      el.scrollTop = el.scrollHeight;
-      el.dispatchEvent(new Event("scroll"));
-      await new Promise(r => setTimeout(r, 2500));
-      return el.querySelectorAll("div.card.item").length;
-    });
-    rounds++;
-    if (n === -1) break;
-    if (n === prevCount) break;
-    prevCount = n;
-  }
-  log("بعد التحميل الكامل: " + (prevCount < 0 ? 0 : prevCount) + " كارت (" + rounds + " جولة تمرير)");
-
-  const items = await page.evaluate(() => {
+  const EXTRACT = () => {
     /* بنية صفحة النتائج الحقيقية (اتقرأت من البوابة ٢٨ ديسمبر):
        كل نتيجة = div.card.item، العنوان في .line-h.blue-text.fw-bold،
        والحقول جوه .row.line-h في خلايا .col-6 / .col-5 بالشكل «الاسم: القيمة»،
@@ -122,7 +105,32 @@ try {
       });
     });
     return out;
-  });
+  };
+
+  /* d178: الصفحة بتحمّل ٢٠ نتيجة بس، والباقي بييجي بفلتر «سنة الإصدار» (كل سنة ≤ ٨).
+     فبندور على فلترات السنين ونقرا كل سنة لوحدها — مفيش «load more» في الشكل اللي بيشتغل هنا. */
+  const years = await page.evaluate(() => [...document.querySelectorAll('input[id^="DostoriaIssueYear_"]')]
+    .map(i => ({ id: i.id, on: i.getAttribute("onclick") || "" }))
+    .map(x => ({ id: x.id, year: (x.on.match(/'([0-9]+)'\s*,\s*1/) || [])[1] }))
+    .filter(x => x.year));
+  log("سنين متاحة للفلترة: " + years.length);
+
+  let items = [];
+  if (years.length) {
+    for (const y of years) {
+      await page.evaluate((id) => { const el = document.getElementById(id); if (el && !el.checked) el.click(); }, y.id);
+      await new Promise(r => setTimeout(r, 3000));
+      const part = await page.evaluate(EXTRACT);
+      log("سنة " + y.year + ": " + part.length + " نتيجة");
+      items = items.concat(part);
+      await page.evaluate((id) => { const el = document.getElementById(id); if (el && el.checked) el.click(); }, y.id);
+      await new Promise(r => setTimeout(r, 1200));
+    }
+  } else {
+    items = await page.evaluate(EXTRACT);
+    log("مفيش فلترات سنين — قريت اللي على الصفحة: " + items.length);
+  }
+
   const seen = new Set(), uniq = [];
   for (const it of items) { const k = it.url || (it.year + "|" + it.number + "|" + it.title); if (!seen.has(k)) { seen.add(k); uniq.push(it); } }
   const scc = uniq.filter(x => /دستوري|الدستورية|SCC/i.test(x.title));
