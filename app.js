@@ -2345,13 +2345,15 @@ $("bClr").onclick=()=>{if($("bClr").dataset.s){CH=[];S.cur=null;save();render();
 addEventListener("offline",()=>hint("مفيش إنترنت. رامبو أونلاين محتاج نت. "));
 fixVerDates(["verLine","verSet"]);
 async function loadWatch(){try{
- const j=await watchTopicJson("beit-elwatan");const items=(j.items||[]).slice(0,10);if(!items.length)return;
+ const j=await watchTopicJson("beit-elwatan");const allItems=(j.items||[]);const items=allItems.slice(0,10);if(!items.length)return;
  const latest=latestWatchDate(j.items||[]);
  try{var __h=await watchHealth(); if(__h&&__h.checkedAt&&(!j.checkedAt||Date.parse(__h.checkedAt)>Date.parse(j.checkedAt))) j.checkedAt=__h.checkedAt;}catch(e){}
  const bar=document.createElement("div");bar.className="watchbar";
  // «جديد» = الأخبار اللي اتضافت بعد آخر مرة رامي فتح المتابعة، مش رقم ثابت من الملف
  const SK="rambo.watch.seen."+(j.topic||"beit-elwatan");let seen=0;try{seen=Number(localStorage.getItem(SK)||0)||0}catch(e){}
- const unseen=items.filter(x=>{const t=Date.parse(x.firstSeen||"")||0;return !seen||t>seen}).length;
+ // d186: العدّاد كان بيعد جوه أول ١٠ بس (حد العرض)، فكان بيسقّف الرقم على ١٠
+ // ويقول «جديد: ١٠» وفيه ١٨. دلوقتي بيعد على كل الأخبار، والعرض بس هو اللي ١٠.
+ const unseen=allItems.filter(x=>{const t=Date.parse(x.firstSeen||"")||0;return !seen||t>seen}).length;
  const cnt=seen?unseen:(j.newCount||0);
  const sp=document.createElement("span");sp.textContent="متابعة بيت الوطن | "+(cnt?"جديد: "+cnt:"مفيش جديد")+" | آخر تاريخ نشر: ";
  const day=document.createElement("bdi");day.dir="ltr";day.textContent=latest||"مش معروف";sp.appendChild(day);
