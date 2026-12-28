@@ -96,10 +96,12 @@ try {
     rawLinks: uniq.length,
     rawSample: uniq.slice(0, 12)
   };
+  log("عدد الأحكام: " + scc.length + " من " + uniq.length + " لينك في نتيجة البحث.");
+  /* d177: النجاح الفاضي أخطر من الفشل — قراءة حكم واحد من ٤٣ وكتابة الملف بنجاح بتبان شغل سليم.
+     فلو العدد أقل من ١٠ (القسم فيه ٤٣) بنفشل بصوت عالي ومش بنكتب أي ملف. */
+  if (scc.length < 10) die(5, "عدد الأحكام اللي اتقرت " + scc.length + " بس (المتوقع ٤٠+) — الصفحة اتغيّرت أو النتيجة مش كاملة. مش هكتب ملف ناقص وأقول عليه نجاح.");
   fs.mkdirSync("data", { recursive: true });
   fs.writeFileSync("data/portal-scc.json", JSON.stringify(out, null, 1));
-  log("عدد الأحكام: " + scc.length + " من " + uniq.length + " لينك في نتيجة البحث.");
-  if (!scc.length) die(5, "الصفحة رجعت من غير أي حكم دستوري — مش هكتب ملف فاضي وأقول عليه نجاح.");
 } catch (e) {
   die(6, "خطأ: " + String(e && e.message || e).slice(0, 300));
 } finally {
