@@ -1,0 +1,290 @@
+{
+ "updatedAt": "2026-12-28T06:05:53.509Z",
+ "workflow": "watch.yml",
+ "cron": "*/30 * * * *",
+ "count": 40,
+ "maxGapMin": 233,
+ "over60Min": 6,
+ "runs": [
+  {
+   "n": 376,
+   "at": "2026-12-26T14:58:24Z",
+   "status": "completed",
+   "conclusion": "success",
+   "gapMin": null
+  },
+  {
+   "n": 377,
+   "at": "2026-12-26T15:29:40Z",
+   "status": "completed",
+   "conclusion": "success",
+   "gapMin": 31
+  },
+  {
+   "n": 378,
+   "at": "2026-12-26T16:02:50Z",
+   "status": "completed",
+   "conclusion": "success",
+   "gapMin": 33
+  },
+  {
+   "n": 379,
+   "at": "2026-12-26T17:00:00Z",
+   "status": "completed",
+   "conclusion": "success",
+   "gapMin": 57
+  },
+  {
+   "n": 380,
+   "at": "2026-12-26T17:30:19Z",
+   "status": "completed",
+   "conclusion": "success",
+   "gapMin": 30
+  },
+  {
+   "n": 381,
+   "at": "2026-12-26T18:28:19Z",
+   "status": "completed",
+   "conclusion": "success",
+   "gapMin": 58
+  },
+  {
+   "n": 382,
+   "at": "2026-12-26T19:13:46Z",
+   "status": "completed",
+   "conclusion": "success",
+   "gapMin": 45
+  },
+  {
+   "n": 383,
+   "at": "2026-12-26T19:57:09Z",
+   "status": "completed",
+   "conclusion": "success",
+   "gapMin": 43
+  },
+  {
+   "n": 384,
+   "at": "2026-12-26T20:27:15Z",
+   "status": "completed",
+   "conclusion": "success",
+   "gapMin": 30
+  },
+  {
+   "n": 385,
+   "at": "2026-12-26T21:00:19Z",
+   "status": "completed",
+   "conclusion": "success",
+   "gapMin": 33
+  },
+  {
+   "n": 386,
+   "at": "2026-12-26T21:58:15Z",
+   "status": "completed",
+   "conclusion": "success",
+   "gapMin": 58
+  },
+  {
+   "n": 387,
+   "at": "2026-12-26T22:29:16Z",
+   "status": "completed",
+   "conclusion": "success",
+   "gapMin": 31
+  },
+  {
+   "n": 388,
+   "at": "2026-12-26T23:00:11Z",
+   "status": "completed",
+   "conclusion": "success",
+   "gapMin": 31
+  },
+  {
+   "n": 389,
+   "at": "2026-12-26T23:55:26Z",
+   "status": "completed",
+   "conclusion": "success",
+   "gapMin": 55
+  },
+  {
+   "n": 390,
+   "at": "2026-12-27T00:37:09Z",
+   "status": "completed",
+   "conclusion": "success",
+   "gapMin": 42
+  },
+  {
+   "n": 391,
+   "at": "2026-12-27T01:47:29Z",
+   "status": "completed",
+   "conclusion": "success",
+   "gapMin": 70
+  },
+  {
+   "n": 392,
+   "at": "2026-12-27T02:39:35Z",
+   "status": "completed",
+   "conclusion": "success",
+   "gapMin": 52
+  },
+  {
+   "n": 393,
+   "at": "2026-12-27T03:40:51Z",
+   "status": "completed",
+   "conclusion": "success",
+   "gapMin": 61
+  },
+  {
+   "n": 394,
+   "at": "2026-12-27T04:40:26Z",
+   "status": "completed",
+   "conclusion": "success",
+   "gapMin": 60
+  },
+  {
+   "n": 395,
+   "at": "2026-12-27T05:35:38Z",
+   "status": "completed",
+   "conclusion": "success",
+   "gapMin": 55
+  },
+  {
+   "n": 396,
+   "at": "2026-12-27T06:37:43Z",
+   "status": "completed",
+   "conclusion": "success",
+   "gapMin": 62
+  },
+  {
+   "n": 397,
+   "at": "2026-12-27T07:44:54Z",
+   "status": "completed",
+   "conclusion": "success",
+   "gapMin": 67
+  },
+  {
+   "n": 398,
+   "at": "2026-12-27T08:35:29Z",
+   "status": "completed",
+   "conclusion": "success",
+   "gapMin": 51
+  },
+  {
+   "n": 399,
+   "at": "2026-12-27T09:28:14Z",
+   "status": "completed",
+   "conclusion": "success",
+   "gapMin": 53
+  },
+  {
+   "n": 400,
+   "at": "2026-12-27T10:08:43Z",
+   "status": "completed",
+   "conclusion": "success",
+   "gapMin": 40
+  },
+  {
+   "n": 401,
+   "at": "2026-12-27T10:58:58Z",
+   "status": "completed",
+   "conclusion": "success",
+   "gapMin": 50
+  },
+  {
+   "n": 402,
+   "at": "2026-12-27T11:37:25Z",
+   "status": "completed",
+   "conclusion": "success",
+   "gapMin": 38
+  },
+  {
+   "n": 403,
+   "at": "2026-12-27T12:34:05Z",
+   "status": "completed",
+   "conclusion": "success",
+   "gapMin": 57
+  },
+  {
+   "n": 404,
+   "at": "2026-12-27T13:39:31Z",
+   "status": "completed",
+   "conclusion": "success",
+   "gapMin": 65
+  },
+  {
+   "n": 405,
+   "at": "2026-12-27T14:26:35Z",
+   "status": "completed",
+   "conclusion": "success",
+   "gapMin": 47
+  },
+  {
+   "n": 406,
+   "at": "2026-12-27T14:59:22Z",
+   "status": "completed",
+   "conclusion": "success",
+   "gapMin": 33
+  },
+  {
+   "n": 407,
+   "at": "2026-12-27T15:31:19Z",
+   "status": "completed",
+   "conclusion": "success",
+   "gapMin": 32
+  },
+  {
+   "n": 408,
+   "at": "2026-12-27T16:26:50Z",
+   "status": "completed",
+   "conclusion": "success",
+   "gapMin": 56
+  },
+  {
+   "n": 409,
+   "at": "2026-12-27T17:01:35Z",
+   "status": "completed",
+   "conclusion": "success",
+   "gapMin": 35
+  },
+  {
+   "n": 410,
+   "at": "2026-12-27T17:56:17Z",
+   "status": "completed",
+   "conclusion": "success",
+   "gapMin": 55
+  },
+  {
+   "n": 411,
+   "at": "2026-12-27T18:30:47Z",
+   "status": "completed",
+   "conclusion": "success",
+   "gapMin": 35
+  },
+  {
+   "n": 412,
+   "at": "2026-12-27T19:29:10Z",
+   "status": "completed",
+   "conclusion": "success",
+   "gapMin": 58
+  },
+  {
+   "n": 413,
+   "at": "2026-12-27T20:01:50Z",
+   "status": "completed",
+   "conclusion": "success",
+   "gapMin": 33
+  },
+  {
+   "n": 414,
+   "at": "2026-12-27T20:59:31Z",
+   "status": "completed",
+   "conclusion": "success",
+   "gapMin": 58
+  },
+  {
+   "n": 415,
+   "at": "2026-12-28T00:52:47Z",
+   "status": "completed",
+   "conclusion": "success",
+   "gapMin": 233
+  }
+ ]
+}

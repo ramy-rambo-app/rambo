@@ -962,9 +962,16 @@ function watchDateInline(date){return date?"`"+date+"`":"مش معروف";}
 // ==== مخزن الأخبار: رامبو بيقرا من الملف، ويعرض آخر تحديث، ولو مفيش أخبار يقول كده (d150) ====
 // الفايدة: سرعة وثبات ومصدر موثّق ووقت جلب معروف — مش تخطي حجب.
 function watchFreshOf(checkedAt){
- var raw=String(checkedAt||"");var d=watchDate(raw.slice(0,10));
- var hours=null;try{if(raw){hours=(Date.now()-Date.parse(raw))/3600000}}catch(e){}
- return {text:(d?"آخر تحديث: "+d:"آخر تحديث: مش معروف"),date:d,hours:hours,stale:(hours!==null&&hours>24)};
+ var raw=String(checkedAt||"");var d=watchDate(raw.slice(0,10));var hm="";var hours=null;
+ try{var t=Date.parse(raw);if(raw&&Number.isFinite(t)){
+  hours=(Date.now()-t)/3600000;
+  var dt=new Date(t);
+  hm=("0"+dt.getHours()).slice(-2)+":"+("0"+dt.getMinutes()).slice(-2);
+  // التاريخ بالساعة المحلية بتاعة الجهاز، مش بتاعة الملف (UTC) — عشان اليوم والساعة ما يتناقضوش
+  d=("0"+dt.getDate()).slice(-2)+"-"+("0"+(dt.getMonth()+1)).slice(-2)+"-"+dt.getFullYear();
+ }}catch(e){}
+ var text=d?("آخر فحص: "+d+(hm?" · "+hm:"")):"آخر فحص: مش معروف";
+ return {text:text,date:d,time:hm,hours:hours,stale:(hours!==null&&hours>3)};
 }
 function watchDigestOf(j,w){
  j=j||{};var items=(j.items||[]).slice(0,5);
@@ -979,7 +986,8 @@ function watchDigestOf(j,w){
   digest+="\n\n• "+x.t+"\n     المصدر: "+(x.src||"")+" | تاريخ النشر: "+watchDateInline(watchDate(x.date))+((x.also&&x.also.length)?" · ونفس الخبر عند: "+x.also.map(function(a){return a.src}).join("، "):"");
   res.push({t:x.t,u:x.u,s:x.src,date:""});
  });
- if(fr.stale)digest+="\n\n(تنبيه: آخر فحص للمتابعة بقاله أكتر من يوم — الأخبار دي من آخر فحص مسجل، مش لحظية.)";
+ if(fr.stale){var age=fr.hours==null?"":" بقاله "+(fr.hours>=24?Math.floor(fr.hours/24)+" يوم":Math.max(1,Math.floor(fr.hours))+" ساعة");
+  digest+="\n\n(الأخبار متأخرة"+age+" — ده آخر فحص مسجل، مش لحظية. اتأكد من تاريخ النشر قبل ما تعتمد عليها.)";}
  digest+="\n\nدي الأخبار اللي متابعها، كل واحدة بمصدرها وتاريخها.";
  return {digest:digest,res:res,stories:items,stale:fr.stale,empty:false};
 }
@@ -2282,8 +2290,9 @@ async function loadWatch(){try{
  const sp=document.createElement("span");sp.textContent="متابعة بيت الوطن | "+(cnt?"جديد: "+cnt:"مفيش جديد")+" | آخر تاريخ نشر: ";
  const day=document.createElement("bdi");day.dir="ltr";day.textContent=latest||"مش معروف";sp.appendChild(day);
  // آخر فحص: بيفرّق بين «مفيش جديد» و«المتابعة واقفة» — من غيره الاتنين شكلهم واحد
- const chk=watchDate(String(j.checkedAt||"").slice(0,10));
- if(chk){const cs=document.createElement("span");cs.textContent=" | آخر فحص: ";const cb=document.createElement("bdi");cb.dir="ltr";cb.textContent=chk;sp.appendChild(cs);sp.appendChild(cb)}
+ const fr=watchFreshOf(j.checkedAt);
+ if(fr.date){const cs=document.createElement("span");cs.textContent=" | آخر فحص: ";const cb=document.createElement("bdi");cb.dir="ltr";cb.textContent=fr.date+(fr.time?" · "+fr.time:"");sp.appendChild(cs);sp.appendChild(cb)}
+ if(fr.stale){const cw=document.createElement("span");cw.textContent=" | الأخبار متأخرة";cw.style.cssText="color:#ffb347;font-weight:700";sp.appendChild(cw)}
  const b=document.createElement("button");b.textContent="اعرض";
  b.onclick=()=>{try{localStorage.setItem(SK,String(Date.now()))}catch(e){}let txt="متابعة بيت الوطن\nآخر تاريخ نشر: "+watchDateInline(latest)+"\n\n";
   items.forEach((x,i)=>{txt+=(i+1)+". "+x.t+"\n   المصدر: "+(x.src||"")+" | تاريخ النشر: "+watchDateInline(watchDate(x.date))+"\n"});
