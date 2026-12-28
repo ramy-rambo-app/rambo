@@ -242,6 +242,130 @@ async function dispatchWatch(env) {
   } catch (e) { return { ok: false, err: String((e && e.message) || e).slice(0, 80) }; }
 }
 
+
+/* ==== d185: النبضة جوه الـWorker نفسه — صفر اعتماد على GitHub Actions ====
+   السبب: جدولة GitHub `schedule` مش موثوقة (توثيقهم نفسه بيقول التشغيلات ممكن تترمي)،
+   والرقم قبل التغيير كان ٣٩ تشغيل من ٩٦ متوقع في ٤٨ ساعة = ٤١٪، وبعدها ٠ من ٨.
+   دلوقتي الفحص بيحصل هنا كل نص ساعة (موضوع واحد كل دورة بالتناوب)، والنتيجة في KV،
+   والواجهة بتقرا من `/watch/health` و`/watch/topic`. */
+const W_TOPICS = [
+  { id: "beit-elwatan", label: "بيت الوطن بالقاهرة الجديدة", match: /بيت\s*(?:ال)?وطن/,
+    queries: ['"بيت الوطن" التجمع الرابع', '"بيت الوطن" مرافق', 'بيت الوطن القاهرة الجديدة تخصيص'] },
+  { id: "parliament-eg", label: "مجلس النواب المصري",
+    match: /مجلس\s*النواب|مشروع\s*قانون|جلسه\s*النواب/,
+    drop: /مجلس\s*النواب\s*(ال)?(لبناني|العراقي|الكويتي|السعودي)/,
+    queries: ['"مجلس النواب" مصر', '"مجلس النواب" مشروع قانون', '"مجلس النواب" لجنة'] },
+  { id: "gold-dollar-eg", label: "أسعار الذهب والدولار في مصر",
+    match: /ذهب|دهب|دولار|عيار/, drop: /السعودي|الاماراتي|الكويتي|قطر/,
+    queries: ['سعر الذهب اليوم في مصر', 'سعر الدولار اليوم مقابل الجنيه المصري', 'اسعار الذهب عيار 21 اليوم'] },
+  { id: "realestate-eg", label: "العقارات والإيجارات في مصر",
+    match: /عقار|عقارات|شقق|ايجار|الاسكان|تمليك|متر\s*مربع/, drop: /السعودي|الاماراتي|الكويتي|دبي|الرياض/,
+    queries: ['اسعار العقارات في مصر اليوم', 'ايجار الشقق في مصر', 'الاسكان مصر وحدات'] }
+];
+const W_DAYS = 21;
+const W_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36";
+function wNorm(s) {
+  return String(s || "").toLowerCase().replace(/[إأآا]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه")
+    .replace(/[ًٌٍَُِّْـ]/g, "").replace(/[^\w\u0600-\u06FF]+/g, " ").trim();
+}
+function wKey(s) { return wNorm(s).slice(0, 60); }
+function wStrip(s) {
+  return String(s || "").replace(/<!\[CDATA\[|\]\]>/g, "").replace(/<[^>]+>/g, " ")
+    .replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+    .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/\s+/g, " ").trim();
+}
+function wItems(xml) {
+  const out = [];
+  for (const m of String(xml).matchAll(/<item>([\s\S]*?)<\/item>/g)) {
+    const b = m[1];
+    const t = wStrip((b.match(/<title>([\s\S]*?)<\/title>/) || [])[1]);
+    let u = wStrip((b.match(/<link>([\s\S]*?)<\/link>/) || [])[1]);
+    const p = wStrip((b.match(/<pubDate>([\s\S]*?)<\/pubDate>/) || [])[1]);
+    const src = wStrip((b.match(/<source[^>]*>([\s\S]*?)<\/source>/) || [])[1]);
+    const d = wStrip((b.match(/<description>([\s\S]*?)<\/description>/) || [])[1]).slice(0, 300);
+    const ts = p ? Date.parse(p) : NaN;
+    if (!t || !u) continue;
+    out.push({ t, u, src, s: d, ts: Number.isFinite(ts) ? ts : null });
+  }
+  return out;
+}
+async function wFeed(q) {
+  const url = "https://news.google.com/rss/search?q=" + encodeURIComponent(q) + "&hl=ar&gl=EG&ceid=EG:ar";
+  const r = await fetch(url, { headers: { "user-agent": W_UA } });
+  if (!r.ok) return [];
+  return wItems(await r.text());
+}
+/* المصدر لازم يجاوب فعلًا — لينك مش متأكد منه مش بيتعرض للمستخدم */
+async function wResolve(u) {
+  try {
+    const r = await fetch(u, { redirect: "follow", headers: { "user-agent": W_UA, "accept-language": "ar,en;q=0.8" }, signal: AbortSignal.timeout(12000) });
+    if (!r.ok) return null;
+    const b = await r.text();
+    if (b.length < 500) return null;
+    return r.url || u;
+  } catch (e) { return null; }
+}
+async function wTopic(env, topic, now) {
+  let prev = null;
+  try { if (env.PUSH) prev = await env.PUSH.get("watch:topic:" + topic.id, "json"); } catch (e) {}
+  if (!prev) {
+    try {
+      const r = await fetch("https://ramy-rambo-app.github.io/rambo/data/watch-" + topic.id + ".json", { cache: "no-store" });
+      if (r.ok) prev = await r.json();
+    } catch (e) {}
+  }
+  const items = (prev && Array.isArray(prev.items)) ? prev.items.slice() : [];
+  const seen = new Set(items.map(x => x.k));
+  let added = 0;
+  for (const q of topic.queries) {
+    let found = [];
+    try { found = await wFeed(q); } catch (e) { continue; }
+    for (const it of found) {
+      const hay = wNorm(it.t + " " + (it.s || ""));
+      if (topic.match && !topic.match.test(hay)) continue;
+      if (topic.drop && topic.drop.test(wNorm(it.t))) continue;
+      if (it.ts && now - it.ts > W_DAYS * 86400000) continue;
+      const k = wKey(it.t);
+      if (!k || seen.has(k)) continue;
+      seen.add(k);
+      const fin = await wResolve(it.u);
+      if (!fin) continue;
+      let host = "";
+      try { host = new URL(fin).hostname.replace(/^www\./, ""); } catch (e) {}
+      items.push({ k, t: it.t.slice(0, 220), u: fin, src: host || it.src, date: it.ts ? new Date(it.ts).toISOString().slice(0, 10) : "", firstSeen: new Date(now).toISOString(), priority: 2 });
+      added++;
+    }
+  }
+  items.sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+  const out = {
+    topic: topic.id, label: topic.label,
+    updatedAt: added ? new Date(now).toISOString() : ((prev && prev.updatedAt) || null),
+    checkedAt: new Date(now).toISOString(),
+    newCount: added, totalCount: items.length, items: items.slice(0, 60), source: "worker"
+  };
+  try { if (env.PUSH) await env.PUSH.put("watch:topic:" + topic.id, JSON.stringify(out)); } catch (e) {}
+  return out;
+}
+async function wRun(env) {
+  const now = Date.now();
+  const slot = Math.floor(now / (30 * 60000));
+  const topic = W_TOPICS[slot % W_TOPICS.length];
+  let res = { id: topic.id, added: 0, total: 0, err: null };
+  try {
+    const t = await wTopic(env, topic, now);
+    res = { id: topic.id, added: t.newCount, total: t.totalCount, err: null };
+  } catch (e) { res.err = String((e && e.message) || e).slice(0, 120); }
+  const topics = [];
+  for (const t of W_TOPICS) {
+    let v = null;
+    try { if (env.PUSH) v = await env.PUSH.get("watch:topic:" + t.id, "json"); } catch (e) {}
+    topics.push({ id: t.id, total: v ? v.totalCount : null, new: v ? v.newCount : null });
+  }
+  const health = { checkedAt: new Date(now).toISOString(), topics, source: "worker", last: res };
+  try { if (env.PUSH) await env.PUSH.put("watch:health", JSON.stringify(health)); } catch (e) {}
+  return health;
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
@@ -250,9 +374,24 @@ export default {
     if (o && !ALLOW.some(a => o === a || o.startsWith(a + ":"))) return json(req, { error: "forbidden" }, 403);
     if (url.pathname === "/" || url.pathname === "/ping") return json(req, { ok: true, name: "rambo-ai", v: VER });
     if (url.pathname === "/cronstate" && req.method === "GET") {
-      let st = null;
+      let st = null, wh = null;
       try { if (env.PUSH) st = await env.PUSH.get("cron:watch:last", "json"); } catch (e) {}
-      return json(req, { has_token: !!String((env && env.GH_TOKEN) || ""), last: st });
+      try { if (env.PUSH) wh = await env.PUSH.get("watch:health", "json"); } catch (e) {}
+      return json(req, { has_token: !!String((env && env.GH_TOKEN) || ""), last: st, watch: wh });
+    }
+    if (url.pathname === "/watch/health" && req.method === "GET") {
+      let h = null;
+      try { if (env.PUSH) h = await env.PUSH.get("watch:health", "json"); } catch (e) {}
+      if (!h) return json(req, { error: "no heartbeat yet" }, 404);
+      return json(req, h);
+    }
+    if (url.pathname === "/watch/topic" && req.method === "GET") {
+      const id = String(url.searchParams.get("id") || "");
+      if (!/^[a-z0-9-]{3,30}$/.test(id)) return json(req, { error: "bad id" }, 400);
+      let t = null;
+      try { if (env.PUSH) t = await env.PUSH.get("watch:topic:" + id, "json"); } catch (e) {}
+      if (!t) return json(req, { error: "not found" }, 404);
+      return json(req, t);
     }
     if (url.pathname === "/stats" && req.method === "GET") {
       const d = String(url.searchParams.get("day") || new Date(Date.now() + 2 * 3600 * 1000).toISOString().slice(0, 10));
@@ -634,15 +773,18 @@ export default {
     }
   },
   async scheduled(event, env) {
-    /* قفل بسيط: لو آخر نداء نجح في آخر ٢٠ دقيقة، مانناديش تاني —
-       عشان لو الـcron اتنادى مرتين ورا بعض مايبقاش فيه run‑ات متداخلة على نفس الكوميت. */
-    let last = null;
-    try { if (env.PUSH) last = await env.PUSH.get("cron:watch:last", "json"); } catch (e) {}
-    if (last && last.ok && last.at && (Date.now() - Date.parse(last.at)) < 20 * 60 * 1000) {
-      try { if (env.PUSH) await env.PUSH.put("cron:watch:skipped", JSON.stringify({ at: new Date().toISOString(), because: last.at })); } catch (e) {}
-      return;
-    }
-    const r = await dispatchWatch(env);
-    try { if (env.PUSH) await env.PUSH.put("cron:watch:last", JSON.stringify({ at: new Date().toISOString(), cron: (event && event.cron) || "", ...r })); } catch (e) {}
+    /* d185: الفحص نفسه بيحصل هنا. مفيش نداء لـGitHub Actions خلاص. */
+    const at = new Date().toISOString();
+    let out = null, err = null;
+    try { out = await wRun(env); } catch (e) { err = String((e && e.message) || e).slice(0, 140); }
+    try {
+      if (env.PUSH) await env.PUSH.put("cron:watch:last", JSON.stringify({
+        at, cron: (event && event.cron) || "", ok: !err,
+        checkedAt: out && out.checkedAt || null,
+        topic: out && out.last ? out.last.id : null,
+        added: out && out.last ? out.last.added : null,
+        err: err || (out && out.last && out.last.err) || null
+      }));
+    } catch (e) {}
   }
 };

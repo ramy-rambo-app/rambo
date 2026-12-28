@@ -1003,20 +1003,26 @@ function watchDigestOf(j,w){
 /* d182: «آخر فحص» لازم يكون وقت الفحص الحقيقي، مش وقت آخر كوميت خبر.
    الملفات watch-*.json بتتكتب بس لما فيه جديد، فكان الإنذار بيصرخ وإحنا لسه فاحصين. */
 var WH=null;
+/* d185: النبضة بقت من الـWorker نفسه (مش GitHub Actions). بنقرا منه الأول،
+   ولو ما ردّش بنرجع للملفات على Pages — عشان لو الـWorker وقع مايبقاش الشريط فاضي. */
+async function watchHealthJson(){
+ try{const r=await fetch(CF+"/watch/health?ts="+Date.now(),{cache:"no-store"});if(r.ok)return await r.json()}catch(e){}
+ const r=await fetch("data/watch-health.json?ts="+Date.now(),{cache:"no-store"});if(!r.ok)throw new Error("no health");return await r.json();
+}
+async function watchTopicJson(id){
+ try{const r=await fetch(CF+"/watch/topic?id="+encodeURIComponent(id)+"&ts="+Date.now(),{cache:"no-store"});if(r.ok)return await r.json()}catch(e){}
+ const r=await fetch("data/watch-"+id+".json?ts="+Date.now(),{cache:"no-store"});if(!r.ok)throw new Error("no topic");return await r.json();
+}
 async function watchHealth(){
  if(WH!==null) return WH;
- try{
-  var r=await fetch("data/watch-health.json?ts="+Date.now(),{cache:"no-store"});
-  WH=r.ok?await r.json():false;
- }catch(e){ WH=false; }
+ try{ WH=await watchHealthJson(); }catch(e){ WH=false; }
  return WH;
 }
 async function watchFirst(q){
  for(const w of WATCH_TOPICS){
   if(!w.re.test(q||""))continue;
   try{
-   const r=await fetch("data/watch-"+w.id+".json?ts="+Date.now(),{cache:"no-store"});if(!r.ok)continue;
-   const j=await r.json();
+   const j=await watchTopicJson(w.id);
    try{var h=await watchHealth(); if(h&&h.checkedAt&&(!j.checkedAt||Date.parse(h.checkedAt)>Date.parse(j.checkedAt))) j.checkedAt=h.checkedAt;}catch(e){}
    const dg=watchDigestOf(j,w);
    return {digest:dg.digest,res:dg.res,stories:dg.stories,scan:null,note:"من ملف المتابعة جوه التطبيق ("+(j.totalCount||dg.stories.length)+" خبر).",today:todayAr(),generic:false,fromWatch:true};
@@ -2339,8 +2345,7 @@ $("bClr").onclick=()=>{if($("bClr").dataset.s){CH=[];S.cur=null;save();render();
 addEventListener("offline",()=>hint("مفيش إنترنت. رامبو أونلاين محتاج نت. "));
 fixVerDates(["verLine","verSet"]);
 async function loadWatch(){try{
- const r=await fetch("data/watch-beit-elwatan.json?ts="+Date.now(),{cache:"no-store"});if(!r.ok)return;
- const j=await r.json();const items=(j.items||[]).slice(0,10);if(!items.length)return;
+ const j=await watchTopicJson("beit-elwatan");const items=(j.items||[]).slice(0,10);if(!items.length)return;
  const latest=latestWatchDate(j.items||[]);
  try{var __h=await watchHealth(); if(__h&&__h.checkedAt&&(!j.checkedAt||Date.parse(__h.checkedAt)>Date.parse(j.checkedAt))) j.checkedAt=__h.checkedAt;}catch(e){}
  const bar=document.createElement("div");bar.className="watchbar";
