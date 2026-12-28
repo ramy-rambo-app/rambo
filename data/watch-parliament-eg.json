@@ -1,9 +1,9 @@
 {
  "topic": "parliament-eg",
  "label": "مجلس النواب المصري",
- "updatedAt": "2026-12-28T00:53:03.235Z",
- "checkedAt": "2026-12-28T00:53:03.235Z",
- "newCount": 4,
+ "updatedAt": "2026-12-28T07:42:29.158Z",
+ "checkedAt": "2026-12-28T07:42:29.158Z",
+ "newCount": 5,
  "totalCount": 25,
  "items": [
   {
@@ -53,6 +53,10 @@
     {
      "src": "وكالة رم للأنباء",
      "u": "https://www.rumonline.net/article/786723"
+    },
+    {
+     "src": "egyptke.com",
+     "u": "https://www.egyptke.com/314537"
     }
    ]
   },
