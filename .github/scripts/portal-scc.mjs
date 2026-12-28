@@ -9,7 +9,8 @@ const SEARCH = BASE + "/GeneralSearch/Result?tabId=dostoria&isG=true&searchText=
 const U = process.env.PORTAL_USER, P = process.env.PORTAL_PASS;
 
 const log = (...a) => console.log(...a);           /* ممنوع أي طباعة لبيانات الدخول */
-const die = (code, msg) => { console.error(msg); process.exit(code); };
+/* ::error:: بيخلي سبب الفشل يظهر في annotations بتاع الـrun — من غير ما ندخل نقرا اللوجز. */
+const die = (code, msg) => { console.log("::error::" + String(msg).replace(/\n/g, " ")); console.error(msg); process.exit(code); };
 
 if (!U || !P) die(2, "الأسرار PORTAL_USER / PORTAL_PASS مش متظبطة في الريبو.");
 
