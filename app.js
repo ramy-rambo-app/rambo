@@ -1077,6 +1077,38 @@ function lcLookup(q){
   for(const e of LC.entries){ for(const t of (e.topics||[])){ try{ if(new RegExp(t).test(n)) return e }catch(err){} } }
   return null;
 }
+/* d179: مرجع أحكام المحكمة الدستورية العليا — قائمة ٢٠٩ حكم (رقم/سنة/درجة/مصدر/لينك) من البوابة القانونية.
+   الرد من القائمة بمصدره ولينكه قبل أي نداء موديل، والنص الكامل مش محفوظ عندنا — اللينك هو المرجع. */
+var SCC=null;
+function sccNum(s){return String(s||"").replace(/[\u0660-\u0669]/g,function(d){return String(d.charCodeAt(0)-0x0660)}).replace(/[\u06F0-\u06F9]/g,function(d){return String(d.charCodeAt(0)-0x06F0)})}
+async function sccLoad(){
+ if(SCC) return SCC;
+ try{
+  var v="1"; try{var m=document.querySelector('meta[name=rambo-ver]'); if(m&&m.content) v=m.content}catch(e){}
+  var r=await fetch("data/corpus-scc.json?v="+encodeURIComponent(v),{cache:"no-store"});
+  if(r.ok) SCC=await r.json();
+ }catch(e){}
+ return SCC;
+}
+function sccAsk(q){
+ var n=sccNum(q);
+ if(!/دستوري|الدستوريه|الدستورية/.test(n)) return false;
+ if(!/حكم|احكام|أحكام|قرار/.test(n)) return false;
+ return /رقم\s*[0-9]{1,4}/.test(n) && /لسن[هة]/.test(n);
+}
+function sccFind(q){
+ if(!SCC||!SCC.items) return null;
+ var n=sccNum(q);
+ var m=n.match(/رقم\s*([0-9]{1,4})\s*لسن[هة]\s*([0-9]{1,3})/);
+ if(!m) return null;
+ var num=String(+m[1]), yr=String(+m[2]);
+ for(var i=0;i<SCC.items.length;i++){var it=SCC.items[i]; if(String(+it.n)===num&&String(+it.y)===yr) return it;}
+ return null;
+}
+function sccAnswer(it){
+ return "**حكم المحكمة الدستورية العليا رقم "+it.n+" لسنة "+it.y+"** — "+it.k+"\n\nالمصدر: "+it.s+"\nالنص الكامل على البوابة: "+it.u+"\n\n(عندي المرجع في قائمة "+(SCC&&SCC.count?SCC.count:209)+" حكم؛ النص نفسه مش محفوظ عندي — اللينك هو المرجع، افتحه من البوابة.)";
+}
+var SCC_MISS="مش عندي المرجع ده في قائمة أحكام المحكمة الدستورية العليا اللي عندي (٢٠٩ حكم). مش هخمّن رقم ولا سنة — دوّر عليه في البوابة القانونية، أو ابعتلي رقم الحكم والسنة زي ما هما مكتوبين في الحكم.";
 /* d169: السؤال بيطلب رقم مالي (أجر/راتب/تأمينات/ضريبة/اشتراك) ومفيش بند متحقق → رفض صريح بدل رقم من ذاكرة الموديل.
    السؤال المفاهيمي (فرق/معنى/امتى/ليه) مبيتوقفش — الرفض للأرقام بس. */
 function numAsk(q){
@@ -1109,6 +1141,15 @@ async function send(text,imgData,opts){
        c1.m.push({r:"assistant",c:"عندي البند ده في القائمة، بس **لسه مش متحقق من نص رسمي** — ومش هقولك رقم قانون من غير مصدر.\n\nاللي محتاجه: النص الرسمي (جريدة رسمية أو موقع الوزارة) عشان أتأكد من الرقم والسنة، وبعدها يتكتب هنا ويتقال."});
      }
      render(); return;
+   }
+  }catch(e){}
+  /* d179: سؤال عن حكم دستوري برقم وسنة → المرجع واللينك من القائمة، من غير موديل */
+  try{
+   var __qs=String(text||"");
+   if(!__isTask && sccAsk(__qs)){
+     await sccLoad();
+     var __hit=sccFind(__qs);
+     var cS=cur(); cS.m.push({r:"user",c:__qs}); cS.m.push({r:"assistant",c:__hit?sccAnswer(__hit):SCC_MISS}); render(); return;
    }
   }catch(e){}
   /* d159: لو الحصة خلصت (المسار البديل شغال) والسؤال قانوني/مالي → نرفض قبل أي نداء */
