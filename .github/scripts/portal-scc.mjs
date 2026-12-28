@@ -5,7 +5,7 @@ import puppeteer from "puppeteer";
 
 const BASE = "https://elpai.idsc.gov.eg";
 const LOGIN = BASE + "/Identity/Account/Login";
-const SEARCH = BASE + "/GeneralSearch/SearchResultCategory?searchText=" + encodeURIComponent("أحكام المحكمة الدستورية العليا");
+const SEARCH = BASE + "/GeneralSearch/Result?tabId=dostoria&isG=true&searchText=" + encodeURIComponent("أحكام المحكمة الدستورية العليا");
 const U = process.env.PORTAL_USER, P = process.env.PORTAL_PASS;
 
 const log = (...a) => console.log(...a);           /* ممنوع أي طباعة لبيانات الدخول */
@@ -61,11 +61,26 @@ try {
   await page.goto(SEARCH, { waitUntil: "networkidle2", timeout: 90000 }).catch(() => {});
   await new Promise(r => setTimeout(r, 5000));
   const items = await page.evaluate(() => {
+    /* كل حكم = div.card.item فيه عنوان .line-h.blue-text + حقول .row.line-h (سنة الاصدار / الرقم / درجة التشريع / المصدر) */
     const out = [];
-    document.querySelectorAll("a[href]").forEach(a => {
-      const t = (a.innerText || "").replace(/\s+/g, " ").trim();
-      const h = a.getAttribute("href") || "";
-      if (t.length > 8 && /\/(Item|Details|Legislations|Library)\//i.test(h)) out.push({ title: t, url: new URL(h, location.origin).href });
+    document.querySelectorAll("div.card.item").forEach(card => {
+      const titleEl = card.querySelector(".line-h.blue-text, .blue-text.fw-bold");
+      const title = (titleEl ? titleEl.innerText : card.innerText || "").replace(/\s+/g, " ").trim();
+      const f = {};
+      card.querySelectorAll(".row.line-h").forEach(r => {
+        const lbl = (r.querySelector("label") || {}).innerText || "";
+        const val = (r.querySelector("span") || {}).innerText || "";
+        if (lbl && val) f[lbl.replace(/\s+/g, " ").trim().replace(":", "")] = val.trim();
+      });
+      const more = card.querySelector("a[href]");
+      out.push({
+        title: title.slice(0, 300),
+        year: f["سنة الاصدار"] || "",
+        number: f["الرقم"] || "",
+        kind: f["درجة التشريع"] || "",
+        source: f["المصدر"] || "",
+        url: more ? new URL(more.getAttribute("href"), location.origin).href : ""
+      });
     });
     return out;
   });
