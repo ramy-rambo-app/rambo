@@ -60,7 +60,10 @@ try {
   log("دخلت. الصفحة: " + url);
 
   await page.goto(SEARCH, { waitUntil: "networkidle2", timeout: 90000 }).catch(() => {});
-  await new Promise(r => setTimeout(r, 5000));
+  /* النتايج بتتحمّل بـAJAX — بنستنى الكروت نفسها وفلتر السنين بدل رقم ثابت بالثانية. */
+  await page.waitForSelector("div.card.item", { timeout: 45000 }).catch(() => {});
+  await page.waitForSelector('input[id^="DostoriaIssueYear_"]', { timeout: 20000 }).catch(() => {});
+  await new Promise(r => setTimeout(r, 1500));
   /* d178: صفحة النتائج بتحمّل ٢٠ نتيجة في المرة، والباقي بييجي لما تنزل لآخر #DOST-TAM.
      الرقم الحقيقي بيقوله الموقع نفسه: dostoriaCount في بياناته (ولافتة التاب «احكام الدستورية العليا (43)»). */
   const total = await page.evaluate(() => {
