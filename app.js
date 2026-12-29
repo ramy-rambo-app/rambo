@@ -653,8 +653,10 @@ async function researchContext(q,d){
    }
    if(j&&j.text&&String(j.text).length>200){
     const txt=decodeEnt(String(j.text));
-    if(jsShellText(pageClean(txt)))return {text:"",js:true};
-    return {text:pageSlice(txt,2600,1400),js:false}}}catch(e){}
+    /* d189: مسار سيرفر رامبو كان بيفحص «جافاسكريبت» بس ومش بيفحص حيطة الدخول،
+       فصفحة زي x.com كانت بتعدّي كنص عادي وتوصل للمستخدم بالرسالة العامة.
+       دلوقتي بيمر على نفس readPage اللي بتفهم الاتنين. */
+    return readPage(txt,2600,1400)}}catch(e){}
   return {text:"",js:jsSeen}};
  // سقف زمني على المرحلة كلها: أي صفحة تعلّق، بنكمل بالباقي بدل ما المستخدم يستنى من غير نهاية
  const readAll=list=>Promise.all(list.map(readOne));
