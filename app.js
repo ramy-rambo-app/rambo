@@ -1262,12 +1262,15 @@ async function send(text,imgData,opts){
         («JavaScript is not available») فبتعدّي كنص، والمستخدم ياخد الرسالة العامة.
         دلوقتي: لو النص رفيع، بنسأل سيرفر رامبو كمان، وحيطة الجافاسكريبت بتغلب. */
      let r=readPage(await jina(u,15000),6000,3000);
-     if(!r.text||String(r.text).length<400){
-      try{const rr=await post(CF+"/fetch",{url:u},null,9000);const j=await rr.json();
-       if(j&&j.text&&String(j.text).length>200){const pr=readPage(decodeEnt(String(j.text)),6000,3000);
-        if(pr.js)r={text:"",js:true};else if(pr.text&&String(pr.text).length>String(r.text||"").length)r=pr}
-      }catch(e){}
-     }
+     /* d189 (5.117): بنسأل سيرفر رامبو في كل لينك، مش بس لما النص يبقى رفيع —
+        لأن Jina بيرجّع صفحة الدخول كنص طويل، والشرط القديم كان بيخلّي الفحص ما يحصلش.
+        وأي ظهور لعبارة الجافاسكريبت من أي مسار بيغلب. */
+     let jsShell=false;
+     try{const rr=await post(CF+"/fetch",{url:u},null,9000);const j=await rr.json();
+      if(j&&j.text&&String(j.text).length>200){const pr=readPage(decodeEnt(String(j.text)),6000,3000);
+       if(pr.js)jsShell=true;else if(pr.text&&String(pr.text).length>String(r.text||"").length)r=pr}
+     }catch(e){}
+     if(jsShell)r={text:"",js:true};
      if(!r.text){failed++;if(r.js)js++;continue}add+="\n\n--- محتوى "+u+" ---\n"+r.text;linkSrc.push({u:u})}catch(e){failed++}}
     if(!linkSrc.length){const lm=unreadPage(js===urls.length);setA(d,lm);c.m.push({r:"assistant",c:lm});save();return}
     partialRead=failed>0;
