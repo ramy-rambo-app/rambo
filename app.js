@@ -1276,7 +1276,7 @@ async function send(text,imgData,opts){
         const f=new File([arr],"doc.pdf",{type:"application/pdf"});
         const ex=await extractFile(f,null,null,{});
         const ptxt=(ex&&ex.pages||[]).map(function(pp){return pp.text}).join("\n").trim();
-        if(ptxt&&ptxt.length>60)r={text:pageSlice(ptxt,6000,3000),js:false};
+        if(ptxt&&ptxt.length>20)r={text:pageSlice(ptxt,6000,3000),js:false};
        }catch(e){}
       }
       if(j&&j.text&&String(j.text).length>200){const pr=readPage(decodeEnt(String(j.text)),6000,3000);
