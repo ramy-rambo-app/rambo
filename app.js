@@ -1270,6 +1270,15 @@ async function send(text,imgData,opts){
         و«حيطة الجافاسكريبت» بس هي اللي بتغلب. */
      let jsShell=false;
      try{const rr=await post(CF+"/fetch",{url:u},null,9000);const j=await rr.json();
+      /* d190: لينك PDF ملزوق — نفس مسار البحث اللي بيفكّ PDF موجود، فبنوصّله هنا كمان */
+      if(j&&j.pdf&&j.b64){
+       try{const bin=atob(j.b64);const arr=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)arr[i]=bin.charCodeAt(i);
+        const f=new File([arr],"doc.pdf",{type:"application/pdf"});
+        const ex=await extractFile(f,null,null,{});
+        const ptxt=(ex&&ex.pages||[]).map(function(pp){return pp.text}).join("\n").trim();
+        if(ptxt&&ptxt.length>60)r={text:pageSlice(ptxt,6000,3000),js:false};
+       }catch(e){}
+      }
       if(j&&j.text&&String(j.text).length>200){const pr=readPage(decodeEnt(String(j.text)),6000,3000);
        if(pr.js)jsShell=true;else if(!r.text&&pr.text)r=pr}
      }catch(e){}
