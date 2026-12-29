@@ -1257,7 +1257,18 @@ async function send(text,imgData,opts){
    if(uq.length<400&&(BOOKRE.test(uq)||MONEYMV.test(uq))&&!HOWTO.test(uq)){const bm="أنا مش بقدر أحجز ولا أدفع حاجة بنفسي — مفيش عندي وسيلة دفع أو حجز. اللي أقدر أعمله إني أدورلك على الخيارات والأسعار والمواعيد، وتنت تحجز وتدفع من الموقع أو التطبيق بنفسك. تحب أدورلك؟";setA(d,bm);c.m.push({r:"assistant",c:bm});save();return}
    // read links the user pasted
    const urls=(uq.match(/https?:\/\/[^\s]+/g)||[]).slice(0,2);
-   if(urls.length&&!cur().priv){setA(d,"بقرا اللينك... ");let add="",failed=0,js=0;for(const u of urls){try{const r=readPage(await jina(u,15000),6000,3000);if(!r.text){failed++;if(r.js)js++;continue}add+="\n\n--- محتوى "+u+" ---\n"+r.text;linkSrc.push({u:u})}catch(e){failed++}}
+   if(urls.length&&!cur().priv){setA(d,"بقرا اللينك... ");let add="",failed=0,js=0;for(const u of urls){try{
+     /* d189: اللينك الملزوق كان بيمر على Jina بس. صفحة زي x.com بترجع من Jina سطرين
+        («JavaScript is not available») فبتعدّي كنص، والمستخدم ياخد الرسالة العامة.
+        دلوقتي: لو النص رفيع، بنسأل سيرفر رامبو كمان، وحيطة الجافاسكريبت بتغلب. */
+     let r=readPage(await jina(u,15000),6000,3000);
+     if(!r.text||String(r.text).length<400){
+      try{const rr=await post(CF+"/fetch",{url:u},null,9000);const j=await rr.json();
+       if(j&&j.text&&String(j.text).length>200){const pr=readPage(decodeEnt(String(j.text)),6000,3000);
+        if(pr.js)r={text:"",js:true};else if(pr.text&&String(pr.text).length>String(r.text||"").length)r=pr}
+      }catch(e){}
+     }
+     if(!r.text){failed++;if(r.js)js++;continue}add+="\n\n--- محتوى "+u+" ---\n"+r.text;linkSrc.push({u:u})}catch(e){failed++}}
     if(!linkSrc.length){const lm=unreadPage(js===urls.length);setA(d,lm);c.m.push({r:"assistant",c:lm});save();return}
     partialRead=failed>0;
     lastUser.content+=add+"\n\n(المطلوب منك: لخّص من محتوى الصفحة اللي فوق بس. ممنوع تضيف أسباب أو تفاصيل أو نتايج مش مكتوبة فيها، ولو حاجة مهمة مش موجودة فيها قول إنها مش مذكورة في الخبر.)"}
