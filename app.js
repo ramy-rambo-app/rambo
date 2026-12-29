@@ -639,8 +639,11 @@ async function researchContext(q,d){
  d&&setA(d,"لقيت "+res.length+" نتايج، بتأكد من أهم ٣ صفحات... ");
  const cand=res.slice(0,3);
  const readOne=async r=>{
-  let jsSeen=false;
-  try{const t=decodeEnt(await jina(r.u,12000));const pg=readPage(t);if(pg.text)return pg;if(pg.js)jsSeen=true}catch(e){}
+  /* d189: الترتيب كان بيخلي Jina يحسم الأول — فصفحة زي x.com كان Jina بيرجّع
+     شوية نص (سطرين) فيعدّي، وإحنا مش بنشوف إن سيرفر رامبو شاف «JavaScript is not available».
+     القاعدة الجديدة: حيطة الجافاسكريبت حقيقة قاطعة، فتغلب أي نص جزئي. */
+  let jsSeen=false,jinaText="";
+  try{const t=decodeEnt(await jina(r.u,12000));const pg=readPage(t);if(pg.text)jinaText=pg.text;if(pg.js)jsSeen=true}catch(e){}
   // مسار تاني مستقل: قراءة الصفحة من سيرفر رامبو بدل Jina
   try{const rr=await post(CF+"/fetch",{url:r.u},null,9000);const j=await rr.json();
    if(j&&j.pdf&&j.b64){
@@ -653,10 +656,10 @@ async function researchContext(q,d){
    }
    if(j&&j.text&&String(j.text).length>200){
     const txt=decodeEnt(String(j.text));
-    /* d189: مسار سيرفر رامبو كان بيفحص «جافاسكريبت» بس ومش بيفحص حيطة الدخول،
-       فصفحة زي x.com كانت بتعدّي كنص عادي وتوصل للمستخدم بالرسالة العامة.
-       دلوقتي بيمر على نفس readPage اللي بتفهم الاتنين. */
-    return readPage(txt,2600,1400)}}catch(e){}
+    const pg=readPage(txt,2600,1400);
+    if(pg.js)return {text:"",js:true};
+    if(!jinaText&&pg.text)jinaText=pg.text}}catch(e){}
+  if(jinaText)return {text:jinaText,js:false};
   return {text:"",js:jsSeen}};
  // سقف زمني على المرحلة كلها: أي صفحة تعلّق، بنكمل بالباقي بدل ما المستخدم يستنى من غير نهاية
  const readAll=list=>Promise.all(list.map(readOne));
