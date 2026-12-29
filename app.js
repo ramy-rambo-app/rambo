@@ -1265,10 +1265,13 @@ async function send(text,imgData,opts){
      /* d189 (5.117): بنسأل سيرفر رامبو في كل لينك، مش بس لما النص يبقى رفيع —
         لأن Jina بيرجّع صفحة الدخول كنص طويل، والشرط القديم كان بيخلّي الفحص ما يحصلش.
         وأي ظهور لعبارة الجافاسكريبت من أي مسار بيغلب. */
+     /* d189 (5.118): شيلنا قاعدة «الأطول يفوز» — كانت بتستبدل مقال Jina الحقيقي
+        بصفحة حجب طويلة. سيرفر رامبو بقى مصدر بديل بس لما Jina مايجيبش نص،
+        و«حيطة الجافاسكريبت» بس هي اللي بتغلب. */
      let jsShell=false;
      try{const rr=await post(CF+"/fetch",{url:u},null,9000);const j=await rr.json();
       if(j&&j.text&&String(j.text).length>200){const pr=readPage(decodeEnt(String(j.text)),6000,3000);
-       if(pr.js)jsShell=true;else if(pr.text&&String(pr.text).length>String(r.text||"").length)r=pr}
+       if(pr.js)jsShell=true;else if(!r.text&&pr.text)r=pr}
      }catch(e){}
      if(jsShell)r={text:"",js:true};
      if(!r.text){failed++;if(r.js)js++;continue}add+="\n\n--- محتوى "+u+" ---\n"+r.text;linkSrc.push({u:u})}catch(e){failed++}}
