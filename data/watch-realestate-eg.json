@@ -1,8 +1,8 @@
 {
  "topic": "realestate-eg",
  "label": "العقارات والإيجارات في مصر",
- "updatedAt": "2026-12-30T10:33:58.233Z",
- "checkedAt": "2026-12-30T10:33:58.233Z",
+ "updatedAt": "2026-12-30T17:58:28.024Z",
+ "checkedAt": "2026-12-30T17:58:28.024Z",
  "newCount": 5,
  "totalCount": 28,
  "items": [
@@ -49,7 +49,12 @@
    "date": "2026-12-29",
    "firstSeen": "2026-12-30T10:33:58.233Z",
    "priority": 2,
-   "also": []
+   "also": [
+    {
+     "src": "إرم بزنس",
+     "u": "https://www.erembusiness.com/realestate/zmzda8z"
+    }
+   ]
   },
   {
    "k": "غلاء الشقق في مصر يرفع متوسط قرض شرائها الي 3 6 مليون جنيه في 2026",

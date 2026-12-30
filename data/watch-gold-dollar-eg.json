@@ -1,9 +1,9 @@
 {
  "topic": "gold-dollar-eg",
  "label": "أسعار الذهب والدولار في مصر",
- "updatedAt": "2026-12-30T10:33:58.233Z",
- "checkedAt": "2026-12-30T10:33:58.233Z",
- "newCount": 7,
+ "updatedAt": "2026-12-30T17:58:28.024Z",
+ "checkedAt": "2026-12-30T17:58:28.024Z",
+ "newCount": 8,
  "totalCount": 24,
  "items": [
   {
@@ -32,6 +32,10 @@
     {
      "src": "الوطن",
      "u": "https://www.elwatannews.com/news/details/8427557"
+    },
+    {
+     "src": "المصري اليوم",
+     "u": "https://www.almasryalyoum.com/news/details/4452888"
     }
    ]
   },
