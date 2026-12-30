@@ -1,4 +1,4 @@
-const VER = "4.20";
+const VER = "4.21";
 const ALLOW = ["https://ramy-rambo-app.github.io", "http://localhost", "null"];
 const TEXT_MODELS = {
   fast: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
@@ -163,6 +163,11 @@ async function bump(env, route, add) {
 }
 
 function aiQuota(e) { const m = String((e && e.message) || e || ""); return /neuron|allocation|quota|4006|capacity/i.test(m); }
+/* d191: آخر مرة الحصة المجانية خلصت — بنسجلها في KV وقت الحدوث، و/stats بيقراها من غير أي نداء موديل.
+   الفايدة: السؤال «الحصة خلصت الساعة كام؟» بيتجاوب برقم مقيس، مش بتخمين. */
+async function markQuota(env, route) {
+  try { if (env && env.PUSH) await env.PUSH.put("quota:last", JSON.stringify({ at: new Date().toISOString(), route: String(route || "") })); } catch (e) {}
+}
 
 
 /* ---------- RSS: قراءة feeds من السيرفر مباشرة (مش عبر Jina) ---------- */
@@ -471,6 +476,15 @@ export default {
       /* d181: «مفيش عدّاد» بتوحي إن اليوم فاضي. الصح: التسجيل ممكن يكون لسه ما اتكتبش (KV بيتأخر). */
       if (!Object.keys(out.routes).length) { out.note = "العدّاد مش مسجل لليوم ده (ممكن يكون لسه ما اتكتبش — KV بيتأخر شوية)"; out.counter_state = "not_recorded"; }
       else out.counter_state = "ok";
+      /* d191: حالة الحصة — قراءة بس، صفر نداء موديل. اليوم محسوب بتوقيت القاهرة زي باقي العدادات. */
+      try {
+        let q = null;
+        if (env.PUSH) q = await env.PUSH.get("quota:last", "json");
+        if (q && q.at) {
+          const qd = new Date(Date.parse(q.at) + 2 * 3600 * 1000).toISOString().slice(0, 10);
+          out.quota = { hit_today: qd === d, at: q.at, route: q.route || "", day: qd };
+        } else out.quota = { hit_today: false, note: "مفيش حصة خلصت متسجلة" };
+      } catch (e) { out.quota = { hit_today: null, error: "مقدرتش أقرا حالة الحصة" }; }
       return json(req, out);
     }
     if (req.method !== "POST") return json(req, { error: "post only" }, 405);
@@ -635,7 +649,7 @@ export default {
         let stream;
         try { stream = await env.AI.run(model, opts); }
         catch (e) {
-          if (aiQuota(e)) return json(req, { error: "الحصة اليومية المجانية خلصت", code: "quota" }, 429);
+          if (aiQuota(e)) { await markQuota(env, "chat"); return json(req, { error: "الحصة اليومية المجانية خلصت", code: "quota" }, 429); }
           return json(req, { error: "cf: " + String((e && e.message) || e).slice(0, 120) }, 502);
         }
         const dec = new TextDecoder(), enc = new TextEncoder();
@@ -666,7 +680,7 @@ export default {
         let r;
         try { r = await env.AI.run("@cf/openai/whisper-large-v3-turbo", (body.language === "auto" ? { audio } : { audio, language: body.language || "ar" })); }
         catch (e) {
-          if (aiQuota(e)) return json(req, { error: "الحصة اليومية المجانية خلصت", code: "quota" }, 429);
+          if (aiQuota(e)) { await markQuota(env, "stt"); return json(req, { error: "الحصة اليومية المجانية خلصت", code: "quota" }, 429); }
           return json(req, { error: "stt: " + String((e && e.message) || e).slice(0, 120) }, 502);
         }
         let t = String(r.text || "");

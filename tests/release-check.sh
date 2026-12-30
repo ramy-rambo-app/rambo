@@ -31,6 +31,7 @@ run "watch store check" node scripts/watch-store-check.mjs
 run "meet num check" node scripts/meet-num-check.mjs
 run "open dedupe check" node scripts/open-dedupe-check.mjs
 run "watch topics check" node scripts/watch-topics-check.mjs
+run "quota stat check" node scripts/quota-stat-check.mjs
 
 echo "── مسار الپايرول (٣ ملفات) ──"
 run "pipeline check" node tests/pipeline-check.mjs
