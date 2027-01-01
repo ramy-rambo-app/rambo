@@ -1,9 +1,9 @@
 {
  "topic": "parliament-eg",
  "label": "مجلس النواب المصري",
- "updatedAt": "2027-01-01T01:36:46.049Z",
- "checkedAt": "2027-01-01T01:36:46.049Z",
- "newCount": 6,
+ "updatedAt": "2027-01-01T08:53:54.784Z",
+ "checkedAt": "2027-01-01T08:53:54.784Z",
+ "newCount": 7,
  "totalCount": 38,
  "items": [
   {
@@ -29,7 +29,12 @@
    "date": "2026-12-31",
    "firstSeen": "2026-12-31T20:09:34.230Z",
    "priority": 2,
-   "also": []
+   "also": [
+    {
+     "src": "مصراوي",
+     "u": "https://www.masrawy.com/news/realestate-news/details/2027/1/1/3102264/%D9%85%D8%B4%D8%B1%D9%88%D8%B9-%D9%82%D8%A7%D9%86%D9%88%D9%86-%D9%84%D9%84%D8%AA%D8%B1%D8%AE%D9%8A%D8%B5-%D8%A7%D9%84%D9%85%D8%A4%D9%82%D8%AA-%D8%A8%D8%A5%D8%B6%D8%A7%D9%81%D8%A9-%D8%AF%D9%88%D8%B1-%D8%A3%D9%88-%D8%AF%D9%88%D8%B1%D9%8A%D9%86-%D9%84%D9%84%D9%85%D8%A8%D8%A7%D9%86%D9%8A-%D8%A8%D8%A7%D9%84%D9%85%D8%AF%D9%86-%D8%A7%D9%84%D8%AC%D8%AF%D9%8A%D8%AF%D8%A9"
+    }
+   ]
   },
   {
    "k": "هل يحق للنائب تسجيل اعتراضه علي مشروع قانون رسميا 3 مواد باللائحه تحدد حق الاعضاء",
@@ -53,6 +58,10 @@
     {
      "src": "المصري اليوم",
      "u": "https://www.almasryalyoum.com/news/details/4453207"
+    },
+    {
+     "src": "بوابة الوسط",
+     "u": "https://alwasat.ly/news/490290"
     }
    ]
   },
