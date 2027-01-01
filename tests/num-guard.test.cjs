@@ -79,6 +79,29 @@ async function runSend(query){
   assert.equal(r.calls,0);
   assert.match(r.ans,/٨٥٠٠/);
  });
+
+ /* d192: الأربعة اللي طلبها Main — البند المتحقق ما يمسكش سؤال مش بيطلب رقم */
+ r=await runSend('الحد الأدنى للأجور كام؟');
+ check('d192/١ «الحد الأدنى للأجور كام؟» → من الكورpus و٠ نداء',()=>{
+  assert.equal(r.calls,0,'المفروض مفيش نداء موديل');
+  assert.match(r.ans,/٨٥٠٠/);
+ });
+ r=await runSend('التأمينات كام؟');
+ check('d192/٢ «التأمينات كام؟» → من الكورpus و٠ نداء',()=>{
+  assert.equal(r.calls,0,'المفروض مفيش نداء موديل');
+  assert.match(r.ans,/٣٢٠٠/);
+ });
+ r=await runSend('قانون العمل ١٢ لسنة ٢٠٠٣');
+ check('d192/٣ «قانون العمل ١٢ لسنة ٢٠٠٣» → يرفض و٠ نداء',()=>{
+  assert.equal(r.calls,0,'المفروض مفيش نداء موديل');
+  assert.match(r.ans,/لسه مش متحقق من نص رسمي/);
+ });
+ r=await runSend('إزاي أحسب صافي راتبي بعد التأمينات والضرايب؟');
+ check('d192/٤ سؤال شرح → يروح للموديل مش للكورpus',()=>{
+  assert.equal(r.calls,1,'المفروض يروح للموديل');
+  assert.doesNotMatch(r.ans,/الحد الأدنى لأجر الاشتراك التأميني/,'الكورpus لسه بيمسك السؤال');
+  assert.equal(r.ans,'إجابة الموديل');
+ });
  console.log('\n'+(pass+fail)+' فحص · نجح '+pass+' · فشل '+fail);
  process.exit(fail?1:0);
 })();
