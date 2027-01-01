@@ -1153,6 +1153,7 @@ function numAsk(q){
 var NUM_MSG="الرقم ده بيتغير بقرار رسمي، ومش عندي نسخة متحققة منه. أتأكد من موقع الوزارة أو الجهاز المركزي للتنظيم والإدارة قبل ما تعتمد عليه.";
 async function send(text,imgData,opts){
   /* d161: الأرقام القانونية بتيجي من الكورpus المحلي بمصدرها — قبل أي نداء موديل */
+  var __leExtra=null;
   try{
    await lcLoad();
    var __q=String(text||"");
@@ -1161,7 +1162,7 @@ async function send(text,imgData,opts){
    var __le=__isTask?null:lcLookup(text);
    /* d192: البند المتحقق ما يستبدلش رد الموديل غير لو السؤال بيطلب رقم. سؤال زي «إزاي أحسب صافي راتبي بعد التأمينات»
       كان بيتمسك بمفتاح «تأمينات» ويرد بحدود أجر الاشتراك بدل ما يجاوب. البند المعلّق بيفضل يمسك عشان الرفض يشتغل. */
-   if(__le && __le.status==="verified" && !numAsk(text)) __le=null;
+   if(__le && __le.status==="verified" && !numAsk(text)){ __leExtra=__le; __le=null; }
    /* d169: رقم مالي ومفيش بند متحقق → رفض واضح بدل رقم قديم من الموديل */
    if(!__le && !__isTask && numAsk(text)){
      var cN=cur(); cN.m.push({r:"user",c:String(text||"")}); cN.m.push({r:"assistant",c:NUM_MSG}); render(); return;
@@ -1529,6 +1530,9 @@ async function send(text,imgData,opts){
    if(fixed!==outF&&fixed.indexOf(__n)>=0){outF=fixed}else{outF+="\n\n(ملاحظة: لون الصورة فعلاً "+__n+" — ده محسوب من الصورة نفسها مش تخمين.)"}
   }}}catch(e){}
   outF=fixSums(outF);
+  /* d193: سؤال مالي/شرح وفيه بند متحقق — الشرح للموديل، والأرقام الرسمية تتزقّ جنبه
+     عشان رقم «مثلاً» في الشرح ما يتقريش كنسبة حقيقية. */
+  try{ if(__leExtra){ outF=String(outF||"").trim()+"\n\n**الأرقام الرسمية المتحققة** (أي رقم في الشرح فوق مجرد مثال، مش النسب الحقيقية):\n"+__leExtra.answer+"\nالمصدر: "+__leExtra.source+"\n(آخر تحقق: "+__leExtra.verified+")"; __leExtra=null; } }catch(e){}
   outF=arSpace(outF);
   // ممنوع الرد يدّعي تعديل صورة في مسار المحادثة، لأن مسار المحادثة ما بيرسمش صور.
   if(!imgData&&/(تم تعديل الصورة|عدّلت الصورة|عدلت الصورة|اتعدلت الصورة|الصورة اتعدلت|تم تعديلها لتصبح)/.test(outF))outF=NOEDIT_CLAIM;
